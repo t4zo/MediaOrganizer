@@ -54,7 +54,7 @@ public sealed record SyncResult(double Precision, TimeSpan Offset, double Scale,
     public string Description => Verdict switch
     {
         SyncVerdict.Hash => "O site confirmou que a legenda é deste arquivo (hash): sincronia praticamente garantida.",
-        SyncVerdict.Synced => $"Nota {Percent}% (do máximo possível entre as duas): as falas começam junto com as da legenda de referência" +
+        SyncVerdict.Synced => $"Nota {Percent}% (do máximo possível entre as duas): as falas começam junto com as da referência" +
                               (HasSmallOffset ? $", com {Seconds} de diferença; pode ser da própria referência, e costuma passar despercebido." : "."),
         SyncVerdict.Shifted => $"As falas aparecem {Seconds} {(Offset > TimeSpan.Zero ? "antes" : "depois")} da hora (comparando com a referência).",
         SyncVerdict.FrameRate => "Feita para outra taxa de quadros (ex.: 25 × 23,976 fps): o atraso cresce ao longo do episódio.",
@@ -87,7 +87,7 @@ public sealed record SyncResult(double Precision, TimeSpan Offset, double Scale,
 
 /// <summary>
 /// Compara os tempos das falas de uma legenda com os de uma referência (outra legenda do mesmo vídeo, mesmo em
-/// outro idioma). Em duas etapas:
+/// outro idioma, ou os trechos com voz do áudio, com limiares próprios: <see cref="CompareWithSpeech"/>). Em duas etapas:
 /// <list type="number">
 /// <item>Alinhamento: divide o tempo em blocos de 100 ms e procura o deslocamento (até ±60 s) e a taxa de quadros
 /// em que mais fala da candidata cai sobre fala da referência.</item>
@@ -129,17 +129,43 @@ public static class SubtitleSync
         25 / 24.0, 24 / 25.0,
     ];
 
+    /// <summary>Limiares de uma comparação: legenda contra legenda, ou legenda contra a voz detectada no áudio.</summary>
+    /// <param name="LagMilliseconds">
+    /// Quanto o início detectado da voz costuma vir depois do início da fala na legenda (o detector só "liga"
+    /// quando a voz já subiu); descontado do deslocamento medido.
+    /// </param>
+    internal sealed record Thresholds(double MinConfidence, double Synced, double LagMilliseconds);
+
+    private static readonly Thresholds SubtitleThresholds = new(MinConfidence, SyncedThreshold, 0);
+
+    /// <summary>
+    /// Contra o áudio, menos falas coincidem no melhor alinhamento (o detector parte e junta falas, e também pega
+    /// música e efeitos), e há mais inícios de trechos na referência, então começar perto de algum vale menos.
+    /// Calibrado com Better Call Saul, Band of Brothers, Prison Break (legenda em português) e Succession: mesmo
+    /// episódio com 36% a 69% de concordância e nota de 90% a 100%; outro episódio com até 22%; 2 s de atraso
+    /// com nota de até 64%. A voz detectada começa ~0,2 s depois da fala na legenda.
+    /// </summary>
+    private static readonly Thresholds SpeechThresholds = new(MinConfidence: 0.28, Synced: 0.80, LagMilliseconds: 200);
+
     /// <summary><c>null</c> se alguma das legendas tiver falas de menos para comparar.</summary>
-    public static SyncResult? Compare(IReadOnlyList<SubtitleCue> candidate, IReadOnlyList<SubtitleCue> reference)
+    public static SyncResult? Compare(IReadOnlyList<SubtitleCue> candidate, IReadOnlyList<SubtitleCue> reference) =>
+        Compare(candidate, reference, SubtitleThresholds);
+
+    /// <summary>Compara com os trechos de voz do áudio do vídeo (<see cref="SpeechDetector"/>); <c>null</c> com falas de menos.</summary>
+    public static SyncResult? CompareWithSpeech(IReadOnlyList<SubtitleCue> candidate, IReadOnlyList<SubtitleCue> speech) =>
+        Compare(candidate, speech, SpeechThresholds);
+
+    private static SyncResult? Compare(IReadOnlyList<SubtitleCue> candidate, IReadOnlyList<SubtitleCue> reference, Thresholds thresholds)
     {
         if (candidate.Count < MinCues || reference.Count < MinCues) return null;
+        var lag = thresholds.LagMilliseconds;
 
         var (scale, offsetBins) = BestAlignment(candidate, reference);
         var referenceStarts = reference.Select(c => c.Start.TotalMilliseconds).Order().ToArray();
 
         // O alinhamento por blocos acha a região certa; o refinamento acerta o deslocamento fino pelos inícios.
-        var zero = StartAgreement(candidate, referenceStarts, 1, 0, null);
-        double best = zero, bestOffset = 0, bestScale = 1;
+        var zero = StartAgreement(candidate, referenceStarts, 1, lag, null);
+        double best = zero, bestOffset = lag, bestScale = 1;
         for (var delta = -RefineRangeMilliseconds; delta <= RefineRangeMilliseconds; delta += RefineStepMilliseconds)
         {
             var offset = offsetBins * BinMilliseconds + delta;
@@ -152,13 +178,13 @@ public static class SubtitleSync
         StartAgreement(candidate, referenceStarts, bestScale, bestOffset, differences);
         if (differences.Count > 0) bestOffset += differences.Order().ElementAt(differences.Count / 2);
 
-        var offsetTime = TimeSpan.FromMilliseconds(Math.Round(bestOffset / 10) * 10);
-        if (best < MinConfidence) return new SyncResult(zero, offsetTime, bestScale, SyncVerdict.Mismatch, best);
+        var offsetTime = TimeSpan.FromMilliseconds(Math.Round((bestOffset - lag) / 10) * 10);
+        if (best < thresholds.MinConfidence) return new SyncResult(zero, offsetTime, bestScale, SyncVerdict.Mismatch, best);
 
         // Precisão com nota gradual: até 250 ms vale inteiro, e cai até zero em 1 s. Assim 0,4 s de diferença
         // (que quase ninguém percebe, e muitas vezes é da própria referência) não derruba a nota para 35%.
-        var precision = Math.Min(1, GradedAgreement(candidate, referenceStarts, 1, 0) / GradedAgreement(candidate, referenceStarts, bestScale, bestOffset));
-        var verdict = precision >= SyncedThreshold ? SyncVerdict.Synced
+        var precision = Math.Min(1, GradedAgreement(candidate, referenceStarts, 1, lag) / GradedAgreement(candidate, referenceStarts, bestScale, bestOffset));
+        var verdict = precision >= thresholds.Synced ? SyncVerdict.Synced
             : bestScale != 1 ? SyncVerdict.FrameRate
             : SyncVerdict.Shifted;
         return new SyncResult(precision, offsetTime, bestScale, verdict, best);

@@ -224,11 +224,17 @@ public sealed partial class SubtitleVideoViewModel : ObservableObject
         OnPropertyChanged(nameof(VerifyText));
     }
 
-    public string VerifyTip => Reference.Source is { } source
+    public string VerifyTip => Reference.IsAvailable
         ? "Verificar sincronia: procura opções também nos sites que ficaram de fora da busca, baixa as de cada legenda " +
-          $"(do OpenSubtitles, até {_folder.Owner.SyncOpenSubtitlesLimit} por clique; SubDL e SubSource, todas) e compara os tempos com a legenda " +
-          $"{SubtitleReferenceProvider.Describe(source)}. {_folder.Owner.SyncDownloadsText(Plan, _verified)}"
+          $"(do OpenSubtitles, até {_folder.Owner.SyncOpenSubtitlesLimit} por clique; SubDL e SubSource, todas) e compara os tempos com " +
+          $"{Reference.Subject}. {AudioNote}{_folder.Owner.SyncDownloadsText(Plan, _verified)}"
         : $"Não é possível verificar a sincronia: {Reference.Reason}";
+
+    /// <summary>Sem legenda no vídeo, a referência é o áudio: avisa que a análise lê o vídeo inteiro.</summary>
+    private string AudioNote => Reference.FromAudio
+        ? "O vídeo não tem legenda de texto, então a análise detecta as falas no áudio: lê o vídeo inteiro (de 10 s a 1 min " +
+          "por episódio, só na primeira vez) e é menos precisa que comparar com uma legenda. "
+        : "";
 
     [ObservableProperty]
     public partial bool IsVerifying { get; set; }
@@ -260,7 +266,7 @@ public sealed partial class SubtitleVideoViewModel : ObservableObject
             : more.Added > 0 ? $" Também buscado em {string.Join(" e ", more.Searched)}: {more.Added} opção(ões) nova(s)."
             : $" Também buscado em {string.Join(" e ", more.Searched)}: nada novo.";
         if (report.Reference is { } reference && report.Candidates.Count > 0)
-            SyncSummary = $"Sincronia comparada com a legenda {reference.Description}.{searched}";
+            SyncSummary = $"Sincronia comparada com {reference.Subject}.{searched}";
         else if (searched.Length > 0)
             SyncSummary = searched.Trim();
         OnPropertyChanged(nameof(VerifyTip));

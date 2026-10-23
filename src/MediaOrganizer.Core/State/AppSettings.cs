@@ -85,6 +85,9 @@ public sealed class AppSettings
     /// <summary>Caminho do mkvmerge; vazio = procurar no PATH e nos locais padrão.</summary>
     public string? MkvMergePath { get; set; }
 
+    /// <summary>Caminho do ffmpeg (arquivo ou pasta), para verificar a sincronia pelo áudio; vazio = procurar no PATH.</summary>
+    public string? FfmpegPath { get; set; }
+
     /// <summary>Guarda o vídeo original ao embutir, para desfazer sem novo remux.</summary>
     public bool KeepOriginalAfterEmbed { get; set; } = true;
 

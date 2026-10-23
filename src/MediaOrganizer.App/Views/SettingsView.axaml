@@ -121,6 +121,23 @@
           <Separator />
 
           <StackPanel Spacing="8">
+            <TextBlock Text="Sincronia pelo áudio" FontWeight="SemiBold" />
+            <TextBlock Classes="caption" TextWrapping="Wrap"
+                       Text="Quando o vídeo não tem nenhuma legenda de texto, “Verificar sincronia” compara as opções com as falas detectadas no áudio. Para isso precisa do ffmpeg." />
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+              <TextBox Text="{Binding FfmpegPath}" PlaceholderText="Caminho do ffmpeg (vazio = procurar no PATH)" />
+              <Button Grid.Column="1" Classes="subtle" Command="{Binding OpenFfmpegCommand}" ToolTip.Tip="Baixar o ffmpeg">
+                <PathIcon Data="{x:Static app:Icons.External}" />
+              </Button>
+              <Button Grid.Column="2" Content="Testar" Command="{Binding TestFfmpegCommand}" />
+            </Grid>
+            <TextBlock Classes="caption" Text="{Binding FfmpegStatus}" TextWrapping="Wrap"
+                       IsVisible="{Binding FfmpegStatus, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </StackPanel>
+
+          <Separator />
+
+          <StackPanel Spacing="8">
             <DockPanel>
               <CheckBox DockPanel.Dock="Right" Content="Ativado" IsChecked="{Binding OpenSubtitlesEnabled}" />
               <TextBlock Text="OpenSubtitles.com" FontWeight="SemiBold" VerticalAlignment="Center" />

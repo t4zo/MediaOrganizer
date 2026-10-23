@@ -73,7 +73,7 @@ public sealed class SubtitleSyncChecker(SubtitleProviderSet providers, SubtitleR
         if (video.Query is not { } query) return new VideoSyncReport(null, [], "Este vídeo não foi identificado.");
 
         var choice = references.Choose(video.State);
-        if (choice.Source is not { } source) return new VideoSyncReport(null, [], choice.Reason);
+        if (!choice.IsAvailable) return new VideoSyncReport(null, [], choice.Reason);
 
         var candidates = video.Items.SelectMany(i => ToCheck(i, OpenSubtitlesLimit, verified)).ToList();
         var steps = candidates.Count + 1.0;
@@ -82,14 +82,20 @@ public sealed class SubtitleSyncChecker(SubtitleProviderSet providers, SubtitleR
         try
         {
             var referenceProgress = progress is null ? null : new Progress<double>(p => progress.Report(p / steps));
-            reference = await references.LoadAsync(video.State.VideoPath, source, referenceProgress, ct).ConfigureAwait(false);
+            reference = await references.LoadAsync(video.State, choice, referenceProgress, ct).ConfigureAwait(false);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            return new VideoSyncReport(null, [], $"Não foi possível ler a legenda de referência: {e.Message}");
+            return new VideoSyncReport(null, [], choice.FromAudio
+                ? $"Não foi possível analisar o áudio do vídeo: {e.Message}"
+                : $"Não foi possível ler a legenda de referência: {e.Message}");
         }
         if (reference.Cues.Count < SubtitleSync.MinCues)
-            return new VideoSyncReport(reference, [], $"A legenda de referência ({reference.Description}) tem falas de menos para comparar.");
+        {
+            return new VideoSyncReport(reference, [], reference.IsAudio
+                ? "Quase não foi encontrada fala no áudio do vídeo: não dá para comparar."
+                : $"A legenda de referência ({reference.Description}) tem falas de menos para comparar.");
+        }
 
         var results = new List<CandidateSync>();
         for (var i = 0; i < candidates.Count; i++)
@@ -108,7 +114,8 @@ public sealed class SubtitleSyncChecker(SubtitleProviderSet providers, SubtitleR
         try
         {
             var content = await _fetcher.FetchAsync(candidate, query, ct).ConfigureAwait(false);
-            var result = SubtitleSync.Compare(SubtitleCues.Parse(content), reference.Cues);
+            var cues = SubtitleCues.Parse(content);
+            var result = reference.IsAudio ? SubtitleSync.CompareWithSpeech(cues, reference.Cues) : SubtitleSync.Compare(cues, reference.Cues);
             return new CandidateSync(candidate, result, result is null ? "A legenda baixada está vazia ou não pôde ser lida." : null);
         }
         catch (SubtitleProviderException e)

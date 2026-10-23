@@ -153,6 +153,45 @@ public sealed partial class SettingsViewModel(
     [RelayCommand]
     private Task OpenMkvToolNixAsync() => shell.OpenUrlAsync(MkvToolNixUrl);
 
+    public const string FfmpegUrl = "https://ffmpeg.org/download.html";
+
+    /// <summary>Caminho do ffmpeg (verificar a sincronia pelo áudio, quando o vídeo não tem legenda).</summary>
+    [ObservableProperty]
+    public partial string FfmpegPath { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string? FfmpegStatus { get; private set; }
+
+    [RelayCommand]
+    private async Task TestFfmpegAsync()
+    {
+        if (FfmpegLocator.Find(FfmpegPath) is not { } path)
+        {
+            FfmpegStatus = string.IsNullOrWhiteSpace(FfmpegPath) ? "ffmpeg não encontrado no PATH." : "ffmpeg não encontrado nesse caminho.";
+            return;
+        }
+
+        FfmpegStatus = "Testando...";
+        var version = "";
+        try
+        {
+            var result = await new FfmpegRunner().RunAsync(path, ["-hide_banner", "-version"],
+                async (output, ct) =>
+                {
+                    using var reader = new StreamReader(output);
+                    version = (await reader.ReadToEndAsync(ct)).Split('\n')[0].Trim();
+                }, null, CancellationToken.None);
+            FfmpegStatus = result.Succeeded && version.StartsWith("ffmpeg", StringComparison.OrdinalIgnoreCase) ? $"{version} — {path}" : $"O ffmpeg falhou: {result.ErrorText}";
+        }
+        catch (Exception e) when (e is IOException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            FfmpegStatus = $"Não foi possível executar o ffmpeg: {e.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private Task OpenFfmpegAsync() => shell.OpenUrlAsync(FfmpegUrl);
+
     public const string SubSourceUrl = "https://subsource.net";
 
     [ObservableProperty]
@@ -256,6 +295,8 @@ public sealed partial class SettingsViewModel(
         MkvMergePath = s.MkvMergePath ?? "";
         KeepOriginalAfterEmbed = s.KeepOriginalAfterEmbed;
         MkvMergeStatus = null;
+        FfmpegPath = s.FfmpegPath ?? "";
+        FfmpegStatus = null;
         KeyStatus = null;
         KeyValid = null;
         return this;
@@ -305,6 +346,7 @@ public sealed partial class SettingsViewModel(
             s.SubSource = new SubSourceSettings { Enabled = SubSourceEnabled, ApiKey = Blank(SubSourceApiKey) };
             s.SubtitleOutput = (SubtitleOutput)Math.Clamp(SubtitleOutputIndex, 0, 1);
             s.MkvMergePath = Blank(MkvMergePath);
+            s.FfmpegPath = Blank(FfmpegPath);
             s.KeepOriginalAfterEmbed = KeepOriginalAfterEmbed;
         });
         subtitleProviders.ResetDisabled();
