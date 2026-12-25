@@ -7,14 +7,18 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
     <!-- Os ViewModels são vinculados por XAML; avisos de "membro pode ser estático" não se aplicam. -->
     <NoWarn>$(NoWarn);CA1822;CA1031;CA2007</NoWarn>
   </PropertyGroup>
 
-  <!-- Publicação: um único executável autossuficiente por sistema (ver build.ps1 / build.sh). -->
+  <!-- Publicação: um único executável autossuficiente e enxuto (trimmed) por sistema (ver build.ps1 / build.sh). -->
   <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
+    <PublishTrimmed>true</PublishTrimmed>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <DebugType>none</DebugType>

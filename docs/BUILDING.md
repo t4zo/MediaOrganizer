@@ -85,7 +85,7 @@ Também é possível publicar manualmente um único sistema:
 dotnet publish src/MediaOrganizer.App -c Release -r linux-x64 -o artifacts/publish/linux-x64
 ```
 
-As propriedades de publicação ficam em `src/MediaOrganizer.App/MediaOrganizer.App.csproj` (`PublishSingleFile`, `SelfContained`, `IncludeNativeLibrariesForSelfExtract`, `EnableCompressionInSingleFile`).
+As propriedades de publicação ficam em `src/MediaOrganizer.App/MediaOrganizer.App.csproj` (`PublishSingleFile`, `PublishTrimmed`, `SelfContained`, `IncludeNativeLibrariesForSelfExtract`, `EnableCompressionInSingleFile`). O trimming remove código não usado do runtime e das bibliotecas sem abrir mão do executável único nem do cross-compile (NativeAOT exigiria bibliotecas nativas soltas ao lado do executável, como `libSkiaSharp` e `libHarfBuzzSharp`, e compilação separada em cada sistema).
 
 ### Cross-compile
 
@@ -109,7 +109,7 @@ Na primeira execução é criada a pasta `data/` ao lado do executável (ou ao l
 
 ### CI (`.github/workflows/ci.yml`)
 
-A cada push em `main` e em todo pull request, o GitHub Actions compila (`-warnaserror`) e roda os testes em **Windows, macOS e Linux**. O status aparece no selo "CI" do README e nos PRs.
+A cada push em `main` e em todo pull request, o GitHub Actions compila (`-warnaserror`), roda os testes e valida a publicação com trimming em **Windows, macOS e Linux**. O status aparece no selo "CI" do README e nos PRs.
 
 ### Publicando uma versão (`.github/workflows/release.yml`)
 
