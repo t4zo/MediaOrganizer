@@ -46,6 +46,7 @@ seguindo o padrão **`[Nome da Série] SXXEXX - [Nome do Episódio].[extensão o
 | Funcionalidade | Detalhes |
 | --- | --- |
 | **Nomes oficiais** | Série e episódios vêm do [TMDb](https://www.themoviedb.org/). Se o arquivo não tiver o nome do episódio, ele é buscado na internet. |
+| **Sem chave ou sem internet** | Também renomeia só com os títulos que já estão nos nomes dos arquivos, e com o que já foi consultado antes no TMDb. Os títulos oficiais podem ser aplicados depois. |
 | **Idioma original** | Títulos no idioma original da obra (ex.: *Dark* em alemão). Para idiomas que não usam alfabeto latino (coreano, japonês...), usa o inglês (ex.: *Squid Game*). Nunca usa traduções. |
 | **Prévia editável** | Nada é renomeado antes de você revisar. Cada novo nome pode ser editado e cada arquivo pode ser desmarcado. |
 | **Desfazer** | Todo lote aplicado fica no **Histórico** e pode ser desfeito com um clique. |
@@ -108,7 +109,7 @@ O arquivo `SHA256SUMS.txt` traz os checksums para conferir o download.
 
 <img src="docs/images/onboarding.png" alt="Tela de boas-vindas" width="640" />
 
-1. **Crie uma API key gratuita do TMDb**
+1. **Crie uma API key gratuita do TMDb** (opcional, mas recomendado — veja [Usar sem o TMDb](#usar-sem-o-tmdb))
    1. Crie uma conta em [themoviedb.org](https://www.themoviedb.org/signup).
    2. Acesse **Configurações → API** ([link direto](https://www.themoviedb.org/settings/api)) e solicite uma chave (uso pessoal).
    3. Copie a **Chave da API** (v3) — ou o **Token de leitura da API** (v4); os dois funcionam.
@@ -125,6 +126,25 @@ O arquivo `SHA256SUMS.txt` traz os checksums para conferir o download.
 Na próxima vez que você analisar a mesma pasta, as séries que não mudaram aparecem como **"Nada alterado desde o último processamento"** e nem consultam a internet:
 
 <img src="docs/images/nothing-changed.png" alt="Nada foi alterado" width="640" />
+
+### Usar sem o TMDb
+
+Na tela de boas-vindas, clique em **Continuar sem chave**. O app monta os nomes com o que já está nos arquivos:
+
+```
+Breaking Bad (2008) - S01E01 - Pilot (1080p BluRay x265 Silence).mkv  →  Breaking Bad S01E01 - Pilot.mkv
+Better.Call.Saul.S01E01.1080p.BluRay.x265-RARBG.mp4                   →  Better Call Saul S01E01.mp4
+```
+
+Com chave, mas sem internet, a tela **Organizar** avisa quais pastas ficaram sem os títulos oficiais e oferece **Usar títulos dos arquivos**. O app nunca faz essa troca sozinho.
+
+- O título fica como está no arquivo (idioma e grafia); se o arquivo não tiver título, o nome sai só com `SXXEXX` e um aviso.
+- Arquivos que já estão no padrão não mudam.
+- Séries consultadas antes no TMDb continuam com os títulos oficiais, guardados no cache.
+- Filmes sem o ano no nome e especiais sem número precisam da sua revisão.
+- **Coleção** e **Legendas** precisam do TMDb.
+
+Quando houver chave e conexão, clique em **Analisar** de novo para receber os títulos oficiais.
 
 ### Coleção: episódios faltando
 

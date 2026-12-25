@@ -14,6 +14,9 @@ public sealed partial class MediaMatcher(TmdbClient tmdb)
 {
     private static readonly string[] SearchLanguages = [LanguagePolicy.English, "pt-BR"];
 
+    /// <summary>A mesma identificação, só com as respostas do TMDb já guardadas no cache.</summary>
+    public MediaMatcher CacheOnly() => new(tmdb.CacheOnly());
+
     public async Task<MatchResult?> FindAsync(MediaKind kind, IReadOnlyList<string> queries, int? year, CancellationToken ct)
     {
         (MediaCandidate Candidate, int Score)? best = null;

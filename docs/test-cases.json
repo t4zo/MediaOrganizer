@@ -71,5 +71,34 @@
     { "input": "Better.Call.Saul.Employee.Training.1080p", "shows": ["Better Call Saul", "Breaking Bad"], "output": "Employee Training" },
     { "input": "Making of the Final Season", "shows": ["Game of Thrones"], "output": "Making of the Final Season" },
     { "input": "Breaking Bad 1080p", "shows": ["Breaking Bad"], "output": null }
+  ],
+  "fileTitles": [
+    { "input": "Breaking Bad (2008) - S01E01 - Pilot (1080p BluRay x265 Silence)", "output": "Breaking Bad S01E01 - Pilot" },
+    { "input": "Breaking.Bad.S01E02.Cat's.in.the.Bag.1080p.10bit.BluRay.6CH.x265.HEVC-PSA", "output": "Breaking Bad S01E02 - Cat's in the Bag" },
+    { "input": "Better.Call.Saul.S01E01.1080p.BluRay.x265-RARBG", "output": "Better Call Saul S01E01" },
+    { "input": "Prison Break S04E01-E02 - Scylla & Breaking and Entering (1080p BluRay x265 Silence)", "output": "Prison Break S04E01-E02 - Scylla & Breaking and Entering" },
+    { "input": "Dark.S01E01.WEB.x264-GRP", "output": "Dark S01E01" },
+    { "input": "Dark.S01E01.Secrets.WEB-DL.1080p", "output": "Dark S01E01 - Secrets" },
+    { "input": "Dark.S01E01.Secrets.WEB.DL.1080p", "output": "Dark S01E01 - Secrets" },
+    { "input": "Mr. Robot (2015) - S01E01 - Hellofriend.mov (1080p)", "output": "Mr. Robot S01E01 - Hellofriend.mov" },
+    { "input": "Mr.Robot.S01E01.720p", "output": "Mr Robot S01E01" },
+    { "input": "Mr. Robot S01E02.Ones.and.Zer0es.720p", "output": "Mr. Robot S01E02 - Ones and Zer0es" },
+    { "input": "Dark (2017) - S01E02 - Lies (H.264 AAC)", "output": "Dark S01E02 - Lies" },
+    { "input": "Agents of S.H.I.E.L.D. (2013) - S01E02 - 0-8-4 (720p)", "output": "Agents of S.H.I.E.L.D S01E02 - 0-8-4" },
+    { "input": "Blade.Runner.2099.S01E01.1080p", "output": "Blade Runner 2099 S01E01" },
+    { "input": "Dark Matter 2024 S01E01 1080p", "output": "Dark Matter S01E01" },
+    { "input": "Dark s01e02 - Lies", "output": "Dark S01E02 - Lies" },
+    { "input": "Fallout S01E08 - The Beginning", "output": "Fallout S01E08 - The Beginning" },
+    { "input": "Doctor Who (2005) S01E01 - Mr. Rose...", "output": "Doctor Who (2005) S01E01 - Mr. Rose..." },
+    { "input": "Dark S01E03", "output": "Dark S01E03" },
+    { "input": "Making of", "output": null }
+  ],
+  "fileMovies": [
+    { "names": ["Inception.2010.1080p.BluRay.x264-GRP"], "title": "Inception", "year": 2010 },
+    { "names": ["Mr. & Mrs. Smith 2005 1080p"], "title": "Mr. & Mrs. Smith", "year": 2005 },
+    { "names": ["The Internal (2019)", "the.internal.1080p"], "title": "The Internal", "year": 2019 },
+    { "names": ["Filmes novos", "Inception.2010.1080p.BluRay"], "title": "Inception", "year": 2010 },
+    { "names": ["Blade.Runner.2049.1080p"], "title": "Blade Runner 2049", "year": null },
+    { "names": ["Inception", "inception.1080p.WEB-DL"], "title": "Inception", "year": null }
   ]
 }

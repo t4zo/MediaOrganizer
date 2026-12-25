@@ -30,6 +30,12 @@ public sealed partial class OrganizeViewModel : ObservableObject
     private readonly MediaMatcher _matcher;
     private readonly PosterLoader _posters;
 
+    /// <summary>
+    /// O usuário aceitou os títulos dos arquivos porque o TMDb não respondeu. Vale também para as análises automáticas
+    /// (depois de aplicar ou desfazer); "Analisar" volta a tentar o TMDb.
+    /// </summary>
+    private bool _useFileTitles;
+
     public OrganizeViewModel(ShellServices shell, SettingsStore settings, LibraryAnalyzer analyzer, RenameExecutor executor,
         HistoryStore history, UndoService undo, MediaMatcher matcher, PosterLoader posters)
     {
@@ -46,9 +52,9 @@ public sealed partial class OrganizeViewModel : ObservableObject
         IsMovies = settings.Current.LastKind == MediaKind.Movie;
         RenameSubtitles = settings.Current.RenameSubtitles;
 
-        undo.Undone += _ =>
+        undo.Undone += journal =>
         {
-            if (HasResults && !IsAnalyzing) AnalyzeCommand.Execute(null);
+            if (HasResults && !IsAnalyzing) _ = RunAnalysisAsync(force: false, CancellationToken.None);
         };
     }
 
@@ -115,6 +121,21 @@ public sealed partial class OrganizeViewModel : ObservableObject
     public bool HasReview => ReviewCount > 0;
     public bool HasProblems => ProblemCount > 0;
 
+    private bool HasTmdbKey => !string.IsNullOrWhiteSpace(_settings.Current.TmdbApiKey);
+
+    /// <summary>Pastas que ficaram sem plano porque o TMDb não respondeu.</summary>
+    public int UnavailableCount => Folders.Count(f => f.IsTmdbUnavailable);
+    public bool ShowUnavailable => !IsAnalyzing && UnavailableCount > 0;
+    public string UnavailableText =>
+        $"Sem acesso ao TMDb: {UnavailableCount} pasta(s) ficaram sem os títulos oficiais. Você pode usar os títulos que já estão nos nomes dos arquivos ou tentar de novo mais tarde.";
+
+    /// <summary>Pastas planejadas só com os nomes dos arquivos.</summary>
+    public int FileTitlesCount => Folders.Count(f => f.TitlesFromFiles);
+    public bool ShowFileTitles => !IsAnalyzing && FileTitlesCount > 0;
+    public string FileTitlesText =>
+        $"{FileTitlesCount} pasta(s) com títulos tirados dos nomes dos arquivos, sem conferir no TMDb. Mesmo depois de renomeadas, elas ainda podem receber os títulos oficiais.";
+    public string RetryTmdbText => HasTmdbKey ? "Tentar o TMDb" : "Adicionar chave do TMDb";
+
     /// <summary>Todas as pastas foram processadas antes e nada mudou: mostra o aviso "nada foi alterado".</summary>
     public bool NothingChanged => HasResults && !IsAnalyzing && Folders.Count > 0 &&
                                   Folders.All(f => f.Status == FolderStatus.AlreadyProcessed);
@@ -153,10 +174,39 @@ public sealed partial class OrganizeViewModel : ObservableObject
     private bool CanAnalyze() => Directory.Exists(LibraryPath);
 
     [RelayCommand(CanExecute = nameof(CanAnalyze), IncludeCancelCommand = true)]
-    private Task AnalyzeAsync(CancellationToken ct) => RunAnalysisAsync(force: false, ct);
+    private Task AnalyzeAsync(CancellationToken ct)
+    {
+        _useFileTitles = false;
+        return RunAnalysisAsync(force: false, ct);
+    }
 
     [RelayCommand(CanExecute = nameof(CanAnalyze))]
-    private Task ForceAnalyzeAsync() => RunAnalysisAsync(force: true, CancellationToken.None);
+    private Task ForceAnalyzeAsync()
+    {
+        _useFileTitles = false;
+        return RunAnalysisAsync(force: true, CancellationToken.None);
+    }
+
+    [RelayCommand]
+    private Task UseFileTitlesAsync()
+    {
+        _useFileTitles = true;
+        return RunAnalysisAsync(force: false, CancellationToken.None);
+    }
+
+    [RelayCommand]
+    private void RetryTmdb()
+    {
+        if (HasTmdbKey) AnalyzeCommand.Execute(null);
+        else _shell.Navigate(Page.Settings);
+    }
+
+    /// <summary>Ao voltar para a tela: a chave do TMDb pode ter mudado nas Configurações.</summary>
+    public OrganizeViewModel Refreshed()
+    {
+        OnPropertyChanged(nameof(RetryTmdbText));
+        return this;
+    }
 
     private async Task RunAnalysisAsync(bool force, CancellationToken ct)
     {
@@ -186,7 +236,7 @@ public sealed partial class OrganizeViewModel : ObservableObject
             }
 
             var done = 0;
-            await foreach (var plan in _analyzer.AnalyzeAsync(folders, new AnalyzeOptions(RenameSubtitles, force), ct))
+            await foreach (var plan in _analyzer.AnalyzeAsync(folders, new AnalyzeOptions(RenameSubtitles, force, Offline: _useFileTitles || !HasTmdbKey), ct))
             {
                 var folder = new FolderViewModel(plan, this);
                 InsertSorted(folder);
@@ -348,7 +398,7 @@ public sealed partial class OrganizeViewModel : ObservableObject
         folder.IsBusy = true;
         try
         {
-            var options = new AnalyzeOptions(RenameSubtitles, force);
+            var options = new AnalyzeOptions(RenameSubtitles, force, Offline: !HasTmdbKey && chosen is null);
             var current = _analyzer.CreateScanner().ScanFolder(folder.Plan.Folder.Kind, folder.Plan.Folder.RootPath, folder.Plan.Folder.Path);
             var scanned = folder.Plan.Folder.IsLooseFile ? folder.Plan.Folder : current;
             folder.Replace(await _analyzer.AnalyzeFolderAsync(scanned, options, chosen, CancellationToken.None));
@@ -425,6 +475,11 @@ public sealed partial class OrganizeViewModel : ObservableObject
         OnPropertyChanged(nameof(HasProblems));
         OnPropertyChanged(nameof(NothingChanged));
         OnPropertyChanged(nameof(AllInStandard));
+        OnPropertyChanged(nameof(ShowUnavailable));
+        OnPropertyChanged(nameof(UnavailableText));
+        OnPropertyChanged(nameof(ShowFileTitles));
+        OnPropertyChanged(nameof(FileTitlesText));
+        OnPropertyChanged(nameof(RetryTmdbText));
         OnPropertyChanged(nameof(Summary));
         ApplyCommand.NotifyCanExecuteChanged();
     }

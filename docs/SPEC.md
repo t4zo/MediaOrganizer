@@ -61,7 +61,7 @@ Uma **raiz** é uma pasta escolhida pelo usuário, do tipo `Series` ou `Movie`.
 ```
 2160p|1440p|1080p|1080i|720p|576p|480p|4k|uhd|10bit|8bit|hdr10\+?|hdr|dv|dovi|sdr|
 web-?rip|web-?dl|blu-?ray|bdrip|brrip|bdremux|remux|hdtv|dvdrip|dvd|hdrip|
-x264|x265|h ?264|h ?265|hevc|avc|xvid|av1|
+x264|x265|h[ .]?264|h[ .]?265|hevc|avc|xvid|av1|
 aac\d?|ac3|eac3|ddp?\d?|dd\+|dts(?:-hd)?|truehd|atmos|flac|opus|mp3|\dch|
 repack\d?|proper|internal|dublado|legendado|
 amzn|nf|dsnp|hmax|atvp|pcok|pmtp|
@@ -119,6 +119,27 @@ O maior vence. **Baixa confiança** se `pontos < 100` ou se o ano do candidato d
 
 ### 3.3 Correspondência memorizada
 Escolhas são salvas por chave `"<Kind>/<nome da pasta>"` (ex.: `Series/Dark`). Uma correspondência é salva automaticamente quando a confiança é alta, quando o usuário escolhe/confirma, ou ao aplicar.
+
+### 3.4 Sem o TMDb (sem chave ou sem conexão)
+- **Sem resposta** (sem internet, tempo esgotado, erro 5xx): a pasta fica com status `TmdbUnavailable`, sem plano. O app **não** troca sozinho para os títulos dos arquivos: o usuário escolhe "Usar títulos dos arquivos" ou tenta de novo. Depois da primeira pasta sem resposta, as seguintes da mesma análise usam só o cache, sem esperar novas retentativas.
+- **Modo offline** — sem chave, ou quando o usuário faz essa escolha (vale até a próxima vez que ele mandar analisar). Nenhuma requisição é feita. Para cada pasta:
+  1. fingerprint igual → `AlreadyProcessed` (seção 8);
+  2. tudo o que a pasta precisa está no cache, **mesmo vencido**, e a correspondência é confiável → plano normal, com títulos oficiais;
+  3. senão, a pasta inteira usa os títulos dos arquivos (abaixo). A correspondência fica vazia e nada é gravado em `processed.json`, para que uma análise com o TMDb ainda aplique os títulos oficiais.
+
+**Leitura dos nomes** (seção 2, com estas diferenças):
+- Pontuação preservada: com o código do episódio entre espaços (`\sS01E01(\s|$)`), nenhum `.` ou `_` é separador. Senão, só vira espaço o `.` no meio de uma palavra; ficam os do fim (`Mr.`), as reticências e as siglas (`^\W*(\p{L}\.){2,}\p{L}?\W*$`).
+- `WEB`, `WEB DL` e `WEB Rip` (`WEB` em maiúsculas) no fim do título são removidos.
+- Um "ano" maior que o ano atual + 1 faz parte do título (`Blade Runner 2099`).
+
+**Episódios**
+- Nome que já está no padrão, `^(?<show>.*[^\s-]) S\d{2}E\d{2,3}(-E\d{2,3})?( - (?<title>\S.*))?$` sem tags de release na série: sem tag no título → **não muda**. Com uma única tag que não seja resolução (`Proper`, `The DVD`) → a sugestão sem ela aparece como *Aviso* com `needsConfirmation`, assim como as legendas do vídeo. Com resolução (`\d{3,4}[pi]`) ou mais de uma tag → regra normal.
+- Nome da série (um só para a pasta): o mais comum entre os arquivos já no padrão; senão, o mais comum nos arquivos, com a grafia da pasta se `normalizar` (3.2) der o mesmo resultado e a pasta não usar `.`/`_` como espaço; senão, o nome da pasta limpo (2.5).
+- Sem título no arquivo → `Série SXXEXX`, com *Aviso*. Especiais sem número → *Ignorado*.
+
+**Filmes**: entre nome da pasta e nome do arquivo, vale o primeiro no formato `Título (Ano)`; senão, o primeiro com ano (2.5); senão, o primeiro com título. Sem ano → itens com *Aviso* e `needsConfirmation`.
+
+Casos de conformidade: seções `fileTitles` e `fileMovies` de `test-cases.json`.
 
 ---
 
@@ -188,7 +209,7 @@ Cada item: `{tipo: Video|Subtitle|Folder, origem, destino, status, mensagem, nee
 
 Edições do usuário recalculam o status do item e os conflitos da pasta.
 
-**Status da pasta**: `NeedsReview` se baixa confiança ou algum conflito; senão `Changes` se há algo aplicável; senão `NoChanges`. Também: `AlreadyProcessed` (seção 8), `NotFound`, `Error`. Pastas com baixa confiança não são aplicadas até o usuário confirmar.
+**Status da pasta**: `NeedsReview` se baixa confiança ou algum conflito; senão `Changes` se há algo aplicável; senão `NoChanges`. Também: `AlreadyProcessed` (seção 8), `NotFound`, `TmdbUnavailable` (3.4), `Error`. Pastas com baixa confiança não são aplicadas até o usuário confirmar.
 
 ---
 
@@ -345,6 +366,7 @@ Pasta `data/`, resolvida nesta ordem:
 ```json
 {
   "tmdbApiKey": "…",
+  "skipTmdbKey": false,
   "lastLibraryPath": "E:\\Series",
   "lastKind": "Series",
   "renameSubtitles": true,
@@ -367,6 +389,6 @@ Pasta `data/`, resolvida nesta ordem:
   "matches": { "Series/Dark": 70523, "Series/Round 6": 93405 }
 }
 ```
-Toda gravação é atômica (escreve `arquivo.tmp` e substitui). Configurações sem os campos de legenda (v1.1) recebem os padrões acima. Chaves e a senha do OpenSubtitles ficam em texto puro, como a chave do TMDb.
+`skipTmdbKey` = o usuário escolheu "Continuar sem chave"; as boas-vindas não aparecem de novo. Toda gravação é atômica (escreve `arquivo.tmp` e substitui). Configurações sem os campos de legenda (v1.1) recebem os padrões acima. Chaves e a senha do OpenSubtitles ficam em texto puro, como a chave do TMDb.
 
-`cache/` guarda as respostas do TMDb (7 dias) e, em `cache/subtitles/`, as buscas nos sites de legenda (1 dia; a chave do site nunca entra na chave do cache).
+`cache/` guarda as respostas do TMDb (7 dias; vencidas, só servem ao modo offline) e, em `cache/subtitles/`, as buscas nos sites de legenda (1 dia; a chave do site nunca entra na chave do cache).

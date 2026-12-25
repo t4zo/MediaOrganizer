@@ -18,7 +18,7 @@
 │   ├─ Metadata:  TmdbClient, MetadataCache, MediaMatcher, LanguagePolicy,             │
 │   │             EpisodeTitles                                                        │
 │   ├─ Naming:    FileNameSanitizer, NameFormatter                                     │
-│   ├─ Planning:  RenamePlanner, SubtitleMatcher, ConflictDetector                     │
+│   ├─ Planning:  RenamePlanner, FileNamePlanner, SubtitleMatcher, ConflictDetector    │
 │   ├─ Execution: RenameExecutor, HistoryStore, RecycleBin                             │
 │   └─ State:     DataPaths, SettingsStore, ProcessedStore, JsonStore                  │
 └──────────────────────────────────────────────────────────────────────────────────────┘
@@ -52,6 +52,8 @@ LibraryFolder ──▶ Match (TMDb) ──▶ Plan (nomes + legendas + conflito
 5. **Prévia** (`OrganizeViewModel`/`FolderViewModel`): o usuário revisa, edita, desmarca, confirma ou troca a correspondência.
 6. **Apply** (`RenameExecutor`): grava o journal, move os arquivos, registra o resultado; `LibraryAnalyzer.RecordApplied` grava correspondência e fingerprint.
 7. **Undo** (`UndoService` → `RenameExecutor.Undo`): reverte pelo journal e invalida os fingerprints.
+
+**Sem o TMDb** (`AnalyzeOptions.Offline`: sem chave, ou quando o usuário aceita os títulos dos arquivos): o `LibraryAnalyzer` usa versões *só cache* de `MediaMatcher` e `RenamePlanner` (`CacheOnly()`, sobre um `TmdbClient` que nunca acessa a rede) e, se faltar alguma resposta, o `FileNamePlanner`, que monta os nomes a partir dos arquivos. Esses planos não têm correspondência, então `RecordApplied` não grava o fingerprint e a pasta continua elegível aos títulos oficiais. Falhas de transporte viram `TmdbUnreachableException` no `TmdbClient`, inclusive as exceções próprias do handler de resiliência.
 
 `LibraryAnalyzer.AnalyzeAsync` processa até 4 pastas em paralelo e devolve cada plano assim que fica pronto (`AsyncParallel.StreamAsync`: `IAsyncEnumerable` + `Channel`), para a lista ir aparecendo na tela.
 

@@ -59,6 +59,15 @@ Publicada em [v1.1.0](https://github.com/t4zo/MediaOrganizer/releases/tag/v1.1.0
 
 Critério de pronto: selecionar uma série e baixar as legendas `pt-BR` e `en` faltantes em um clique, com prévia antes de salvar.
 
+## v1.3 — Funcionar sem o TMDb 🚧
+
+- Renomear sem chave da API, com os títulos que já estão nos nomes dos arquivos.
+- Sem internet: avisar quais pastas ficaram sem títulos oficiais e oferecer os títulos dos arquivos, sem trocar sozinho.
+- Reaproveitar as respostas do TMDb já guardadas, mesmo vencidas.
+- Não piorar nomes que já estão no padrão e permitir aplicar os títulos oficiais depois.
+
+Critério de pronto: numa instalação sem chave e sem internet, renomear uma série de download para `Série SXXEXX - Título.ext`, com prévia e desfazer.
+
 ## Ideias a avaliar 💡
 
 - Assinatura de código (Authenticode no Windows; Developer ID + notarização no macOS) para eliminar os avisos de segurança na primeira execução.

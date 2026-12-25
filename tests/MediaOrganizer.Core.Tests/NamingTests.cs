@@ -14,6 +14,8 @@ public class NamingTests
     public static TheoryData<FormatCase> FormatCases => [.. ConformanceCases.Load().Format];
     public static TheoryData<SubtitleLanguageCase> SubtitleLanguages => [.. ConformanceCases.Load().SubtitleLanguages];
     public static TheoryData<SpecialTitleCase> SpecialTitles => [.. ConformanceCases.Load().SpecialTitles];
+    public static TheoryData<FileTitleCase> FileTitles => [.. ConformanceCases.Load().FileTitles];
+    public static TheoryData<FileMovieCase> FileMovies => [.. ConformanceCases.Load().FileMovies];
 
     [Theory]
     [MemberData(nameof(Episodes))]
@@ -52,6 +54,16 @@ public class NamingTests
     [MemberData(nameof(SpecialTitles))]
     public void ExtractsUnnumberedSpecialTitles(SpecialTitleCase c) =>
         Assert.Equal(c.Output, ReleaseNameParser.ParseSpecialTitle(c.Input, c.Shows));
+
+    [Theory]
+    [MemberData(nameof(FileTitles))]
+    public void FormatsEpisodesFromTheFileNameAlone(FileTitleCase c) =>
+        Assert.Equal(c.Output, FileNamePlanner.EpisodeBaseName(c.Input));
+
+    [Theory]
+    [MemberData(nameof(FileMovies))]
+    public void ReadsMovieTitleFromFolderAndFileNames(FileMovieCase c) =>
+        Assert.Equal(new ParsedMovie(c.Title, c.Year), FileNamePlanner.MovieTitle(c.Names));
 
     [Theory]
     [InlineData("en", "en-US", true)]

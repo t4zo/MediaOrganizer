@@ -11,7 +11,7 @@ public static partial class ReleaseNameParser
     internal const string TechnicalTags =
         @"2160p|1440p|1080p|1080i|720p|576p|480p|4k|uhd|10bit|8bit|hdr10\+?|hdr|dv|dovi|sdr|" +
         @"web-?rip|web-?dl|blu-?ray|bdrip|brrip|bdremux|remux|hdtv|dvdrip|dvd|hdrip|" +
-        @"x264|x265|h ?264|h ?265|hevc|avc|xvid|av1|" +
+        @"x264|x265|h[ .]?264|h[ .]?265|hevc|avc|xvid|av1|" +
         @"aac\d?|ac3|eac3|ddp?\d?|dd\+|dts(?:-hd)?|truehd|atmos|flac|opus|mp3|\dch|" +
         @"repack\d?|proper|internal|dublado|legendado|" +
         @"amzn|nf|dsnp|hmax|atvp|pcok|pmtp";
@@ -28,10 +28,28 @@ public static partial class ReleaseNameParser
         return MultiSpaceRegex().Replace(text, " ").Trim();
     }
 
-    /// <summary>Extrai temporada/episódio. Retorna <c>null</c> quando o nome não tem marcador de episódio.</summary>
-    public static ParsedEpisode? ParseEpisode(string fileNameWithoutExtension)
+    /// <summary>
+    /// Como <see cref="NormalizeSeparators"/>, mas mantém a pontuação do título. Se o código do episódio está entre
+    /// espaços ("Série - S01E01 - Título"), nenhum ponto é separador; senão, ficam os pontos no fim de uma palavra
+    /// ("Mr. Robot"), as reticências e as siglas ("S.O.S."). Usada quando o nome do arquivo é a fonte do título.
+    /// </summary>
+    public static string NormalizeSeparatorsKeepingPunctuation(string name)
     {
-        var text = NormalizeSeparators(fileNameWithoutExtension);
+        if (SpacedMarkerRegex().IsMatch(name)) return MultiSpaceRegex().Replace(name, " ").Trim();
+
+        var text = WordRegex().Replace(name.Replace('_', ' '), word =>
+            AcronymRegex().IsMatch(word.Value) ? word.Value : InnerDotRegex().Replace(word.Value, " "));
+        return MultiSpaceRegex().Replace(text, " ").Trim();
+    }
+
+    /// <summary>Extrai temporada/episódio. Retorna <c>null</c> quando o nome não tem marcador de episódio.</summary>
+    public static ParsedEpisode? ParseEpisode(string fileNameWithoutExtension) => ParseEpisode(fileNameWithoutExtension, keepPunctuation: false);
+
+    /// <param name="fileNameWithoutExtension">Nome do arquivo, sem extensão.</param>
+    /// <param name="keepPunctuation">Preserva a pontuação do título (ver <see cref="NormalizeSeparatorsKeepingPunctuation"/>).</param>
+    public static ParsedEpisode? ParseEpisode(string fileNameWithoutExtension, bool keepPunctuation)
+    {
+        var text = Normalize(fileNameWithoutExtension, keepPunctuation);
 
         var match = SeasonEpisodeRegex().Match(text);
         if (!match.Success) match = CrossFormatRegex().Match(text);
@@ -50,9 +68,13 @@ public static partial class ReleaseNameParser
     }
 
     /// <summary>Extrai título e ano de um filme ("Inception.2010.1080p.BluRay" → "Inception", 2010).</summary>
-    public static ParsedMovie ParseMovie(string nameWithoutExtension)
+    public static ParsedMovie ParseMovie(string nameWithoutExtension) => ParseMovie(nameWithoutExtension, keepPunctuation: false);
+
+    /// <param name="nameWithoutExtension">Nome do arquivo ou da pasta, sem extensão.</param>
+    /// <param name="keepPunctuation">Preserva a pontuação do título (ver <see cref="NormalizeSeparatorsKeepingPunctuation"/>).</param>
+    public static ParsedMovie ParseMovie(string nameWithoutExtension, bool keepPunctuation)
     {
-        var text = CutAtReleaseTags(NormalizeSeparators(nameWithoutExtension));
+        var text = CutAtReleaseTags(Normalize(nameWithoutExtension, keepPunctuation));
 
         // O ano é o último ano plausível que não esteja no início ("2001 A Space Odyssey 1968").
         var years = YearRegex().Matches(text).Where(m => m.Index > 0).ToList();
@@ -93,6 +115,18 @@ public static partial class ReleaseNameParser
         if (tag.Success) text = text[..tag.Index];
         return TrimSeparators(text);
     }
+
+    /// <summary>O texto tem alguma tag técnica ou de edição?</summary>
+    internal static bool HasReleaseTag(string text) => ReleaseTagRegex().IsMatch(text);
+
+    /// <summary>
+    /// As tags do texto são mesmo de release (uma resolução ou mais de uma tag)? Uma tag isolada também pode ser
+    /// uma palavra do título ("Proper", "The DVD").
+    /// </summary>
+    internal static bool IsClearlyRelease(string text) => ResolutionRegex().IsMatch(text) || ReleaseTagRegex().Count(text) > 1;
+
+    private static string Normalize(string name, bool keepPunctuation) =>
+        keepPunctuation ? NormalizeSeparatorsKeepingPunctuation(name) : NormalizeSeparators(name);
 
     private static string? CleanTitle(string rest)
     {
@@ -137,6 +171,23 @@ public static partial class ReleaseNameParser
 
     [GeneratedRegex(@"(?<!\d)\.|\.(?!\d)")]
     private static partial Regex DotSeparatorRegex();
+
+    [GeneratedRegex(@"\S+")]
+    private static partial Regex WordRegex();
+
+    [GeneratedRegex(@"\sS\d{1,2}E\d{1,3}(?:-?E\d{1,3})?(?:\s|$)", RegexOptions.IgnoreCase)]
+    private static partial Regex SpacedMarkerRegex();
+
+    // "S.O.S.", "E.T."
+    [GeneratedRegex(@"^\W*(?:\p{L}\.){2,}\p{L}?\W*$")]
+    private static partial Regex AcronymRegex();
+
+    // Ponto que separa partes de uma palavra; ficam os entre dígitos ("1.23.45"), no fim ("Mr.") e as reticências.
+    [GeneratedRegex(@"(?<![\d.])\.(?=[^.])|(?<!\.)\.(?=[^\d.])")]
+    private static partial Regex InnerDotRegex();
+
+    [GeneratedRegex(@"\b\d{3,4}[pi]\b", RegexOptions.IgnoreCase)]
+    private static partial Regex ResolutionRegex();
 
     [GeneratedRegex(@"\s{2,}")]
     private static partial Regex MultiSpaceRegex();

@@ -58,7 +58,9 @@ public enum FolderStatus
     NeedsReview,
     /// <summary>Não encontrado no TMDb.</summary>
     NotFound,
-    /// <summary>Erro ao analisar (rede, permissão...).</summary>
+    /// <summary>O TMDb não respondeu (sem internet, serviço fora do ar): dá para usar os títulos dos arquivos.</summary>
+    TmdbUnavailable,
+    /// <summary>Erro ao analisar (permissão, disco...).</summary>
     Error,
 }
 
@@ -72,6 +74,9 @@ public sealed record FolderPlan(
     string? Message = null)
 {
     public int ChangeCount => Items.Count(i => i.IsChange);
+
+    /// <summary>Os títulos vieram dos nomes dos arquivos, sem o TMDb (<see cref="Match"/> é <c>null</c>).</summary>
+    public bool TitlesFromFiles { get; init; }
 
     public static FolderPlan Failed(LibraryFolder folder, FolderStatus status, string message, MediaCandidate? match = null) =>
         new(folder, match, LowConfidence: false, [], status, message);

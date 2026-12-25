@@ -18,7 +18,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Shell = shell;
         shell.NavigationRequested += page => SelectedNav = NavItems.First(n => n.Page == page);
 
-        if (string.IsNullOrWhiteSpace(settings.Current.TmdbApiKey))
+        if (string.IsNullOrWhiteSpace(settings.Current.TmdbApiKey) && !settings.Current.SkipTmdbKey)
         {
             CurrentPage = services.GetRequiredService<OnboardingViewModel>();
             IsOnboarding = true;
@@ -59,7 +59,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             Page.Subtitles => _services.GetRequiredService<SubtitlesViewModel>(),
             Page.History => _services.GetRequiredService<HistoryViewModel>().Refreshed(),
             Page.Settings => _services.GetRequiredService<SettingsViewModel>().Reloaded(),
-            _ => _services.GetRequiredService<OrganizeViewModel>(),
+            _ => _services.GetRequiredService<OrganizeViewModel>().Refreshed(),
         };
     }
 

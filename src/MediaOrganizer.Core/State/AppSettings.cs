@@ -35,6 +35,9 @@ public sealed class AppSettings
 {
     public string? TmdbApiKey { get; set; }
 
+    /// <summary>O usuário escolheu usar o app sem chave: não mostra as boas-vindas de novo.</summary>
+    public bool SkipTmdbKey { get; set; }
+
     public string? LastLibraryPath { get; set; }
 
     public MediaKind LastKind { get; set; } = MediaKind.Series;

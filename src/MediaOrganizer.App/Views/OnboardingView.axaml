@@ -21,6 +21,8 @@
           </StackPanel>
           <TextBlock TextWrapping="Wrap" Classes="muted"
                      Text="Os nomes oficiais dos episódios vêm do TMDb (gratuito). Crie uma conta, abra Configurações → API e copie a “Chave da API”." />
+          <TextBlock TextWrapping="Wrap" Classes="muted"
+                     Text="Sem chave também funciona: o app usa os títulos que já estão nos nomes dos arquivos. Você pode adicionar a chave depois." />
           <Button Classes="subtle" Command="{Binding OpenTmdbCommand}" HorizontalAlignment="Left">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <PathIcon Data="{x:Static app:Icons.External}" />
@@ -54,9 +56,12 @@
         </StackPanel>
       </Border>
 
-      <Button Classes="accent" Command="{Binding FinishCommand}" HorizontalAlignment="Right" Padding="22,9">
-        <TextBlock Text="Começar" FontWeight="SemiBold" />
-      </Button>
+      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+        <Button Classes="subtle" Content="Continuar sem chave" Command="{Binding ContinueWithoutKeyCommand}" Padding="16,9" />
+        <Button Classes="accent" Command="{Binding FinishCommand}" Padding="22,9">
+          <TextBlock Text="Começar" FontWeight="SemiBold" />
+        </Button>
+      </StackPanel>
     </StackPanel>
   </ScrollViewer>
 </UserControl>
