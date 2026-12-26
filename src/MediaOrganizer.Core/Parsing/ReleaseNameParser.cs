@@ -21,6 +21,23 @@ public static partial class ReleaseNameParser
 
     internal const string ReleaseTags = TechnicalTags + "|" + EditionTags;
 
+    /// <summary>Tags que também são palavras comuns: seguidas de mais texto, fazem parte do título ("The Internal Investigation").</summary>
+    private const string WordTags = "proper|internal|dvd|opus|atmos|" + EditionTags;
+
+    /// <summary>Idiomas usados nos nomes de release.</summary>
+    private const string Languages =
+        "german|french|italian|spanish|english|portuguese|hindi|korean|japanese|russian|polish|swedish|danish|dutch|nordic|latino|castellano";
+
+    /// <summary>
+    /// Idiomas e fontes que sobram no fim do título, antes das tags ("Pilot DUAL" + "1080p"). Fora das combinações
+    /// ("Dual Audio", "German DL"), só valem escritos como nos releases: "Dual" e "German" também são títulos.
+    /// </summary>
+    private const string ReleaseWords =
+        @"WEB(?:[\s-]?(?:DL|Rip))?|(?i:(?:dual|multi|" + Languages + @")[\s-]?(?:audio|áudio|dl|subs?))|" +
+        "DUAL|MULT[Ii]|DL|HULU|iT|iP|READNFO|SUBBED|DUBBED|NACIONAL|VOSTFR|TRUEFRENCH|PT-BR|" +
+        "GERMAN|FRENCH|[Ii]TAL[Ii]AN|SPAN[Ii]SH|ENGL[Ii]SH|PORTUGUESE|H[Ii]ND[Ii]|KOREAN|JAPANESE|RUSS[Ii]AN|POL[Ii]SH|" +
+        "SWED[Ii]SH|DAN[Ii]SH|DUTCH|NORD[Ii]C|LAT[Ii]NO|CASTELLANO";
+
     /// <summary>Converte separadores de release em espaços. Pontos entre dígitos ("1.23.45") são preservados.</summary>
     public static string NormalizeSeparators(string name)
     {
@@ -46,7 +63,10 @@ public static partial class ReleaseNameParser
     public static ParsedEpisode? ParseEpisode(string fileNameWithoutExtension) => ParseEpisode(fileNameWithoutExtension, keepPunctuation: false);
 
     /// <param name="fileNameWithoutExtension">Nome do arquivo, sem extensão.</param>
-    /// <param name="keepPunctuation">Preserva a pontuação do título (ver <see cref="NormalizeSeparatorsKeepingPunctuation"/>).</param>
+    /// <param name="keepPunctuation">
+    /// O nome do arquivo é a fonte do título: preserva a pontuação (ver <see cref="NormalizeSeparatorsKeepingPunctuation"/>),
+    /// tira o "[Grupo]" do início e as palavras de release do fim, e não corta o título em uma tag que também é palavra.
+    /// </param>
     public static ParsedEpisode? ParseEpisode(string fileNameWithoutExtension, bool keepPunctuation)
     {
         var text = Normalize(fileNameWithoutExtension, keepPunctuation);
@@ -61,27 +81,43 @@ public static partial class ReleaseNameParser
         int? lastEpisode = match.Groups["e2"].Success ? ToInt(match.Groups["e2"].ValueSpan) : null;
         if (lastEpisode <= episode) lastEpisode = null;
 
-        var (show, year) = SplitYear(TrimSeparators(text[..match.Index]));
-        var title = CleanTitle(text[(match.Index + match.Length)..]);
+        var beforeCode = text[..match.Index];
+        var afterCode = text[(match.Index + match.Length)..];
 
-        return new ParsedEpisode(show, year, season, episode, lastEpisode, title);
+        if (!keepPunctuation)
+        {
+            var (show, year) = SplitYear(TrimSeparators(beforeCode), TrimSeparators);
+            return new ParsedEpisode(show, year, season, episode, lastEpisode, CleanTitle(afterCode));
+        }
+
+        var (writtenShow, writtenYear) = SplitYear(TrimKeepingBrackets(WithoutGroup(beforeCode)), TrimKeepingBrackets);
+        var (useful, wordInTitle) = CutKeepingWords(afterCode, yearEndsTitle: false);
+        var (title, isReleaseWord) = WithoutReleaseWords(useful);
+        return new ParsedEpisode(writtenShow, writtenYear, season, episode, lastEpisode, title) { TitleIsAmbiguous = wordInTitle || isReleaseWord };
     }
 
     /// <summary>Extrai título e ano de um filme ("Inception.2010.1080p.BluRay" → "Inception", 2010).</summary>
     public static ParsedMovie ParseMovie(string nameWithoutExtension) => ParseMovie(nameWithoutExtension, keepPunctuation: false);
 
     /// <param name="nameWithoutExtension">Nome do arquivo ou da pasta, sem extensão.</param>
-    /// <param name="keepPunctuation">Preserva a pontuação do título (ver <see cref="NormalizeSeparatorsKeepingPunctuation"/>).</param>
+    /// <param name="keepPunctuation">O nome é a fonte do título (ver <see cref="ParseEpisode(string, bool)"/>).</param>
     public static ParsedMovie ParseMovie(string nameWithoutExtension, bool keepPunctuation)
     {
-        var text = CutAtReleaseTags(Normalize(nameWithoutExtension, keepPunctuation));
+        if (keepPunctuation && MovieGroupRegex().Match(nameWithoutExtension) is { Success: true } group &&
+            ParseMovie(nameWithoutExtension[group.Length..], keepPunctuation) is { Title.Length: > 0 } withoutGroup)
+            return withoutGroup;
+
+        var normalized = Normalize(nameWithoutExtension, keepPunctuation);
+        var text = keepPunctuation ? CutKeepingWords(normalized, yearEndsTitle: true).Text : CutAtReleaseTags(normalized);
 
         // O ano é o último ano plausível que não esteja no início ("2001 A Space Odyssey 1968").
         var years = YearRegex().Matches(text).Where(m => m.Index > 0).ToList();
-        if (years.Count == 0) return new ParsedMovie(TrimSeparators(text), null);
+        if (years.Count == 0)
+            return new ParsedMovie(keepPunctuation ? WithoutReleaseWords(text).Title ?? TrimKeepingBrackets(text) : TrimSeparators(text), null);
 
         var yearMatch = years[^1];
-        var title = TrimSeparators(text[..yearMatch.Index]);
+        var beforeYear = text[..yearMatch.Index];
+        var title = keepPunctuation ? TrimKeepingBrackets(beforeYear) : TrimSeparators(beforeYear);
         return new ParsedMovie(title, ToInt(yearMatch.Groups["y"].ValueSpan));
     }
 
@@ -116,14 +152,79 @@ public static partial class ReleaseNameParser
         return TrimSeparators(text);
     }
 
+    /// <summary>
+    /// Corte usado quando o nome é a fonte do título. Uma tag que também é palavra ("Internal", "Proper") só corta se
+    /// depois dela não houver mais palavras até a próxima tag de verdade.
+    /// </summary>
+    /// <param name="yearEndsTitle">Em filmes, uma tag depois do ano nunca faz parte do título.</param>
+    /// <returns>O texto útil e se ficou a dúvida entre palavra do título e tag.</returns>
+    private static (string Text, bool IsAmbiguous) CutKeepingWords(string text, bool yearEndsTitle)
+    {
+        var isAmbiguous = false;
+        var tags = FileTitleTagRegex().Matches(text);
+        for (var i = 0; i < tags.Count; i++)
+        {
+            var tag = tags[i];
+            if (IsWordTag(tag) && !(yearEndsTitle && YearRegex().Matches(text[..tag.Index]).Any(y => y.Index > 0)))
+            {
+                var next = tags.Skip(i + 1).FirstOrDefault(t => !IsWordTag(t));
+                var between = text[(tag.Index + tag.Length)..(next?.Index ?? text.Length)];
+                var isGroup = next is null && ReleaseGroupRegex().IsMatch(between);
+                if (!isGroup && ReleaseWordRegex().Replace(between, " ").Any(char.IsLetter))
+                {
+                    isAmbiguous = true;
+                    continue;
+                }
+                isAmbiguous |= next is null; // sem nenhuma tag de verdade no nome, pode ser a última palavra do título
+            }
+            return (text[..tag.Index], isAmbiguous);
+        }
+        return (text, isAmbiguous);
+    }
+
+    /// <summary>Remove idiomas e fontes do fim do título. Se ele for só isso ("Dual"), não há título, mas fica a dúvida.</summary>
+    private static (string? Title, bool IsAmbiguous) WithoutReleaseWords(string text)
+    {
+        var title = TrimKeepingBrackets(text);
+        for (var previous = ""; previous != title;)
+        {
+            previous = title;
+            title = TrimKeepingBrackets(ReleaseWordSuffixRegex().Replace(title, ""));
+        }
+
+        if (title.Length == 0) return (null, false);
+        return OnlyReleaseWordRegex().IsMatch(title) ? (null, true) : (title, false);
+    }
+
+    /// <summary>
+    /// Tira do nome da série o grupo ou site entre colchetes do início ("[SubsPlease] Frieren"). Se só houver o grupo, o
+    /// arquivo não traz o nome da série; depois do primeiro grupo, "[Oshi no Ko]" já é o nome.
+    /// </summary>
+    internal static string WithoutGroup(string show)
+    {
+        var text = show.Trim();
+        var isFirst = true;
+        while (GroupPrefixRegex().Match(text) is { Success: true } group && (isFirst || group.Length < text.Length))
+        {
+            text = text[group.Length..];
+            isFirst = false;
+        }
+        return text;
+    }
+
     /// <summary>O texto tem alguma tag técnica ou de edição?</summary>
-    internal static bool HasReleaseTag(string text) => ReleaseTagRegex().IsMatch(text);
+    internal static bool HasReleaseTag(string text) => FileTitleTagRegex().IsMatch(text);
+
+    /// <summary>O texto tem uma tag que não é também uma palavra comum ("1080p", mas não o "Extended" de "Extended Family")?</summary>
+    internal static bool HasTechnicalTag(string text) => FileTitleTagRegex().Matches(text).Any(t => !IsWordTag(t));
 
     /// <summary>
     /// As tags do texto são mesmo de release (uma resolução ou mais de uma tag)? Uma tag isolada também pode ser
     /// uma palavra do título ("Proper", "The DVD").
     /// </summary>
-    internal static bool IsClearlyRelease(string text) => ResolutionRegex().IsMatch(text) || ReleaseTagRegex().Count(text) > 1;
+    internal static bool IsClearlyRelease(string text) => ResolutionRegex().IsMatch(text) || FileTitleTagRegex().Count(text) > 1;
+
+    private static bool IsWordTag(Match tag) => WordTagRegex().IsMatch(tag.ValueSpan);
 
     private static string Normalize(string name, bool keepPunctuation) =>
         keepPunctuation ? NormalizeSeparatorsKeepingPunctuation(name) : NormalizeSeparators(name);
@@ -134,16 +235,32 @@ public static partial class ReleaseNameParser
         return title.Length == 0 ? null : title;
     }
 
-    private static (string Show, int? Year) SplitYear(string show)
+    private static (string Show, int? Year) SplitYear(string show, Func<string, string> trim)
     {
         var match = TrailingYearRegex().Match(show);
         if (!match.Success || match.Index == 0) return (show, null);
-        return (TrimSeparators(show[..match.Index]), ToInt(match.Groups["y"].ValueSpan));
+        return (trim(show[..match.Index]), ToInt(match.Groups["y"].ValueSpan));
     }
 
     private static int ToInt(ReadOnlySpan<char> digits) => int.Parse(digits, System.Globalization.CultureInfo.InvariantCulture);
 
-    private static string TrimSeparators(string text) => text.Trim(' ', '-', '–', '_', '.', '[', '(', ',');
+    private static readonly char[] Separators = [' ', '-', '–', '_', '.', '[', '(', ','];
+
+    private static string TrimSeparators(string text) => text.Trim(Separators);
+
+    /// <summary>Como <see cref="TrimSeparators"/>, mas não separa um par de colchetes ou parênteses do título ("[REC] 2", "(500) Days").</summary>
+    private static string TrimKeepingBrackets(string text)
+    {
+        var trimmed = TrimSeparators(text);
+        var start = text.Length - text.TrimStart(Separators).Length;
+        if (start == 0 || trimmed.Length == 0) return trimmed;
+
+        var open = text[start - 1];
+        var close = open switch { '[' => trimmed.IndexOf(']'), '(' => trimmed.IndexOf(')'), _ => -1 };
+        if (close < 0) return trimmed;
+        var reopened = trimmed.IndexOf(open);
+        return reopened < 0 || reopened > close ? open + trimmed : trimmed;
+    }
 
     // "S01E01", "S04E01-E02", "S01E01E02", "S01 E01"
     [GeneratedRegex(@"\bS(?<s>\d{1,2})\s?E(?<e>\d{1,3})(?:\s?-?\s?E(?<e2>\d{1,3}))?\b", RegexOptions.IgnoreCase)]
@@ -162,6 +279,35 @@ public static partial class ReleaseNameParser
 
     [GeneratedRegex(@"[\(\[]?\b(?:" + TechnicalTags + @")\b", RegexOptions.IgnoreCase)]
     private static partial Regex TechnicalTagRegex();
+
+    // Tags de um nome que é a fonte do título: também outras resoluções ("540p") e "10bits".
+    [GeneratedRegex(@"[\(\[]?\b(?:" + ReleaseTags + @"|\d{3,4}[pi]|(?:8|10|12)bits)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex FileTitleTagRegex();
+
+    [GeneratedRegex(@"^[\(\[]?(?:" + WordTags + ")$", RegexOptions.IgnoreCase)]
+    private static partial Regex WordTagRegex();
+
+    // Palavras de release em qualquer lugar do trecho entre duas tags
+    [GeneratedRegex(@"\b(?:" + ReleaseWords + "|(?i:" + WordTags + @"))\b")]
+    private static partial Regex ReleaseWordRegex();
+
+    [GeneratedRegex(@"(?:^|[\s(\[]+)(?:" + ReleaseWords + @")[)\]]?$")]
+    private static partial Regex ReleaseWordSuffixRegex();
+
+    [GeneratedRegex("^(?:dual|multi|" + Languages + ")$", RegexOptions.IgnoreCase)]
+    private static partial Regex OnlyReleaseWordRegex();
+
+    // "-GRUPO" colado na última tag
+    [GeneratedRegex(@"^-\S+$")]
+    private static partial Regex ReleaseGroupRegex();
+
+    // "[SubsPlease] ", "[ACESSE COMANDO.TO]."
+    [GeneratedRegex(@"^\[[^\[\]]+\][\s._-]*")]
+    private static partial Regex GroupPrefixRegex();
+
+    // Em filmes, o que vem depois do grupo começa com letra: "[REC] 2" e "[REC] 2007" são o título.
+    [GeneratedRegex(@"^\s*\[[^\[\]]+\][\s._-]*(?=\p{L}|\[)")]
+    private static partial Regex MovieGroupRegex();
 
     [GeneratedRegex(@"[\(\[]?(?<y>(?:19|20)\d{2})[\)\]]?$")]
     private static partial Regex TrailingYearRegex();

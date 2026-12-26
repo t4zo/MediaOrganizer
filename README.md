@@ -141,7 +141,8 @@ Com chave, mas sem internet, a tela **Organizar** avisa quais pastas ficaram sem
 - O título fica como está no arquivo (idioma e grafia); se o arquivo não tiver título, o nome sai só com `SXXEXX` e um aviso.
 - Arquivos que já estão no padrão não mudam.
 - Séries consultadas antes no TMDb continuam com os títulos oficiais, guardados no cache.
-- Filmes sem o ano no nome e especiais sem número precisam da sua revisão.
+- Nomes duvidosos começam desmarcados, para você conferir: filmes sem o ano no nome, um arquivo de outra série no meio da pasta ou um título com palavras que também aparecem em nomes de release ("Internal", "Proper").
+- Especiais sem número ficam como estão.
 - **Coleção** e **Legendas** precisam do TMDb.
 
 Quando houver chave e conexão, clique em **Analisar** de novo para receber os títulos oficiais.

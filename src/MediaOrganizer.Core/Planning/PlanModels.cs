@@ -78,6 +78,12 @@ public sealed record FolderPlan(
     /// <summary>Os títulos vieram dos nomes dos arquivos, sem o TMDb (<see cref="Match"/> é <c>null</c>).</summary>
     public bool TitlesFromFiles { get; init; }
 
+    /// <summary>
+    /// Os títulos oficiais vieram só do cache, que pode estar vencido: a pasta não é registrada como processada, para que
+    /// uma análise com o TMDb ainda os atualize.
+    /// </summary>
+    public bool TitlesFromCache { get; init; }
+
     public static FolderPlan Failed(LibraryFolder folder, FolderStatus status, string message, MediaCandidate? match = null) =>
         new(folder, match, LowConfidence: false, [], status, message);
 

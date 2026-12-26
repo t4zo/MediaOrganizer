@@ -91,7 +91,17 @@ public sealed class TmdbClient
         where T : class
     {
         var cacheKey = path + "?" + BuildQuery(query);
-        if (!refresh && _cache?.Get(cacheKey, allowExpired: _cacheOnly) is { } cached) return JsonSerializer.Deserialize(cached, typeInfo);
+        if (!refresh && _cache?.Get(cacheKey, allowExpired: _cacheOnly) is { } cached)
+        {
+            try
+            {
+                return JsonSerializer.Deserialize(cached, typeInfo);
+            }
+            catch (JsonException)
+            {
+                // Arquivo de cache incompleto (ex.: o disco encheu durante a gravação): vale como resposta ausente.
+            }
+        }
         if (_cacheOnly) throw new TmdbUnreachableException("sem conexão.");
 
         var apiKey = _apiKey()?.Trim();

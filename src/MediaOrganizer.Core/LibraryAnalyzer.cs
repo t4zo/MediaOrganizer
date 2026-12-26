@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Sockets;
 using MediaOrganizer.Core.Metadata;
 using MediaOrganizer.Core.Parsing;
@@ -40,8 +41,8 @@ public sealed class LibraryAnalyzer(MediaMatcher matcher, RenamePlanner planner,
         AnalyzeFolderAsync(folder, options, chosen, new Connection(), ct);
 
     /// <summary>
-    /// Conexão com o TMDb durante uma análise. Quando uma pasta esgota as retentativas sem resposta, as seguintes
-    /// usam só o cache, em vez de cada uma esperar tudo de novo.
+    /// Conexão com o TMDb durante uma análise. Quando uma pasta esgota as retentativas sem resposta (ou só com erros do
+    /// servidor), as seguintes usam só o cache, em vez de cada uma esperar tudo de novo.
     /// </summary>
     private sealed class Connection
     {
@@ -83,7 +84,7 @@ public sealed class LibraryAnalyzer(MediaMatcher matcher, RenamePlanner planner,
         }
         catch (Exception e) when (e is HttpRequestException or SocketException or TaskCanceledException && !ct.IsCancellationRequested)
         {
-            if (e is TmdbUnreachableException) connection.Lose();
+            if (e is TmdbUnreachableException or HttpRequestException { StatusCode: >= HttpStatusCode.InternalServerError }) connection.Lose();
             return FolderPlan.Failed(folder, FolderStatus.TmdbUnavailable, $"Falha ao consultar o TMDb: {e.Message}");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -112,8 +113,9 @@ public sealed class LibraryAnalyzer(MediaMatcher matcher, RenamePlanner planner,
             : RenamePlanner.PlanMovie(folder, found.Candidate, found.LowConfidence, options.RenameSubtitles);
 
         if (!found.LowConfidence && knownId != found.Candidate.Id) settings.SetMatch(folder.MatchKey, found.Candidate.Id);
-        if (plan.Status == FolderStatus.NoChanges && !folder.IsLooseFile) processed.MarkProcessed(folder, found.Candidate.Id);
+        if (cacheOnly) return plan with { TitlesFromCache = true };
 
+        if (plan.Status == FolderStatus.NoChanges && !folder.IsLooseFile) processed.MarkProcessed(folder, found.Candidate.Id);
         return plan;
     }
 
@@ -136,27 +138,26 @@ public sealed class LibraryAnalyzer(MediaMatcher matcher, RenamePlanner planner,
     }
 
     /// <summary>
-    /// Depois de aplicar: se todas as mudanças da pasta foram aplicadas, grava a correspondência e o fingerprint
-    /// para que a próxima análise informe "nada foi alterado".
+    /// Depois de aplicar: a correspondência acompanha a pasta (o nome dela é a chave) e, se todas as mudanças foram
+    /// aplicadas com títulos atuais do TMDb, grava o fingerprint para que a próxima análise informe "nada foi alterado".
     /// </summary>
-    /// <returns>A chave da pasta no estado final (muda quando um filme ganha pasta/novo nome), ou <c>null</c>.</returns>
+    /// <returns>A chave da pasta no estado final (muda quando um filme ganha pasta/novo nome), ou <c>null</c> se o filme solto não foi movido.</returns>
     public string? RecordApplied(FolderPlan plan, IReadOnlyCollection<RenameItem> applied)
     {
-        if (plan.Match is null) return null;
-        settings.SetMatch(plan.Folder.MatchKey, plan.Match.Id);
+        if (plan.Match is not null) settings.SetMatch(plan.Folder.MatchKey, plan.Match.Id);
 
-        var appliedSources = applied.Select(i => i.SourcePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if (!plan.Items.Where(i => i.IsChange).All(i => appliedSources.Contains(i.SourcePath))) return null;
-
-        var folderPath = plan.Folder switch
-        {
-            { IsLooseFile: true } => Path.GetDirectoryName(applied.First(i => i.Kind == ItemKind.Video).TargetPath)!,
-            _ => applied.FirstOrDefault(i => i.Kind == ItemKind.Folder)?.TargetPath ?? plan.Folder.Path,
-        };
+        var folderPath = plan.Folder.IsLooseFile
+            ? Path.GetDirectoryName(applied.FirstOrDefault(i => i.Kind == ItemKind.Video)?.TargetPath)
+            : applied.FirstOrDefault(i => i.Kind == ItemKind.Folder)?.TargetPath ?? plan.Folder.Path;
+        if (folderPath is null) return null;
 
         var rescanned = CreateScanner().ScanFolder(plan.Folder.Kind, plan.Folder.RootPath, folderPath);
-        settings.SetMatch(rescanned.MatchKey, plan.Match.Id);
-        processed.MarkProcessed(rescanned, plan.Match.Id);
+        // Com títulos dos arquivos o plano não tem correspondência, mas o usuário pode já ter escolhido uma.
+        if (settings.GetMatch(plan.Folder.MatchKey) is { } id && rescanned.MatchKey != plan.Folder.MatchKey) settings.SetMatch(rescanned.MatchKey, id);
+
+        var appliedSources = applied.Select(i => i.SourcePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var isComplete = plan.Items.Where(i => i.IsChange).All(i => appliedSources.Contains(i.SourcePath));
+        if (isComplete && plan.Match is not null && !plan.TitlesFromCache) processed.MarkProcessed(rescanned, plan.Match.Id);
         return rescanned.Key;
     }
 

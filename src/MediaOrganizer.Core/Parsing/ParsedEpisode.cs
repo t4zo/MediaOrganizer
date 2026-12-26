@@ -13,7 +13,14 @@ public sealed record ParsedEpisode(
     int Season,
     int Episode,
     int? LastEpisode,
-    string? EpisodeTitle);
+    string? EpisodeTitle)
+{
+    /// <summary>
+    /// Uma palavra do título também é usada em nomes de release ("Internal", "Dual") e não dá para saber qual é o caso.
+    /// Só é calculado quando o nome do arquivo é a fonte do título.
+    /// </summary>
+    public bool TitleIsAmbiguous { get; init; }
+}
 
 /// <summary>Informações extraídas do nome de arquivo/pasta de um filme.</summary>
 public sealed record ParsedMovie(string Title, int? Year);

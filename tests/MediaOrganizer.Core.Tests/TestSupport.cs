@@ -102,7 +102,7 @@ public sealed class FakeTmdb : HttpMessageHandler
     {
         var pathAndQuery = request.RequestUri!.PathAndQuery.TrimStart('/');
         if (pathAndQuery.StartsWith("3/", StringComparison.Ordinal)) pathAndQuery = pathAndQuery[2..];
-        Requests.Add(pathAndQuery);
+        lock (Requests) Requests.Add(pathAndQuery); // as pastas são analisadas em paralelo
 
         if (Offline) throw new HttpRequestException("No such host is known.");
         if (Failure is { } status) return Task.FromResult(new HttpResponseMessage(status));

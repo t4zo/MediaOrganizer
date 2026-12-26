@@ -1,6 +1,7 @@
 using System.Net;
 using MediaOrganizer.Core.Metadata;
 using MediaOrganizer.Core.Planning;
+using MediaOrganizer.Core.Scanning;
 
 namespace MediaOrganizer.Core.Tests;
 
@@ -18,6 +19,11 @@ public sealed class FileTitlesTests : IDisposable
         .Search("Dark", "en-US", (70523, "Dark", "Dark", "de"))
         .Show(70523, "Dark", "Dark", "de")
         .Season(70523, 1, "de", (1, "Geheimnisse"), (2, "Lügen"));
+
+    /// <summary>Nome atual → nome sugerido e se começa desmarcado.</summary>
+    private async Task<Dictionary<string, (string Name, bool NeedsConfirmation)>> OfflineItemsAsync(MediaKind kind = MediaKind.Series) =>
+        Assert.Single(await new Harness(_library, _tmdb, apiKey: null).AnalyzeAsync(kind, offline: true)).Items
+            .ToDictionary(i => Path.GetFileName(i.SourcePath), i => (Path.GetFileName(i.TargetPath), i.NeedsConfirmation));
 
     [Fact]
     public async Task RenamesWithoutKeyOrNetworkAndCanBeUndone()
@@ -112,6 +118,73 @@ public sealed class FileTitlesTests : IDisposable
     }
 
     [Fact]
+    public async Task AfterServerErrorsTheOtherFoldersDoNotRetry()
+    {
+        for (var i = 0; i < 40; i++) _library.File($"Show {i:00}/Show.{i:00}.S01E01.1080p.mkv");
+        _tmdb.Failure = HttpStatusCode.ServiceUnavailable;
+
+        var plans = await new Harness(_library, _tmdb).AnalyzeAsync();
+
+        Assert.All(plans, p => Assert.Equal(FolderStatus.TmdbUnavailable, p.Status));
+        Assert.InRange(_tmdb.Requests.Count, 1, 8);
+    }
+
+    [Fact]
+    public async Task TitlesFromTheCacheAreUpdatedWhenTheConnectionReturns()
+    {
+        // Título antigo no cache, que venceu.
+        var old = new FakeTmdb().Search("Dark", "en-US", (70523, "Dark", "Dark", "de")).Show(70523, "Dark", "Dark", "de").Season(70523, 1, "de", (1, "Verschwunden"));
+        _library.File("Dark/Dark.S01E01.Secrets.1080p.mkv");
+        await new Harness(_library, old, Cache()).AnalyzeAsync();
+
+        var harness = new Harness(_library, _tmdb, Cache(TimeSpan.Zero));
+        var offline = Assert.Single(await harness.AnalyzeAsync(offline: true));
+        Assert.True(offline.TitlesFromCache);
+        harness.Apply(offline);
+        Assert.Equal(["Dark/Dark S01E01 - Verschwunden.mkv"], _library.Files());
+        Assert.Equal(FolderStatus.NoChanges, Assert.Single(await harness.AnalyzeAsync(offline: true)).Status);
+        Assert.Equal(0, harness.Processed.Count);
+
+        DarkShow();
+        harness.Apply(Assert.Single(await harness.AnalyzeAsync()));
+
+        Assert.Equal(["Dark/Dark S01E01 - Geheimnisse.mkv"], _library.Files());
+        Assert.Equal(1, harness.Processed.Count);
+    }
+
+    [Fact]
+    public async Task TruncatedCacheIsTreatedAsMissing()
+    {
+        DarkShow();
+        _library.File("Dark/Dark.S01E01.Secrets.1080p.mkv");
+        await new Harness(_library, _tmdb, Cache()).AnalyzeAsync();
+        foreach (var file in Directory.GetFiles(_library.Data.CacheDirectory))
+        {
+            var json = await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(file, json[..(json.Length / 2)], TestContext.Current.CancellationToken);
+        }
+
+        Assert.True(Assert.Single(await new Harness(_library, _tmdb, Cache(), apiKey: null).AnalyzeAsync(offline: true)).TitlesFromFiles);
+
+        var online = Assert.Single(await new Harness(_library, _tmdb, Cache()).AnalyzeAsync());
+        Assert.EndsWith("Dark S01E01 - Geheimnisse.mkv", Assert.Single(online.Items).TargetPath, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ChosenMatchFollowsAMovieRenamedFromFileNames()
+    {
+        _library.File("Solaris.2002.1080p/Solaris.2002.1080p.mkv");
+        var harness = new Harness(_library, _tmdb, apiKey: null);
+        harness.Settings.SetMatch("Movie/Solaris.2002.1080p", 593);
+
+        harness.Apply(Assert.Single(await harness.AnalyzeAsync(MediaKind.Movie, offline: true)));
+
+        Assert.Equal(["Solaris (2002)/Solaris (2002).mkv"], _library.Files());
+        Assert.Equal(593, harness.Settings.GetMatch("Movie/Solaris (2002)"));
+        Assert.Equal(0, harness.Processed.Count);
+    }
+
+    [Fact]
     public async Task OfflineUsesOfficialTitlesFromExpiredCache()
     {
         DarkShow();
@@ -172,6 +245,15 @@ public sealed class FileTitlesTests : IDisposable
     [InlineData("Better.Call.Saul.S01", "Better.Call.Saul.S01E01.1080p.mkv", "Better Call Saul S01E01.mkv")]
     [InlineData("Band of Brothers", "E01.mkv", "Band of Brothers S01E01.mkv")]          // arquivo sem o nome da série
     [InlineData("Round 6", "Squid.Game.S01E01.1080p.mkv", "Squid Game S01E01.mkv")]     // nomes diferentes: vale o do arquivo
+    [InlineData("Breaking.Bad.S01.1080p.BluRay", "S01E01.mkv", "Breaking Bad S01E01.mkv")] // sem a temporada da pasta
+    [InlineData("Breaking Bad - Season 1", "S01E01.mkv", "Breaking Bad S01E01.mkv")]
+    [InlineData("Dark (1ª Temporada)", "S01E01.mkv", "Dark S01E01.mkv")]
+    [InlineData("Breaking Bad S01-S05 DUAL 1080p", "S01E01.mkv", "Breaking Bad S01E01.mkv")]
+    [InlineData("Blade Runner 2099", "S01E01.mkv", "Blade Runner 2099 S01E01.mkv")]     // ano futuro faz parte do nome
+    [InlineData("Dark Matter (2024)", "S01E01.mkv", "Dark Matter S01E01.mkv")]
+    [InlineData("1923", "S01E01.mkv", "1923 S01E01.mkv")]
+    [InlineData("The Extended Family", "S01E01.mkv", "The Extended Family S01E01.mkv")]
+    [InlineData("Frieren", "[SubsPlease] S01E01 (1080p).mkv", "Frieren S01E01.mkv")]    // só o grupo, sem o nome da série
     public async Task ChoosesTheShowName(string folder, string file, string expected)
     {
         _library.File($"{folder}/{file}");
@@ -179,6 +261,97 @@ public sealed class FileTitlesTests : IDisposable
         var plan = Assert.Single(await new Harness(_library, _tmdb, apiKey: null).AnalyzeAsync(offline: true));
 
         Assert.Equal(expected, Path.GetFileName(Assert.Single(plan.Items).TargetPath));
+    }
+
+    [Fact]
+    public async Task FilesFromAnotherShowKeepTheirOwnNameAndStartUnselected()
+    {
+        _library.File("Novos/Dark.S01E01.Secrets.1080p.mkv");
+        _library.File("Novos/Dark.S01E02.Lies.1080p.mkv");
+        _library.File("Novos/Friends.S02E01.Pilot.1080p.mkv");
+        _library.File("Novos/Friends.S02E01.Pilot.1080p.en.srt");
+
+        var items = await OfflineItemsAsync();
+
+        Assert.Equal(("Dark S01E01 - Secrets.mkv", false), items["Dark.S01E01.Secrets.1080p.mkv"]);
+        Assert.Equal(("Friends S02E01 - Pilot.mkv", true), items["Friends.S02E01.Pilot.1080p.mkv"]);
+        Assert.Equal(("Friends S02E01 - Pilot.en.srt", true), items["Friends.S02E01.Pilot.1080p.en.srt"]);
+    }
+
+    [Fact]
+    public async Task OneFileInStandardDoesNotNameTheOthers()
+    {
+        _library.File("Novos/Dark S01E01 - Secrets.mkv");
+        _library.File("Novos/Friends.S01E01.1080p.mkv");
+        _library.File("Novos/Friends.S01E02.1080p.mkv");
+
+        var items = await OfflineItemsAsync();
+
+        Assert.Equal(("Friends S01E01.mkv", false), items["Friends.S01E01.1080p.mkv"]);
+        Assert.Equal(("Friends S01E02.mkv", false), items["Friends.S01E02.1080p.mkv"]);
+        Assert.Equal("Dark S01E01 - Secrets.mkv", items["Dark S01E01 - Secrets.mkv"].Name);
+    }
+
+    [Fact]
+    public async Task SpellingAndYearDoNotMakeAnotherShow()
+    {
+        _library.File("Doctor Who/Doctor Who (2005) S01E01 - Rose.mkv");
+        _library.File("Doctor Who/Doctor.Who.2005.S01E02.The.End.of.the.World.1080p.mkv");
+        _library.File("Doctor Who/doctor-who.S01E03.1080p.mkv");
+
+        var items = await OfflineItemsAsync();
+
+        Assert.Equal(("Doctor Who (2005) S01E02 - The End of the World.mkv", false), items["Doctor.Who.2005.S01E02.The.End.of.the.World.1080p.mkv"]);
+        Assert.Equal(("Doctor Who (2005) S01E03.mkv", false), items["doctor-who.S01E03.1080p.mkv"]);
+    }
+
+    [Theory]
+    [InlineData("Show.S01E05.The.Internal.Investigation.1080p.mkv", "Show S01E05 - The Internal Investigation.mkv", true)]
+    [InlineData("Show.S01E06.Proper.Etiquette.1080p.mkv", "Show S01E06 - Proper Etiquette.mkv", true)]
+    [InlineData("Show.S01E07.Going.Internal.mkv", "Show S01E07 - Going.mkv", true)]     // sem outra tag, pode ser o título
+    [InlineData("Show.S01E08.Dual.1080p.mkv", "Show S01E08.mkv", true)]
+    [InlineData("Show.S01E09.Secrets.PROPER.DUAL.1080p.mkv", "Show S01E09 - Secrets.mkv", false)]
+    public async Task WordsThatAreAlsoTagsNeedConfirmation(string file, string expected, bool needsConfirmation)
+    {
+        _library.File($"Show/{file}");
+
+        Assert.Equal((expected, needsConfirmation), (await OfflineItemsAsync())[file]);
+    }
+
+    [Fact]
+    public async Task ShowNamedAfterATagIsStillInStandard()
+    {
+        _library.File("Extended Family/Extended Family S01E05 - The Proper Way.mkv");
+        _library.File("Extended Family/Extended Family S01E06 - The DVD.mkv");
+
+        var items = await OfflineItemsAsync();
+
+        Assert.Equal("Extended Family S01E05 - The Proper Way.mkv", items["Extended Family S01E05 - The Proper Way.mkv"].Name);
+        Assert.True(items["Extended Family S01E06 - The DVD.mkv"].NeedsConfirmation);
+    }
+
+    [Theory]
+    [InlineData("Filmes 2023", "Oppenheimer.2023.1080p.BluRay.mkv", "Oppenheimer (2023).mkv", true)]
+    [InlineData("Cidade de Deus (2002)", "City.of.God.2002.1080p.mkv", "Cidade de Deus (2002).mkv", true)] // a pasta já está no padrão
+    [InlineData("Mr. & Mrs. Smith 2005", "Mr.and.Mrs.Smith.2005.1080p.mkv", "Mr. & Mrs. Smith (2005).mkv", false)]
+    public async Task MovieFolderWithAnotherTitleNeedsConfirmation(string folder, string file, string expected, bool needsConfirmation)
+    {
+        _library.File($"{folder}/{file}");
+
+        Assert.Equal((expected, needsConfirmation), (await OfflineItemsAsync(MediaKind.Movie))[file]);
+    }
+
+    [Fact]
+    public void NamesThatDifferOnlyInCaseAreAConflict()
+    {
+        // Só existem juntos em discos que diferenciam maiúsculas (Linux), por isso a pasta é montada à mão.
+        var path = Path.Combine(_library.Root, "Dark");
+        string[] videos = [Path.Combine(path, "dark.s01e01.mkv"), Path.Combine(path, "Dark.S01E01.mkv")];
+
+        var plan = FileNamePlanner.Plan(new LibraryFolder(MediaKind.Series, _library.Root, path, "Dark", false, videos, [], [], []), renameSubtitles: true);
+
+        Assert.Equal(FolderStatus.NeedsReview, plan.Status);
+        Assert.All(plan.Items, i => Assert.Equal(ItemStatus.Conflict, i.Status));
     }
 
     [Fact]

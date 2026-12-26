@@ -43,7 +43,7 @@
               <TextBlock Text="Analisar" />
             </StackPanel>
           </Button>
-          <Button Grid.Column="4" Command="{Binding AnalyzeCancelCommand}" IsVisible="{Binding IsAnalyzing}" Content="Cancelar" MinWidth="110" />
+          <Button Grid.Column="4" Command="{Binding CancelAnalysisCommand}" IsVisible="{Binding IsAnalyzing}" Content="Cancelar" MinWidth="110" />
           <Button Grid.Column="5" Classes="subtle" Command="{Binding ForceAnalyzeCommand}" IsEnabled="{Binding !IsBusy}"
                   ToolTip.Tip="Reanalisar tudo, inclusive pastas que não mudaram desde o último processamento">
             <PathIcon Data="{x:Static app:Icons.Refresh}" />
