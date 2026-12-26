@@ -47,7 +47,9 @@ public sealed partial class FolderViewModel : ObservableObject
     public bool IsChanges => Status == FolderStatus.Changes;
     public bool IsReview => Status == FolderStatus.NeedsReview;
     public bool IsDone => Status is FolderStatus.NoChanges or FolderStatus.AlreadyProcessed;
-    public bool IsProblem => Status is FolderStatus.NotFound or FolderStatus.Error;
+    public bool IsProblem => Status is FolderStatus.NotFound or FolderStatus.TmdbUnavailable or FolderStatus.Error;
+    public bool IsTmdbUnavailable => Status == FolderStatus.TmdbUnavailable;
+    public bool TitlesFromFiles => Plan.TitlesFromFiles;
     public bool CanChangeMatch => Status != FolderStatus.AlreadyProcessed || HasMatch;
 
     public string StatusText => Status switch
@@ -57,6 +59,7 @@ public sealed partial class FolderViewModel : ObservableObject
         FolderStatus.AlreadyProcessed => "Nada alterado desde o último processamento",
         FolderStatus.NeedsReview => LowConfidence ? "Confirme a correspondência" : "Há conflitos para revisar",
         FolderStatus.NotFound => "Não encontrado no TMDb",
+        FolderStatus.TmdbUnavailable => "Sem acesso ao TMDb",
         FolderStatus.Error => "Erro na análise",
         _ => "",
     };

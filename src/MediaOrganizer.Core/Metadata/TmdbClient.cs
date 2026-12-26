@@ -9,6 +9,9 @@ namespace MediaOrganizer.Core.Metadata;
 /// <summary>Falha de autenticação (API key ausente ou inválida).</summary>
 public sealed class TmdbAuthenticationException(string message) : Exception(message);
 
+/// <summary>O TMDb não respondeu (sem internet, DNS, tempo esgotado) ou, sem rede, a resposta não está no cache.</summary>
+public sealed class TmdbUnreachableException(string message, Exception? inner = null) : HttpRequestException(message, inner);
+
 /// <summary>
 /// Cliente mínimo da API v3 do TMDb (https://developer.themoviedb.org/reference).
 /// Aceita tanto a "API Key" (v3) quanto o "API Read Access Token" (v4, Bearer).
@@ -20,6 +23,7 @@ public sealed class TmdbClient
     private readonly HttpClient _http;
     private readonly Func<string?> _apiKey;
     private readonly MetadataCache? _cache;
+    private readonly bool _cacheOnly;
     // Limite global de requisições simultâneas ao TMDb (compartilhado por todas as instâncias).
     private static readonly SemaphoreSlim Throttle = new(8);
 
@@ -30,6 +34,20 @@ public sealed class TmdbClient
         _apiKey = apiKey;
         _cache = cache;
     }
+
+    private TmdbClient(TmdbClient source)
+    {
+        _http = source._http;
+        _apiKey = source._apiKey;
+        _cache = source._cache;
+        _cacheOnly = true;
+    }
+
+    /// <summary>
+    /// Cliente que nunca acessa a rede: responde só com o cache (mesmo vencido) e lança
+    /// <see cref="TmdbUnreachableException"/> para o resto. Não precisa de API key.
+    /// </summary>
+    public TmdbClient CacheOnly() => new(this);
 
     public async Task<IReadOnlyList<MediaCandidate>> SearchTvAsync(string query, int? year, string language, CancellationToken ct = default)
     {
@@ -64,7 +82,7 @@ public sealed class TmdbClient
     public async Task<bool> ValidateKeyAsync(string apiKey, CancellationToken ct = default)
     {
         using var request = BuildRequest("configuration", [], apiKey.Trim());
-        using var response = await _http.SendAsync(request, ct).ConfigureAwait(false);
+        using var response = await SendAsync(request, ct).ConfigureAwait(false);
         return response.IsSuccessStatusCode;
     }
 
@@ -73,7 +91,18 @@ public sealed class TmdbClient
         where T : class
     {
         var cacheKey = path + "?" + BuildQuery(query);
-        if (!refresh && _cache?.Get(cacheKey) is { } cached) return JsonSerializer.Deserialize(cached, typeInfo);
+        if (!refresh && _cache?.Get(cacheKey, allowExpired: _cacheOnly) is { } cached)
+        {
+            try
+            {
+                return JsonSerializer.Deserialize(cached, typeInfo);
+            }
+            catch (JsonException)
+            {
+                // Arquivo de cache incompleto (ex.: o disco encheu durante a gravação): vale como resposta ausente.
+            }
+        }
+        if (_cacheOnly) throw new TmdbUnreachableException("sem conexão.");
 
         var apiKey = _apiKey()?.Trim();
         if (string.IsNullOrEmpty(apiKey))
@@ -83,7 +112,7 @@ public sealed class TmdbClient
         try
         {
             using var request = BuildRequest(path, query, apiKey);
-            using var response = await _http.SendAsync(request, ct).ConfigureAwait(false);
+            using var response = await SendAsync(request, ct).ConfigureAwait(false);
 
             switch (response.StatusCode)
             {
@@ -101,6 +130,22 @@ public sealed class TmdbClient
         finally
         {
             Throttle.Release();
+        }
+    }
+
+    /// <summary>
+    /// Envia e reúne as falhas de transporte num só tipo: além de <see cref="HttpRequestException"/>, o handler de
+    /// resiliência lança exceções próprias quando o tempo ou as retentativas se esgotam.
+    /// </summary>
+    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        try
+        {
+            return await _http.SendAsync(request, ct).ConfigureAwait(false);
+        }
+        catch (Exception e) when (!ct.IsCancellationRequested)
+        {
+            throw new TmdbUnreachableException(e.Message, e);
         }
     }
 

@@ -7,7 +7,7 @@ using MediaOrganizer.Core.State;
 
 namespace MediaOrganizer.App.ViewModels;
 
-/// <summary>Primeira execução: API key do TMDb e pasta da biblioteca.</summary>
+/// <summary>Primeira execução: API key do TMDb (opcional) e pasta da biblioteca.</summary>
 public sealed partial class OnboardingViewModel(ShellServices shell, SettingsStore settings, TmdbClient tmdb) : ObservableObject
 {
     public const string TmdbApiUrl = "https://www.themoviedb.org/settings/api";
@@ -17,7 +17,7 @@ public sealed partial class OnboardingViewModel(ShellServices shell, SettingsSto
     public partial string ApiKey { get; set; } = settings.Current.TmdbApiKey ?? "";
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(FinishCommand))]
+    [NotifyCanExecuteChangedFor(nameof(FinishCommand), nameof(ContinueWithoutKeyCommand))]
     public partial string LibraryPath { get; set; } = settings.Current.LastLibraryPath ?? "";
 
     [ObservableProperty]
@@ -74,10 +74,21 @@ public sealed partial class OnboardingViewModel(ShellServices shell, SettingsSto
     private async Task FinishAsync()
     {
         if (KeyValid != true && !await TestKeyAsync()) return;
+        Start(ApiKey.Trim());
+    }
 
+    private bool HasLibrary() => Directory.Exists(LibraryPath);
+
+    /// <summary>Sem chave, os títulos vêm dos nomes dos arquivos; ela pode ser informada depois nas Configurações.</summary>
+    [RelayCommand(CanExecute = nameof(HasLibrary))]
+    private void ContinueWithoutKey() => Start(apiKey: null);
+
+    private void Start(string? apiKey)
+    {
         settings.Update(s =>
         {
-            s.TmdbApiKey = ApiKey.Trim();
+            s.TmdbApiKey = apiKey;
+            s.SkipTmdbKey = apiKey is null;
             s.LastLibraryPath = LibraryPath;
             s.LastKind = IsMovies ? MediaKind.Movie : MediaKind.Series;
         });

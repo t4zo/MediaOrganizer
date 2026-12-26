@@ -32,6 +32,16 @@ public sealed record SpecialTitleCase(string Input, IReadOnlyList<string> Shows,
     public override string ToString() => Input;
 }
 
+public sealed record FileTitleCase(string Input, string? Output)
+{
+    public override string ToString() => Input;
+}
+
+public sealed record FileMovieCase(IReadOnlyList<string> Names, string Title, int? Year)
+{
+    public override string ToString() => string.Join(" | ", Names);
+}
+
 /// <summary>Casos de docs/test-cases.json, compartilhados com futuros ports.</summary>
 public sealed record ConformanceCases(
     IReadOnlyList<EpisodeCase> Episodes,
@@ -40,7 +50,9 @@ public sealed record ConformanceCases(
     IReadOnlyList<SanitizeCase> Sanitize,
     IReadOnlyList<FormatCase> Format,
     IReadOnlyList<SubtitleLanguageCase> SubtitleLanguages,
-    IReadOnlyList<SpecialTitleCase> SpecialTitles)
+    IReadOnlyList<SpecialTitleCase> SpecialTitles,
+    IReadOnlyList<FileTitleCase> FileTitles,
+    IReadOnlyList<FileMovieCase> FileMovies)
 {
     private static readonly Lazy<ConformanceCases> Instance = new(() =>
         JsonSerializer.Deserialize<ConformanceCases>(

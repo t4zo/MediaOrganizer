@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Sockets;
 using MediaOrganizer.Core.Metadata;
 using MediaOrganizer.Core.Parsing;
@@ -7,7 +8,10 @@ using MediaOrganizer.Core.State;
 
 namespace MediaOrganizer.Core;
 
-public sealed record AnalyzeOptions(bool RenameSubtitles, bool Force);
+/// <param name="Offline">
+/// Não acessa a rede: usa as respostas do TMDb já guardadas no cache e, sem elas, os títulos dos nomes dos arquivos.
+/// </param>
+public sealed record AnalyzeOptions(bool RenameSubtitles, bool Force, bool Offline = false);
 
 /// <summary>
 /// Orquestra o fluxo Scan → (fingerprint) → Match → Plan para cada pasta da biblioteca.
@@ -17,17 +21,40 @@ public sealed class LibraryAnalyzer(MediaMatcher matcher, RenamePlanner planner,
 {
     private const int MaxParallelFolders = 4;
 
+    private readonly MediaMatcher _cachedMatcher = matcher.CacheOnly();
+    private readonly RenamePlanner _cachedPlanner = planner.CacheOnly();
+
     public LibraryScanner CreateScanner() =>
         new(settings.Current.IgnoredFolders, new JunkDetector(settings.Current.JunkPatterns), settings.Current.IncludeSpecials);
 
     public IReadOnlyList<LibraryFolder> Scan(string root, MediaKind kind) => CreateScanner().Scan(root, kind);
 
     /// <summary>Analisa as pastas em paralelo e devolve cada plano assim que fica pronto.</summary>
-    public IAsyncEnumerable<FolderPlan> AnalyzeAsync(IReadOnlyList<LibraryFolder> folders, AnalyzeOptions options, CancellationToken ct = default) =>
-        AsyncParallel.StreamAsync(folders, MaxParallelFolders, (folder, token) => AnalyzeFolderAsync(folder, options, null, token), ct);
+    public IAsyncEnumerable<FolderPlan> AnalyzeAsync(IReadOnlyList<LibraryFolder> folders, AnalyzeOptions options, CancellationToken ct = default)
+    {
+        var connection = new Connection();
+        return AsyncParallel.StreamAsync(folders, MaxParallelFolders, (folder, token) => AnalyzeFolderAsync(folder, options, null, connection, token), ct);
+    }
 
     /// <summary>Analisa uma pasta. Com <paramref name="chosen"/>, usa a correspondência escolhida pelo usuário.</summary>
-    public async Task<FolderPlan> AnalyzeFolderAsync(LibraryFolder folder, AnalyzeOptions options, MediaCandidate? chosen, CancellationToken ct)
+    public Task<FolderPlan> AnalyzeFolderAsync(LibraryFolder folder, AnalyzeOptions options, MediaCandidate? chosen, CancellationToken ct) =>
+        AnalyzeFolderAsync(folder, options, chosen, new Connection(), ct);
+
+    /// <summary>
+    /// Conexão com o TMDb durante uma análise. Quando uma pasta esgota as retentativas sem resposta (ou só com erros do
+    /// servidor), as seguintes usam só o cache, em vez de cada uma esperar tudo de novo.
+    /// </summary>
+    private sealed class Connection
+    {
+        private volatile bool _lost;
+
+        public bool IsLost => _lost;
+
+        public void Lose() => _lost = true;
+    }
+
+    private async Task<FolderPlan> AnalyzeFolderAsync(
+        LibraryFolder folder, AnalyzeOptions options, MediaCandidate? chosen, Connection connection, CancellationToken ct)
     {
         if (folder.Videos.Count == 0)
             return FolderPlan.Failed(folder, FolderStatus.NoChanges, "Nenhum vídeo nesta pasta.");
@@ -48,27 +75,17 @@ public sealed class LibraryAnalyzer(MediaMatcher matcher, RenamePlanner planner,
 
         try
         {
-            var match = chosen is not null ? new MatchResult(chosen, LowConfidence: false)
-                : knownId is { } id && await matcher.GetDetailsAsync(folder.Kind, id, ct).ConfigureAwait(false) is { } known ? new MatchResult(known, false)
-                : await FindMatchAsync(folder, ct).ConfigureAwait(false);
+            if (options.Offline)
+                return await PlanFromCacheAsync(folder, options, ct).ConfigureAwait(false) ?? FileNamePlanner.Plan(folder, options.RenameSubtitles);
 
-            if (match is null)
-                return FolderPlan.Failed(folder, FolderStatus.NotFound, "Não encontrado no TMDb. Use \"Alterar correspondência\" para buscar manualmente.");
-
-            if (chosen is not null) settings.SetMatch(folder.MatchKey, chosen.Id);
-
-            var plan = folder.Kind == MediaKind.Series
-                ? await planner.PlanSeriesAsync(folder, match.Candidate, match.LowConfidence, options.RenameSubtitles, ct).ConfigureAwait(false)
-                : RenamePlanner.PlanMovie(folder, match.Candidate, match.LowConfidence, options.RenameSubtitles);
-
-            if (!match.LowConfidence && knownId != match.Candidate.Id) settings.SetMatch(folder.MatchKey, match.Candidate.Id);
-            if (plan.Status == FolderStatus.NoChanges && !folder.IsLooseFile) processed.MarkProcessed(folder, match.Candidate.Id);
-
-            return plan;
+            var plan = await PlanFromTmdbAsync(folder, options, chosen, cacheOnly: connection.IsLost, ct).ConfigureAwait(false);
+            return plan ?? FolderPlan.Failed(folder, FolderStatus.NotFound,
+                "Não encontrado no TMDb. Use \"Alterar correspondência\" para buscar manualmente.");
         }
         catch (Exception e) when (e is HttpRequestException or SocketException or TaskCanceledException && !ct.IsCancellationRequested)
         {
-            return FolderPlan.Failed(folder, FolderStatus.Error, $"Falha ao consultar o TMDb: {e.Message}");
+            if (e is TmdbUnreachableException or HttpRequestException { StatusCode: >= HttpStatusCode.InternalServerError }) connection.Lose();
+            return FolderPlan.Failed(folder, FolderStatus.TmdbUnavailable, $"Falha ao consultar o TMDb: {e.Message}");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -76,28 +93,71 @@ public sealed class LibraryAnalyzer(MediaMatcher matcher, RenamePlanner planner,
         }
     }
 
+    /// <summary>Identifica a pasta no TMDb e planeja com os títulos oficiais.</summary>
+    /// <returns>O plano, ou <c>null</c> se a obra não foi encontrada.</returns>
+    private async Task<FolderPlan?> PlanFromTmdbAsync(
+        LibraryFolder folder, AnalyzeOptions options, MediaCandidate? chosen, bool cacheOnly, CancellationToken ct)
+    {
+        var (match, plans) = cacheOnly ? (_cachedMatcher, _cachedPlanner) : (matcher, planner);
+        var knownId = settings.GetMatch(folder.MatchKey);
+
+        var found = chosen is not null ? new MatchResult(chosen, LowConfidence: false)
+            : knownId is { } id && await match.GetDetailsAsync(folder.Kind, id, ct).ConfigureAwait(false) is { } known ? new MatchResult(known, false)
+            : await FindMatchAsync(match, folder, ct).ConfigureAwait(false);
+        if (found is null) return null;
+
+        if (chosen is not null) settings.SetMatch(folder.MatchKey, chosen.Id);
+
+        var plan = folder.Kind == MediaKind.Series
+            ? await plans.PlanSeriesAsync(folder, found.Candidate, found.LowConfidence, options.RenameSubtitles, ct).ConfigureAwait(false)
+            : RenamePlanner.PlanMovie(folder, found.Candidate, found.LowConfidence, options.RenameSubtitles);
+
+        if (!found.LowConfidence && knownId != found.Candidate.Id) settings.SetMatch(folder.MatchKey, found.Candidate.Id);
+        if (cacheOnly) return plan with { TitlesFromCache = true };
+
+        if (plan.Status == FolderStatus.NoChanges && !folder.IsLooseFile) processed.MarkProcessed(folder, found.Candidate.Id);
+        return plan;
+    }
+
     /// <summary>
-    /// Depois de aplicar: se todas as mudanças da pasta foram aplicadas, grava a correspondência e o fingerprint
-    /// para que a próxima análise informe "nada foi alterado".
+    /// Títulos oficiais sem rede, se tudo o que a pasta precisa já está no cache. Uma correspondência incerta não
+    /// serve: sem conexão, o usuário não teria como procurar outra.
     /// </summary>
-    /// <returns>A chave da pasta no estado final (muda quando um filme ganha pasta/novo nome), ou <c>null</c>.</returns>
+    private async Task<FolderPlan?> PlanFromCacheAsync(LibraryFolder folder, AnalyzeOptions options, CancellationToken ct)
+    {
+        try
+        {
+            return await PlanFromTmdbAsync(folder, options, chosen: null, cacheOnly: true, ct).ConfigureAwait(false) is { LowConfidence: false } plan
+                ? plan
+                : null;
+        }
+        catch (TmdbUnreachableException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Depois de aplicar: a correspondência acompanha a pasta (o nome dela é a chave) e, se todas as mudanças foram
+    /// aplicadas com títulos atuais do TMDb, grava o fingerprint para que a próxima análise informe "nada foi alterado".
+    /// </summary>
+    /// <returns>A chave da pasta no estado final (muda quando um filme ganha pasta/novo nome), ou <c>null</c> se o filme solto não foi movido.</returns>
     public string? RecordApplied(FolderPlan plan, IReadOnlyCollection<RenameItem> applied)
     {
-        if (plan.Match is null) return null;
-        settings.SetMatch(plan.Folder.MatchKey, plan.Match.Id);
+        if (plan.Match is not null) settings.SetMatch(plan.Folder.MatchKey, plan.Match.Id);
 
-        var appliedSources = applied.Select(i => i.SourcePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if (!plan.Items.Where(i => i.IsChange).All(i => appliedSources.Contains(i.SourcePath))) return null;
-
-        var folderPath = plan.Folder switch
-        {
-            { IsLooseFile: true } => Path.GetDirectoryName(applied.First(i => i.Kind == ItemKind.Video).TargetPath)!,
-            _ => applied.FirstOrDefault(i => i.Kind == ItemKind.Folder)?.TargetPath ?? plan.Folder.Path,
-        };
+        var folderPath = plan.Folder.IsLooseFile
+            ? Path.GetDirectoryName(applied.FirstOrDefault(i => i.Kind == ItemKind.Video)?.TargetPath)
+            : applied.FirstOrDefault(i => i.Kind == ItemKind.Folder)?.TargetPath ?? plan.Folder.Path;
+        if (folderPath is null) return null;
 
         var rescanned = CreateScanner().ScanFolder(plan.Folder.Kind, plan.Folder.RootPath, folderPath);
-        settings.SetMatch(rescanned.MatchKey, plan.Match.Id);
-        processed.MarkProcessed(rescanned, plan.Match.Id);
+        // Com títulos dos arquivos o plano não tem correspondência, mas o usuário pode já ter escolhido uma.
+        if (settings.GetMatch(plan.Folder.MatchKey) is { } id && rescanned.MatchKey != plan.Folder.MatchKey) settings.SetMatch(rescanned.MatchKey, id);
+
+        var appliedSources = applied.Select(i => i.SourcePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var isComplete = plan.Items.Where(i => i.IsChange).All(i => appliedSources.Contains(i.SourcePath));
+        if (isComplete && plan.Match is not null && !plan.TitlesFromCache) processed.MarkProcessed(rescanned, plan.Match.Id);
         return rescanned.Key;
     }
 
@@ -113,7 +173,7 @@ public sealed class LibraryAnalyzer(MediaMatcher matcher, RenamePlanner planner,
         if (settings.GetMatch(folder.MatchKey) is { } id) return (id, null);
         if (folder.Videos.Count == 0) return (null, "Nenhum vídeo nesta pasta.");
 
-        var match = await FindMatchAsync(folder, ct).ConfigureAwait(false);
+        var match = await FindMatchAsync(matcher, folder, ct).ConfigureAwait(false);
         if (match is null) return (null, "Não encontrado no TMDb. Use \"Identificar\" para buscar manualmente.");
         if (match.LowConfidence)
             return (null, $"Não foi possível identificar com certeza (talvez \"{match.Candidate.DisplayName}\"). Use \"Identificar\" para confirmar.");
@@ -122,7 +182,7 @@ public sealed class LibraryAnalyzer(MediaMatcher matcher, RenamePlanner planner,
         return (match.Candidate.Id, null);
     }
 
-    private Task<MatchResult?> FindMatchAsync(LibraryFolder folder, CancellationToken ct)
+    private static Task<MatchResult?> FindMatchAsync(MediaMatcher matcher, LibraryFolder folder, CancellationToken ct)
     {
         var (folderTitle, folderYear) = CleanName(folder.Name);
 

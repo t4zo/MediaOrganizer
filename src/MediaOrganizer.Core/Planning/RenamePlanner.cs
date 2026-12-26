@@ -8,6 +8,9 @@ namespace MediaOrganizer.Core.Planning;
 /// <summary>Gera o plano de renomeação de uma pasta já identificada no TMDb.</summary>
 public sealed class RenamePlanner(TmdbClient tmdb)
 {
+    /// <summary>O mesmo planejamento, só com as respostas do TMDb já guardadas no cache.</summary>
+    public RenamePlanner CacheOnly() => new(tmdb.CacheOnly());
+
     public async Task<FolderPlan> PlanSeriesAsync(LibraryFolder folder, MediaCandidate show, bool lowConfidence, bool renameSubtitles, CancellationToken ct)
     {
         var language = LanguagePolicy.TitleLanguage(show.OriginalLanguage);
@@ -68,7 +71,14 @@ public sealed class RenamePlanner(TmdbClient tmdb)
 
     public static FolderPlan PlanMovie(LibraryFolder folder, MediaCandidate movie, bool lowConfidence, bool renameSubtitles)
     {
-        var baseName = NameFormatter.MovieBaseName(movie.PreferredTitle, movie.Year);
+        var items = MovieItems(folder, NameFormatter.MovieBaseName(movie.PreferredTitle, movie.Year), renameSubtitles);
+        var checkedItems = ConflictDetector.Apply(items);
+        return new FolderPlan(folder, movie, lowConfidence, checkedItems, FolderPlan.StatusFor(checkedItems, lowConfidence));
+    }
+
+    /// <summary>Vídeo, legendas e pasta de um filme com o novo nome base "Filme (Ano)" (sem checar conflitos).</summary>
+    internal static List<RenameItem> MovieItems(LibraryFolder folder, string baseName, bool renameSubtitles)
+    {
         var items = new List<RenameItem>();
         var video = folder.Videos[0];
 
@@ -93,8 +103,7 @@ public sealed class RenamePlanner(TmdbClient tmdb)
             items.Add(new RenameItem(ItemKind.Folder, folder.Path, folderTarget, ItemStatus.Ok).WithTarget(folderTarget));
         }
 
-        var checkedItems = ConflictDetector.Apply(items);
-        return new FolderPlan(folder, movie, lowConfidence, checkedItems, FolderPlan.StatusFor(checkedItems, lowConfidence));
+        return items;
     }
 
     /// <summary>

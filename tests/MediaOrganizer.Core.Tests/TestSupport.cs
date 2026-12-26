@@ -61,6 +61,12 @@ public sealed class FakeTmdb : HttpMessageHandler
 
     public List<string> Requests { get; } = [];
 
+    /// <summary>Simula a falta de internet: toda requisição falha como na rede real.</summary>
+    public bool Offline { get; set; }
+
+    /// <summary>Simula o TMDb no ar, mas respondendo com erro.</summary>
+    public HttpStatusCode? Failure { get; set; }
+
     public FakeTmdb Route(string pathAndQuery, string json, string? language = null)
     {
         _routes.Add((pathAndQuery, language, json));
@@ -96,7 +102,10 @@ public sealed class FakeTmdb : HttpMessageHandler
     {
         var pathAndQuery = request.RequestUri!.PathAndQuery.TrimStart('/');
         if (pathAndQuery.StartsWith("3/", StringComparison.Ordinal)) pathAndQuery = pathAndQuery[2..];
-        Requests.Add(pathAndQuery);
+        lock (Requests) Requests.Add(pathAndQuery); // as pastas são analisadas em paralelo
+
+        if (Offline) throw new HttpRequestException("No such host is known.");
+        if (Failure is { } status) return Task.FromResult(new HttpResponseMessage(status));
 
         foreach (var (route, language, json) in _routes)
         {
@@ -115,13 +124,13 @@ public sealed class FakeTmdb : HttpMessageHandler
 /// <summary>Monta o grafo de serviços do Core sobre uma biblioteca temporária.</summary>
 public sealed class Harness
 {
-    public Harness(TempLibrary library, FakeTmdb tmdb)
+    public Harness(TempLibrary library, HttpMessageHandler tmdb, MetadataCache? cache = null, string? apiKey = "test-key")
     {
         Settings = new SettingsStore(library.Data);
-        Settings.Update(s => s.TmdbApiKey = "test-key");
+        Settings.Update(s => s.TmdbApiKey = apiKey);
         Processed = new ProcessedStore(library.Data);
         History = new HistoryStore(library.Data);
-        var client = new TmdbClient(new HttpClient(tmdb), () => Settings.Current.TmdbApiKey);
+        var client = new TmdbClient(new HttpClient(tmdb), () => Settings.Current.TmdbApiKey, cache);
         Analyzer = new LibraryAnalyzer(new MediaMatcher(client), new RenamePlanner(client), Settings, Processed);
         Executor = new RenameExecutor(History);
         Library = library;
@@ -134,11 +143,11 @@ public sealed class Harness
     public LibraryAnalyzer Analyzer { get; }
     public RenameExecutor Executor { get; }
 
-    public async Task<List<FolderPlan>> AnalyzeAsync(MediaKind kind = MediaKind.Series, bool force = false)
+    public async Task<List<FolderPlan>> AnalyzeAsync(MediaKind kind = MediaKind.Series, bool force = false, bool offline = false)
     {
         var folders = Analyzer.Scan(Library.Root, kind);
         var plans = new List<FolderPlan>();
-        await foreach (var plan in Analyzer.AnalyzeAsync(folders, new AnalyzeOptions(RenameSubtitles: true, Force: force), TestContext.Current.CancellationToken))
+        await foreach (var plan in Analyzer.AnalyzeAsync(folders, new AnalyzeOptions(RenameSubtitles: true, force, offline), TestContext.Current.CancellationToken))
             plans.Add(plan);
         return [.. plans.OrderBy(p => p.Folder.Name, StringComparer.Ordinal)];
     }

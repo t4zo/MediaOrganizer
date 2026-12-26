@@ -16,7 +16,7 @@
         <StackPanel Spacing="10">
           <TextBlock Classes="h3" Text="TMDb" />
           <TextBlock Classes="muted" TextWrapping="Wrap"
-                     Text="Cole a “Chave da API” (v3) ou o “Token de leitura” (v4) da sua conta no TMDb." />
+                     Text="Cole a “Chave da API” (v3) ou o “Token de leitura” (v4) da sua conta no TMDb. Sem chave, a tela Organizar usa os títulos dos nomes dos arquivos." />
           <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
             <TextBox Text="{Binding ApiKey}" PasswordChar="•" RevealPassword="{Binding #Reveal.IsChecked}" PlaceholderText="API key do TMDb" />
             <ToggleButton x:Name="Reveal" Grid.Column="1" ToolTip.Tip="Mostrar/ocultar">

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediaOrganizer.App.Services;
@@ -6,6 +7,7 @@ using MediaOrganizer.Core;
 using MediaOrganizer.Core.Execution;
 using MediaOrganizer.Core.Metadata;
 using MediaOrganizer.Core.Planning;
+using MediaOrganizer.Core.Scanning;
 using MediaOrganizer.Core.State;
 
 namespace MediaOrganizer.App.ViewModels;
@@ -30,6 +32,14 @@ public sealed partial class OrganizeViewModel : ObservableObject
     private readonly MediaMatcher _matcher;
     private readonly PosterLoader _posters;
 
+    /// <summary>
+    /// Chaves das pastas em que o usuário aceitou os títulos dos arquivos porque o TMDb não respondeu. Vale também para as
+    /// análises automáticas (depois de aplicar ou desfazer); "Analisar" volta a tentar o TMDb.
+    /// </summary>
+    private readonly HashSet<string> _fileTitleFolders = new(StringComparer.Ordinal);
+
+    private CancellationTokenSource? _analysis;
+
     public OrganizeViewModel(ShellServices shell, SettingsStore settings, LibraryAnalyzer analyzer, RenameExecutor executor,
         HistoryStore history, UndoService undo, MediaMatcher matcher, PosterLoader posters)
     {
@@ -46,9 +56,9 @@ public sealed partial class OrganizeViewModel : ObservableObject
         IsMovies = settings.Current.LastKind == MediaKind.Movie;
         RenameSubtitles = settings.Current.RenameSubtitles;
 
-        undo.Undone += _ =>
+        undo.Undone += journal =>
         {
-            if (HasResults && !IsAnalyzing) AnalyzeCommand.Execute(null);
+            if (HasResults && !IsAnalyzing) RefreshCommand.Execute(null);
         };
     }
 
@@ -58,7 +68,7 @@ public sealed partial class OrganizeViewModel : ObservableObject
     public IReadOnlyList<string> FilterOptions { get; } = ["Todas as pastas", "Com alterações", "Para revisar", "Concluídas"];
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(AnalyzeCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AnalyzeCommand), nameof(ForceAnalyzeCommand))]
     public partial string LibraryPath { get; set; }
 
     [ObservableProperty]
@@ -81,11 +91,12 @@ public sealed partial class OrganizeViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsBusy))]
+    [NotifyCanExecuteChangedFor(nameof(AnalyzeCommand), nameof(ForceAnalyzeCommand), nameof(CancelAnalysisCommand), nameof(ApplyCommand))]
     public partial bool IsAnalyzing { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsBusy))]
-    [NotifyCanExecuteChangedFor(nameof(ApplyCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AnalyzeCommand), nameof(ForceAnalyzeCommand), nameof(ApplyCommand))]
     public partial bool IsApplying { get; private set; }
 
     [ObservableProperty]
@@ -114,6 +125,21 @@ public sealed partial class OrganizeViewModel : ObservableObject
     public int ProblemCount => Folders.Count(f => f.IsProblem);
     public bool HasReview => ReviewCount > 0;
     public bool HasProblems => ProblemCount > 0;
+
+    private bool HasTmdbKey => !string.IsNullOrWhiteSpace(_settings.Current.TmdbApiKey);
+
+    /// <summary>Pastas que ficaram sem plano porque o TMDb não respondeu.</summary>
+    public int UnavailableCount => Folders.Count(f => f.IsTmdbUnavailable);
+    public bool ShowUnavailable => !IsAnalyzing && UnavailableCount > 0;
+    public string UnavailableText =>
+        $"Sem acesso ao TMDb: {UnavailableCount} pasta(s) ficaram sem os títulos oficiais. Você pode usar os títulos que já estão nos nomes dos arquivos ou tentar de novo mais tarde.";
+
+    /// <summary>Pastas planejadas só com os nomes dos arquivos.</summary>
+    public int FileTitlesCount => Folders.Count(f => f.TitlesFromFiles);
+    public bool ShowFileTitles => !IsAnalyzing && FileTitlesCount > 0;
+    public string FileTitlesText =>
+        $"{FileTitlesCount} pasta(s) com títulos tirados dos nomes dos arquivos, sem conferir no TMDb. Mesmo depois de renomeadas, elas ainda podem receber os títulos oficiais.";
+    public string RetryTmdbText => HasTmdbKey ? "Tentar o TMDb" : "Adicionar chave do TMDb";
 
     /// <summary>Todas as pastas foram processadas antes e nada mudou: mostra o aviso "nada foi alterado".</summary>
     public bool NothingChanged => HasResults && !IsAnalyzing && Folders.Count > 0 &&
@@ -150,15 +176,70 @@ public sealed partial class OrganizeViewModel : ObservableObject
         if (await _shell.PickFolderAsync("Escolha a pasta da biblioteca", LibraryPath) is { } path) LibraryPath = path;
     }
 
-    private bool CanAnalyze() => Directory.Exists(LibraryPath);
-
-    [RelayCommand(CanExecute = nameof(CanAnalyze), IncludeCancelCommand = true)]
-    private Task AnalyzeAsync(CancellationToken ct) => RunAnalysisAsync(force: false, ct);
+    // Também vale para o atalho F5, que não depende de o botão estar visível.
+    private bool CanAnalyze() => !IsBusy && Directory.Exists(LibraryPath);
 
     [RelayCommand(CanExecute = nameof(CanAnalyze))]
-    private Task ForceAnalyzeAsync() => RunAnalysisAsync(force: true, CancellationToken.None);
+    private Task AnalyzeAsync()
+    {
+        _fileTitleFolders.Clear();
+        return RunAnalysisAsync(force: false);
+    }
 
-    private async Task RunAnalysisAsync(bool force, CancellationToken ct)
+    [RelayCommand(CanExecute = nameof(CanAnalyze))]
+    private Task ForceAnalyzeAsync()
+    {
+        _fileTitleFolders.Clear();
+        return RunAnalysisAsync(force: true);
+    }
+
+    /// <summary>Análise automática (depois de desfazer): mantém as pastas que usam os títulos dos arquivos.</summary>
+    [RelayCommand]
+    private Task RefreshAsync() => RunAnalysisAsync(force: false);
+
+    [RelayCommand(CanExecute = nameof(IsAnalyzing))]
+    private void CancelAnalysis() => _analysis?.Cancel();
+
+    /// <summary>Planeja com os títulos dos arquivos só as pastas sem resposta do TMDb; as outras ficam como estão, com as edições.</summary>
+    [RelayCommand]
+    private Task UseFileTitlesAsync() => WhileAnalyzingAsync("Lendo os nomes dos arquivos...", async ct =>
+    {
+        var pending = Folders.Where(f => f.IsTmdbUnavailable).ToList();
+        foreach (var folder in pending) _fileTitleFolders.Add(folder.Plan.Folder.Key);
+
+        try
+        {
+            var scanned = await Task.Run(() => pending.ToDictionary(f => Rescan(f.Plan.Folder)), ct);
+            var done = 0;
+            await foreach (var plan in AnalyzeFoldersAsync([.. scanned.Keys], force: false, ct))
+            {
+                var folder = scanned[plan.Folder];
+                folder.Replace(plan);
+                _ = folder.LoadPosterAsync(_posters);
+                ReportProgress(++done, scanned.Count, plan);
+            }
+        }
+        finally
+        {
+            RefreshVisibleFolders();
+        }
+    });
+
+    [RelayCommand]
+    private void RetryTmdb()
+    {
+        if (HasTmdbKey) AnalyzeCommand.Execute(null);
+        else _shell.Navigate(Page.Settings);
+    }
+
+    /// <summary>Ao voltar para a tela: a chave do TMDb pode ter mudado nas Configurações.</summary>
+    public OrganizeViewModel Refreshed()
+    {
+        OnPropertyChanged(nameof(RetryTmdbText));
+        return this;
+    }
+
+    private Task RunAnalysisAsync(bool force) => WhileAnalyzingAsync("Lendo a pasta...", async ct =>
     {
         var root = LibraryPath;
         var kind = IsMovies ? MediaKind.Movie : MediaKind.Series;
@@ -170,37 +251,63 @@ public sealed partial class OrganizeViewModel : ObservableObject
 
         var previousSelection = SelectedFolder?.Name;
         ClearResults();
+
+        var folders = await Task.Run(() => _analyzer.Scan(root, kind), ct);
+        if (folders.Count == 0)
+        {
+            _shell.ShowToast(kind == MediaKind.Series
+                ? "Nenhuma série encontrada. Cada série deve estar em uma subpasta da pasta escolhida."
+                : "Nenhum filme encontrado nesta pasta.");
+            return;
+        }
+
+        var done = 0;
+        await foreach (var plan in AnalyzeFoldersAsync(folders, force, ct))
+        {
+            var folder = new FolderViewModel(plan, this);
+            InsertSorted(folder);
+            _ = folder.LoadPosterAsync(_posters);
+            ReportProgress(++done, folders.Count, plan);
+        }
+
+        HasResults = true;
+        SelectedFolder = VisibleFolders.FirstOrDefault(f => f.Name == previousSelection)
+                         ?? VisibleFolders.FirstOrDefault(f => f.IsReview || f.IsChanges)
+                         ?? VisibleFolders.FirstOrDefault();
+    });
+
+    /// <summary>Analisa sem rede as pastas que usam os títulos dos arquivos (todas, se não há chave) e com o TMDb as outras.</summary>
+    private async IAsyncEnumerable<FolderPlan> AnalyzeFoldersAsync(IReadOnlyList<LibraryFolder> folders, bool force,
+        [EnumeratorCancellation] CancellationToken ct)
+    {
+        var byMode = folders.ToLookup(f => !HasTmdbKey || _fileTitleFolders.Contains(f.Key));
+        foreach (var offline in new[] { true, false })
+        {
+            await foreach (var plan in _analyzer.AnalyzeAsync([.. byMode[offline]], new AnalyzeOptions(RenameSubtitles, force, offline), ct))
+                yield return plan;
+        }
+    }
+
+    private void ReportProgress(int done, int total, FolderPlan plan)
+    {
+        Progress = done * 100.0 / total;
+        ProgressText = $"Analisando {done} de {total} — {plan.Folder.Name}";
+    }
+
+    /// <summary>Uma análise por vez, com progresso e "Cancelar", e o tratamento de erros comum a todas.</summary>
+    private async Task WhileAnalyzingAsync(string text, Func<CancellationToken, Task> analyze)
+    {
+        if (IsBusy) return;
+
+        using var analysis = new CancellationTokenSource();
+        _analysis = analysis;
         IsAnalyzing = true;
         Progress = 0;
-        ProgressText = "Lendo a pasta...";
+        ProgressText = text;
 
         try
         {
-            var folders = await Task.Run(() => _analyzer.Scan(root, kind), ct);
-            if (folders.Count == 0)
-            {
-                _shell.ShowToast(kind == MediaKind.Series
-                    ? "Nenhuma série encontrada. Cada série deve estar em uma subpasta da pasta escolhida."
-                    : "Nenhum filme encontrado nesta pasta.");
-                return;
-            }
-
-            var done = 0;
-            await foreach (var plan in _analyzer.AnalyzeAsync(folders, new AnalyzeOptions(RenameSubtitles, force), ct))
-            {
-                var folder = new FolderViewModel(plan, this);
-                InsertSorted(folder);
-                _ = folder.LoadPosterAsync(_posters);
-
-                done++;
-                Progress = done * 100.0 / folders.Count;
-                ProgressText = $"Analisando {done} de {folders.Count} — {plan.Folder.Name}";
-            }
-
-            HasResults = true;
-            SelectedFolder = VisibleFolders.FirstOrDefault(f => f.Name == previousSelection)
-                             ?? VisibleFolders.FirstOrDefault(f => f.IsReview || f.IsChanges)
-                             ?? VisibleFolders.FirstOrDefault();
+            await analyze(analysis.Token);
         }
         catch (OperationCanceledException)
         {
@@ -221,12 +328,13 @@ public sealed partial class OrganizeViewModel : ObservableObject
         }
         finally
         {
+            _analysis = null;
             IsAnalyzing = false;
             NotifyTotals();
         }
     }
 
-    private bool CanApply() => !IsApplying && SelectedFileCount > 0;
+    private bool CanApply() => !IsBusy && SelectedFileCount > 0;
 
     [RelayCommand(CanExecute = nameof(CanApply))]
     private async Task ApplyAsync()
@@ -237,7 +345,7 @@ public sealed partial class OrganizeViewModel : ObservableObject
 
         if (!await _shell.ConfirmAsync("Aplicar renomeações?",
                 $"{items.Count} arquivo(s) em {folders.Count} pasta(s) serão renomeados.\nVocê pode desfazer depois pelo botão \"Desfazer\" ou pelo Histórico.",
-                "Renomear"))
+                "Renomear") || IsBusy) // o F5 também funciona com o diálogo aberto
             return;
 
         IsApplying = true;
@@ -260,8 +368,11 @@ public sealed partial class OrganizeViewModel : ObservableObject
             foreach (var folder in folders)
             {
                 var applied = folder.SelectedItems.Where(i => done.Contains(i.SourcePath)).ToList();
-                if (_analyzer.RecordApplied(folder.EditedPlan, applied) is { } key && !result.Journal.FolderKeys.Contains(key))
-                    result.Journal.FolderKeys.Add(key);
+                if (_analyzer.RecordApplied(folder.EditedPlan, applied) is not { } key) continue;
+
+                if (!result.Journal.FolderKeys.Contains(key)) result.Journal.FolderKeys.Add(key);
+                // Um filme renomeado muda de chave, mas continua com os títulos dos arquivos na análise a seguir.
+                if (_fileTitleFolders.Contains(folder.Plan.Folder.Key)) _fileTitleFolders.Add(key);
             }
             _history.Save(result.Journal);
 
@@ -277,7 +388,7 @@ public sealed partial class OrganizeViewModel : ObservableObject
             IsApplying = false;
         }
 
-        await RunAnalysisAsync(force: false, CancellationToken.None);
+        await RunAnalysisAsync(force: false);
     }
 
     internal async Task ChangeMatchAsync(FolderViewModel folder)
@@ -348,10 +459,8 @@ public sealed partial class OrganizeViewModel : ObservableObject
         folder.IsBusy = true;
         try
         {
-            var options = new AnalyzeOptions(RenameSubtitles, force);
-            var current = _analyzer.CreateScanner().ScanFolder(folder.Plan.Folder.Kind, folder.Plan.Folder.RootPath, folder.Plan.Folder.Path);
-            var scanned = folder.Plan.Folder.IsLooseFile ? folder.Plan.Folder : current;
-            folder.Replace(await _analyzer.AnalyzeFolderAsync(scanned, options, chosen, CancellationToken.None));
+            var options = new AnalyzeOptions(RenameSubtitles, force, Offline: !HasTmdbKey && chosen is null);
+            folder.Replace(await _analyzer.AnalyzeFolderAsync(Rescan(folder.Plan.Folder), options, chosen, CancellationToken.None));
             await folder.LoadPosterAsync(_posters);
         }
         catch (TmdbAuthenticationException e)
@@ -365,6 +474,9 @@ public sealed partial class OrganizeViewModel : ObservableObject
             RefreshVisibleFolders();
         }
     }
+
+    private LibraryFolder Rescan(LibraryFolder folder) =>
+        folder.IsLooseFile ? folder : _analyzer.CreateScanner().ScanFolder(folder.Kind, folder.RootPath, folder.Path);
 
     private void InsertSorted(FolderViewModel folder)
     {
@@ -425,6 +537,11 @@ public sealed partial class OrganizeViewModel : ObservableObject
         OnPropertyChanged(nameof(HasProblems));
         OnPropertyChanged(nameof(NothingChanged));
         OnPropertyChanged(nameof(AllInStandard));
+        OnPropertyChanged(nameof(ShowUnavailable));
+        OnPropertyChanged(nameof(UnavailableText));
+        OnPropertyChanged(nameof(ShowFileTitles));
+        OnPropertyChanged(nameof(FileTitlesText));
+        OnPropertyChanged(nameof(RetryTmdbText));
         OnPropertyChanged(nameof(Summary));
         ApplyCommand.NotifyCanExecuteChanged();
     }

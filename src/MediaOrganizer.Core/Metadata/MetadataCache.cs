@@ -14,17 +14,22 @@ public sealed class MetadataCache(string directory, TimeSpan timeToLive)
 
     public static TimeSpan DefaultTimeToLive { get; } = TimeSpan.FromDays(7);
 
-    public string? Get(string key)
+    /// <param name="key">Caminho + query da requisição, sem a chave da API.</param>
+    /// <param name="allowExpired">Aceita respostas vencidas (sem conexão, um título antigo vale mais que nenhum).</param>
+    public string? Get(string key, bool allowExpired = false)
     {
         if (_memory.TryGetValue(key, out var cached)) return cached;
 
         var file = FileFor(key);
-        if (!File.Exists(file) || DateTime.UtcNow - File.GetLastWriteTimeUtc(file) > timeToLive) return null;
+        if (!File.Exists(file)) return null;
+        var expired = DateTime.UtcNow - File.GetLastWriteTimeUtc(file) > timeToLive;
+        if (expired && !allowExpired) return null;
 
         try
         {
             var json = File.ReadAllText(file);
-            _memory[key] = json;
+            // Uma resposta vencida não entra na memória: com a conexão de volta, ela precisa ser buscada de novo.
+            if (!expired) _memory[key] = json;
             return json;
         }
         catch (IOException)

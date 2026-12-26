@@ -61,7 +61,7 @@ Uma **raiz** é uma pasta escolhida pelo usuário, do tipo `Series` ou `Movie`.
 ```
 2160p|1440p|1080p|1080i|720p|576p|480p|4k|uhd|10bit|8bit|hdr10\+?|hdr|dv|dovi|sdr|
 web-?rip|web-?dl|blu-?ray|bdrip|brrip|bdremux|remux|hdtv|dvdrip|dvd|hdrip|
-x264|x265|h ?264|h ?265|hevc|avc|xvid|av1|
+x264|x265|h[ .]?264|h[ .]?265|hevc|avc|xvid|av1|
 aac\d?|ac3|eac3|ddp?\d?|dd\+|dts(?:-hd)?|truehd|atmos|flac|opus|mp3|\dch|
 repack\d?|proper|internal|dublado|legendado|
 amzn|nf|dsnp|hmax|atvp|pcok|pmtp|
@@ -119,6 +119,33 @@ O maior vence. **Baixa confiança** se `pontos < 100` ou se o ano do candidato d
 
 ### 3.3 Correspondência memorizada
 Escolhas são salvas por chave `"<Kind>/<nome da pasta>"` (ex.: `Series/Dark`). Uma correspondência é salva automaticamente quando a confiança é alta, quando o usuário escolhe/confirma, ou ao aplicar.
+
+### 3.4 Sem o TMDb (sem chave ou sem conexão)
+- **Sem resposta** (sem internet, tempo esgotado, erro 5xx): a pasta fica com status `TmdbUnavailable`, sem plano. O app **não** troca sozinho para os títulos dos arquivos: o usuário escolhe "Usar títulos dos arquivos" ou tenta de novo. Depois da primeira pasta sem resposta, as seguintes da mesma análise usam só o cache, sem esperar novas retentativas.
+- **Modo offline** — sem chave (todas as pastas), ou nas pastas `TmdbUnavailable` quando o usuário faz essa escolha (vale até a próxima vez que ele mandar analisar; as outras pastas não mudam). Nenhuma requisição é feita. Para cada pasta:
+  1. fingerprint igual → `AlreadyProcessed` (seção 8);
+  2. tudo o que a pasta precisa está no cache, **mesmo vencido**, e a correspondência é confiável → plano normal, com títulos oficiais. Um arquivo de cache ilegível vale como ausente;
+  3. senão, a pasta inteira usa os títulos dos arquivos (abaixo). A correspondência fica vazia; se já havia uma memorizada (3.3), ela acompanha o novo nome da pasta.
+- Planos feitos só com o cache ou com os títulos dos arquivos **não** gravam `processed.json`, para que uma análise com o TMDb ainda aplique os títulos oficiais atuais.
+
+**Leitura dos nomes** (seção 2, com estas diferenças):
+- Pontuação preservada: com o código do episódio entre espaços (`\sS01E01(\s|$)`), nenhum `.` ou `_` é separador. Senão, só vira espaço o `.` no meio de uma palavra; ficam os do fim (`Mr.`), as reticências e as siglas (`^\W*(\p{L}\.){2,}\p{L}?\W*$`).
+- `[Grupo]` no início é removido (`[SubsPlease] Frieren`). Em séries, se só houver o grupo, o arquivo não traz o nome da série. Em filmes, só se depois dele vier uma letra (`[REC] 2` é o título). Um par de colchetes ou parênteses do título não é separado.
+- Também são tags: qualquer `\d{3,4}[pi]` e `8bits`/`10bits`/`12bits`.
+- **Tags que também são palavras** (`proper`, `internal`, `dvd`, `opus`, `atmos` e as de edição): se houver mais palavras entre ela e a próxima tag de outro tipo (ou o fim do nome), ela faz parte do título. O item recebe *Aviso* e `needsConfirmation`, assim como quando o nome não tem nenhuma tag de outro tipo. Em filmes, uma tag depois do ano sempre corta.
+- No fim do título são removidos, repetidamente: `WEB`, `WEB DL` e `WEB Rip`; `DUAL`, `MULTi`, `HULU`, idiomas e afins escritos como nos releases (`GERMAN`, `iTALiAN`); e, em qualquer grafia, `Dual Audio`, `German DL` etc. Um título que seja só `Dual`, `Multi` ou um idioma é removido com *Aviso* e `needsConfirmation`. Em filmes com ano nada disso se aplica: o título termina no ano.
+- Um "ano" maior que o ano atual + 1 faz parte do título (`Blade Runner 2099`).
+
+**Episódios**
+- Nome que já está no padrão, `^(?<show>.*[^\s-]) S\d{2}E\d{2,3}(-E\d{2,3})?( - (?<title>\S.*))?$` sem `[Grupo]` nem tags de release na série (as que também são palavras são aceitas: `Extended Family`): sem tag no título → **não muda**. Com uma única tag que não seja resolução (`Proper`, `The DVD`) → a sugestão sem ela aparece como *Aviso* com `needsConfirmation`, assim como as legendas do vídeo. Com resolução (`\d{3,4}[pi]`) ou mais de uma tag → regra normal.
+- Nome da série da pasta: o mais comum nos arquivos, comparando `normalizar` (3.2) sem os espaços e sem o ano do fim. No empate, vence o que é igual ao da pasta e, depois, o que tem arquivo no padrão. Grafia: a dos arquivos já no padrão; senão, a da pasta, se `normalizar` der o mesmo resultado e ela não usar `.`/`_` como espaço; senão, a mais comum.
+- Se nenhum arquivo traz o nome da série, vale o da pasta limpo (2.5), sem a temporada no fim (`S01`, `Season 1`, `1ª Temporada`) e com o ano, se for futuro.
+- Arquivo com o nome de **outra** série → mantém o próprio nome, com *Aviso* e `needsConfirmation`.
+- Sem título no arquivo → `Série SXXEXX`, com *Aviso*. Especiais sem número → *Ignorado*.
+
+**Filmes**: entre nome da pasta e nome do arquivo, vale o primeiro no formato `Título (Ano)`; senão, o primeiro com ano (2.5); senão, o primeiro com título. Se os dois têm ano, mas títulos (comparados como acima) ou anos diferentes, vale o do arquivo — a menos que só a pasta esteja no formato `Título (Ano)`. Sem ano, ou com nomes diferentes → itens com *Aviso* e `needsConfirmation`.
+
+Casos de conformidade: seções `fileTitles` e `fileMovies` de `test-cases.json`.
 
 ---
 
@@ -188,7 +215,7 @@ Cada item: `{tipo: Video|Subtitle|Folder, origem, destino, status, mensagem, nee
 
 Edições do usuário recalculam o status do item e os conflitos da pasta.
 
-**Status da pasta**: `NeedsReview` se baixa confiança ou algum conflito; senão `Changes` se há algo aplicável; senão `NoChanges`. Também: `AlreadyProcessed` (seção 8), `NotFound`, `Error`. Pastas com baixa confiança não são aplicadas até o usuário confirmar.
+**Status da pasta**: `NeedsReview` se baixa confiança ou algum conflito; senão `Changes` se há algo aplicável; senão `NoChanges`. Também: `AlreadyProcessed` (seção 8), `NotFound`, `TmdbUnavailable` (3.4), `Error`. Pastas com baixa confiança não são aplicadas até o usuário confirmar.
 
 ---
 
@@ -242,7 +269,7 @@ Lixo é enviado à Lixeira do sistema (Windows: Shell `SHFileOperation` com `FOF
 ```
 `RulesVersion` = 3 (v1.0 = 1; v1.1 = 2 por causa dos especiais; v1.2 = 3 porque legendas ocultas passaram a entrar na varredura — incrementar sempre que as regras de nomeação ou de varredura mudarem). A data de modificação **não** entra (precisão diferente entre NTFS/exFAT/APFS/ext4). Para filmes soltos o caminho é relativo à raiz.
 
-**Quando gravar**: (a) ao analisar uma pasta que já está toda no padrão (`NoChanges`) com correspondência confiável; (b) após aplicar, se **todas** as mudanças da pasta foram aplicadas com sucesso — recalculado a partir da pasta reescaneada (no caso de filme, já com o novo nome).
+**Quando gravar**: (a) ao analisar uma pasta que já está toda no padrão (`NoChanges`) com correspondência confiável; (b) após aplicar um plano com títulos do TMDb (não só do cache, 3.4), se **todas** as mudanças da pasta foram aplicadas com sucesso — recalculado a partir da pasta reescaneada (no caso de filme, já com o novo nome).
 
 **Na análise**: se não for "forçar", existe correspondência memorizada, o registro tem o mesmo id do TMDb e o hash atual é igual → status `AlreadyProcessed` com a mensagem *"Nada foi alterado desde o último processamento."*, **sem** consultar o TMDb. Se todas as pastas estiverem assim, a interface mostra um aviso geral. Desfazer remove os registros das pastas afetadas.
 
@@ -345,6 +372,7 @@ Pasta `data/`, resolvida nesta ordem:
 ```json
 {
   "tmdbApiKey": "…",
+  "skipTmdbKey": false,
   "lastLibraryPath": "E:\\Series",
   "lastKind": "Series",
   "renameSubtitles": true,
@@ -367,6 +395,6 @@ Pasta `data/`, resolvida nesta ordem:
   "matches": { "Series/Dark": 70523, "Series/Round 6": 93405 }
 }
 ```
-Toda gravação é atômica (escreve `arquivo.tmp` e substitui). Configurações sem os campos de legenda (v1.1) recebem os padrões acima. Chaves e a senha do OpenSubtitles ficam em texto puro, como a chave do TMDb.
+`skipTmdbKey` = o usuário escolheu "Continuar sem chave"; as boas-vindas não aparecem de novo. Toda gravação é atômica (escreve `arquivo.tmp` e substitui). Configurações sem os campos de legenda (v1.1) recebem os padrões acima. Chaves e a senha do OpenSubtitles ficam em texto puro, como a chave do TMDb.
 
-`cache/` guarda as respostas do TMDb (7 dias) e, em `cache/subtitles/`, as buscas nos sites de legenda (1 dia; a chave do site nunca entra na chave do cache).
+`cache/` guarda as respostas do TMDb (7 dias; vencidas, só servem ao modo offline) e, em `cache/subtitles/`, as buscas nos sites de legenda (1 dia; a chave do site nunca entra na chave do cache).
