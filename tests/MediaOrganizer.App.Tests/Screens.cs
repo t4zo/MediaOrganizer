@@ -4,9 +4,8 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Styling;
-using MediaOrganizer.App.Services;
 using MediaOrganizer.App.Tests.Support;
-using MediaOrganizer.App.ViewModels;
+using MediaOrganizer.Core.State;
 using Page = MediaOrganizer.App.Services.Page;
 
 namespace MediaOrganizer.App.Tests;
@@ -19,11 +18,9 @@ public sealed class Screens
     [InlineData("escuro")]
     public Task Pages(string theme) => Ui.Run(async () =>
     {
-        using var app = new AppHarness(SampleLibrary.Arrange, theme: theme == "escuro" ? ThemeVariant.Dark : ThemeVariant.Light);
-        await app.Get<OrganizeViewModel>().AnalyzeCommand.ExecuteAsync(null);
+        using var app = await SampleLibrary.OpenAsync(theme: theme == "escuro" ? AppTheme.Dark : AppTheme.Light);
         app.Shot($"organizar-{theme}");
         app.Go(Page.Collection);
-        await app.Get<CollectionViewModel>().AnalyzeCommand.ExecuteAsync(null);
         app.Shot($"colecao-{theme}");
         app.Go(Page.Subtitles);
         app.Shot($"legendas-{theme}");

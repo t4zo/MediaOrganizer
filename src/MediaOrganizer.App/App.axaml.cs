@@ -20,12 +20,19 @@ public sealed partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             _services = ServiceRegistration.Build(DataPaths.Resolve());
-            var window = new MainWindow { DataContext = _services.GetRequiredService<MainWindowViewModel>() };
-            _services.GetRequiredService<ShellServices>().Host = window;
-            desktop.MainWindow = window;
+            desktop.MainWindow = CreateWindow(_services);
             desktop.Exit += (_, _) => _services.Dispose();
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>Cria a janela já com o tema salvo, para ela não piscar no tema errado.</summary>
+    internal static MainWindow CreateWindow(IServiceProvider services)
+    {
+        AppThemes.Apply(services.GetRequiredService<SettingsStore>().Current.Theme);
+        var window = new MainWindow { DataContext = services.GetRequiredService<MainWindowViewModel>() };
+        services.GetRequiredService<ShellServices>().Host = window;
+        return window;
     }
 }

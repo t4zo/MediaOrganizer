@@ -1,8 +1,23 @@
+using MediaOrganizer.App.Services;
+using MediaOrganizer.App.ViewModels;
+using MediaOrganizer.Core.State;
+
 namespace MediaOrganizer.App.Tests.Support;
 
 /// <summary>Uma biblioteca pequena com pastas em estados diferentes, para as telas de conferência.</summary>
 internal static class SampleLibrary
 {
+    /// <summary>O app aberto, com Organizar e Coleção já analisados.</summary>
+    public static async Task<AppHarness> OpenAsync(int width = 1280, int height = 820, AppTheme theme = AppTheme.Light)
+    {
+        var app = new AppHarness(Arrange, width, height, theme);
+        await app.Get<OrganizeViewModel>().AnalyzeCommand.ExecuteAsync(null);
+        app.Go(Page.Collection);
+        await app.Get<CollectionViewModel>().AnalyzeCommand.ExecuteAsync(null);
+        app.Go(Page.Organize);
+        return app;
+    }
+
     public static void Arrange(AppHarness app)
     {
         foreach (var file in new[]

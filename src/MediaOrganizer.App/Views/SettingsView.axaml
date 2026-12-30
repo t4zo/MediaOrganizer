@@ -13,6 +13,18 @@
       </StackPanel>
 
       <Border Classes="card">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+          <StackPanel Spacing="2" VerticalAlignment="Center">
+            <TextBlock Classes="h3" Text="Aparência" />
+            <TextBlock Classes="muted" Text="“Sistema” acompanha o tema do computador." />
+          </StackPanel>
+          <!-- Itens fixos, não por vínculo: ao receber itens depois, o TabStrip escolheria o primeiro e isso seria gravado -->
+          <TabStrip Grid.Column="1" Classes="segmented" ItemsSource="{x:Static vm:SettingsViewModel.ThemeOptions}" SelectedIndex="{Binding ThemeIndex}"
+                    AutomationProperties.Name="Tema" />
+        </Grid>
+      </Border>
+
+      <Border Classes="card">
         <StackPanel Spacing="10">
           <TextBlock Classes="h3" Text="TMDb" />
           <TextBlock Classes="muted" TextWrapping="Wrap"

@@ -15,6 +15,22 @@ public sealed partial class SettingsViewModel(
 {
     public const string OpenSubtitlesKeyUrl = "https://www.opensubtitles.com/consumers";
 
+    // ---- Aparência ----
+
+    public static IReadOnlyList<string> ThemeOptions { get; } = ["Sistema", "Claro", "Escuro"];
+
+    /// <summary>Na ordem de <see cref="AppTheme"/>; a escolha vale e é gravada na hora.</summary>
+    [ObservableProperty]
+    public partial int ThemeIndex { get; set; } = -1;
+
+    partial void OnThemeIndexChanged(int value)
+    {
+        var theme = (AppTheme)value;
+        if (!Enum.IsDefined(theme) || theme == settings.Current.Theme) return;
+        AppThemes.Apply(theme);
+        settings.Update(s => s.Theme = theme);
+    }
+
     // ---- Legendas ----
 
     /// <summary>Idiomas em ordem de prioridade, separados por vírgula ("pt-BR, en").</summary>
@@ -266,6 +282,7 @@ public sealed partial class SettingsViewModel(
     public SettingsViewModel Reloaded()
     {
         var s = settings.Current;
+        ThemeIndex = (int)s.Theme;
         ApiKey = s.TmdbApiKey ?? "";
         RenameSubtitles = s.RenameSubtitles;
         IncludeSpecials = s.IncludeSpecials;

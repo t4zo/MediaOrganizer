@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:MediaOrganizer.App.ViewModels"
         xmlns:app="using:MediaOrganizer.App"
+        xmlns:controls="using:MediaOrganizer.App.Controls"
         x:Class="MediaOrganizer.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="MediaOrganizer"
@@ -15,38 +16,36 @@
   </Window.KeyBindings>
 
   <Panel>
-    <Grid ColumnDefinitions="220,*">
-      <!-- Barra lateral -->
-      <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,0,1,0">
-        <DockPanel Margin="14,18">
-          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="6,0,0,22">
-            <Image Source="/Assets/app.png" Width="32" Height="32" />
-            <StackPanel VerticalAlignment="Center">
-              <TextBlock Text="MediaOrganizer" FontWeight="SemiBold" FontSize="15" />
-              <TextBlock Text="Séries e filmes" Classes="caption" />
-            </StackPanel>
+    <!-- Página atual: começa depois do menu, para nenhum conteúdo passar por baixo dele -->
+    <ContentControl x:Name="PageHost" Margin="232,0,0,0" Content="{Binding CurrentPage}" />
+
+    <!-- Menu lateral -->
+    <controls:GlassPanel Kind="Sidebar" Width="212" Margin="10" CornerRadius="26" HorizontalAlignment="Left">
+      <DockPanel Margin="10,16">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="8,0,0,18">
+          <Image Source="/Assets/app.png" Width="32" Height="32" />
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="MediaOrganizer" FontWeight="SemiBold" FontSize="15" />
+            <TextBlock Text="Séries e filmes" Classes="caption" Foreground="{DynamicResource TextBrush}" />
           </StackPanel>
+        </StackPanel>
 
-          <TextBlock DockPanel.Dock="Bottom" Classes="caption" TextWrapping="Wrap" Margin="6,0" FontSize="10.5"
-                     Text="Dados de séries e filmes fornecidos pelo TMDb. Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB." />
+        <TextBlock DockPanel.Dock="Bottom" TextWrapping="Wrap" Margin="8,0" FontSize="10.5"
+                   Text="Dados de séries e filmes fornecidos pelo TMDb. Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB." />
 
-          <ListBox Classes="nav" ItemsSource="{Binding NavItems}" SelectedItem="{Binding SelectedNav}"
-                   IsVisible="{Binding !IsOnboarding}">
-            <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="vm:NavItem">
-                <StackPanel Orientation="Horizontal" Spacing="12">
-                  <PathIcon Data="{Binding Icon}" />
-                  <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
-                </StackPanel>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-        </DockPanel>
-      </Border>
-
-      <!-- Página atual -->
-      <ContentControl Grid.Column="1" Content="{Binding CurrentPage}" />
-    </Grid>
+        <ListBox Classes="nav" ItemsSource="{Binding NavItems}" SelectedItem="{Binding SelectedNav}"
+                 IsVisible="{Binding !IsOnboarding}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:NavItem">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <PathIcon Data="{Binding Icon}" />
+                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </controls:GlassPanel>
 
     <!-- Diálogo sobreposto -->
     <Border Background="{DynamicResource OverlayBrush}" IsVisible="{Binding Shell.Dialog, Converter={x:Static ObjectConverters.IsNotNull}}">

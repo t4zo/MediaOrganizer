@@ -3,7 +3,6 @@ using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
-using Avalonia.Styling;
 using Avalonia.Threading;
 using MediaOrganizer.App.Services;
 using MediaOrganizer.App.ViewModels;
@@ -20,7 +19,7 @@ internal sealed class AppHarness : IDisposable
 {
     private readonly ServiceProvider _services;
 
-    public AppHarness(Action<AppHarness>? arrange = null, int width = 1280, int height = 820, ThemeVariant? theme = null,
+    public AppHarness(Action<AppHarness>? arrange = null, int width = 1280, int height = 820, AppTheme theme = AppTheme.Light,
         Action<AppSettings>? settings = null)
     {
         Net = new FakeNet(Tmdb);
@@ -35,13 +34,13 @@ internal sealed class AppHarness : IDisposable
         {
             s.TmdbApiKey = "test-key";
             s.LastLibraryPath = Library.Root;
+            s.Theme = theme;
             settings?.Invoke(s);
         });
 
-        Application.Current!.RequestedThemeVariant = theme ?? ThemeVariant.Light;
+        Window = App.CreateWindow(_services);
+        (Window.Width, Window.Height) = (width, height);
         Shell = Get<MainWindowViewModel>();
-        Window = new MainWindow { DataContext = Shell, Width = width, Height = height };
-        Get<ShellServices>().Host = Window;
         Window.Show();
         Pump();
     }
