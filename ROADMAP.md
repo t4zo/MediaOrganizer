@@ -44,7 +44,9 @@ Publicada em [v1.1.0](https://github.com/t4zo/MediaOrganizer/releases/tag/v1.1.0
 - Uma pasta `Specials` com arquivos de download é renomeada com os títulos oficiais da temporada 0.
 - A tela Coleção lista corretamente os episódios ausentes de uma série com temporadas parciais.
 
-## v1.2 — Baixar legendas 🚧
+## v1.2 — Baixar legendas ✅
+
+Publicada junto com a v1.3 em [v1.3.0](https://github.com/t4zo/MediaOrganizer/releases/tag/v1.3.0).
 
 - Buscar legendas para episódios/filmes sem legenda no idioma desejado (ex.: `pt-BR`, `en`).
 - Considerar as legendas já presentes: arquivos externos e faixas embutidas no MKV (sem baixar o que já existe).
@@ -59,7 +61,9 @@ Publicada em [v1.1.0](https://github.com/t4zo/MediaOrganizer/releases/tag/v1.1.0
 
 Critério de pronto: selecionar uma série e baixar as legendas `pt-BR` e `en` faltantes em um clique, com prévia antes de salvar.
 
-## v1.3 — Funcionar sem o TMDb 🚧
+## v1.3 — Funcionar sem o TMDb ✅
+
+Publicada em [v1.3.0](https://github.com/t4zo/MediaOrganizer/releases/tag/v1.3.0).
 
 - Renomear sem chave da API, com os títulos que já estão nos nomes dos arquivos.
 - Sem internet: avisar quais pastas ficaram sem títulos oficiais e oferecer os títulos dos arquivos, sem trocar sozinho.
