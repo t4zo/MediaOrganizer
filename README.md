@@ -220,7 +220,6 @@ Para usar outro local, defina a variável de ambiente `MEDIAORGANIZER_DATA`. Se 
 - [docs/SPEC.md](docs/SPEC.md) — especificação independente de linguagem (regras, formatos de arquivo, algoritmos).
 - [docs/PORTING.md](docs/PORTING.md) — guia para reimplementar em Go ou Rust.
 - [CONTRIBUTING.md](CONTRIBUTING.md) — como contribuir.
-- [ROADMAP.md](ROADMAP.md) — próximas funcionalidades.
 
 ## Créditos
 
