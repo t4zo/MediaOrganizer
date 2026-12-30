@@ -19,9 +19,16 @@ public sealed partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            _services = ServiceRegistration.Build(DataPaths.Resolve());
-            desktop.MainWindow = CreateWindow(_services);
-            desktop.Exit += (_, _) => _services.Dispose();
+            if (desktop.Args?.Contains("--vidro") == true)
+            {
+                desktop.MainWindow = new GlassCheckWindow();
+            }
+            else
+            {
+                _services = ServiceRegistration.Build(DataPaths.Resolve());
+                desktop.MainWindow = CreateWindow(_services);
+                desktop.Exit += (_, _) => _services.Dispose();
+            }
         }
 
         base.OnFrameworkInitializationCompleted();
