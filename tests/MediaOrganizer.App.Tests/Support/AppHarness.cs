@@ -81,11 +81,13 @@ internal sealed class AppHarness : IDisposable
     }
 
     /// <summary>Guarda a tela em <c>artifacts/telas/</c> (fora do git) para conferência visual.</summary>
-    public void Shot(string name)
+    public void Shot(string name) => Shot(Window, name);
+
+    public static void Shot(Avalonia.Controls.TopLevel window, string name)
     {
         Pump();
         var directory = Directory.CreateDirectory(RepoRoot.Combine("artifacts", "telas")).FullName;
-        using var frame = Window.CaptureRenderedFrame()!;
+        using var frame = window.CaptureRenderedFrame()!;
         frame.Save(Path.Combine(directory, name + ".png"), new PngBitmapEncoderOptions());
     }
 

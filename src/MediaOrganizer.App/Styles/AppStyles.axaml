@@ -3,89 +3,74 @@
 
   <!-- Tipografia -->
   <Style Selector="TextBlock.h1">
-    <Setter Property="FontSize" Value="24" />
-    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontSize" Value="28" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="-0.5" />
   </Style>
   <Style Selector="TextBlock.h2">
-    <Setter Property="FontSize" Value="17" />
-    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontSize" Value="20" />
+    <Setter Property="FontWeight" Value="Bold" />
   </Style>
   <Style Selector="TextBlock.h3">
-    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontSize" Value="15" />
     <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <!-- Títulos sobre a arte: uma linha só; o texto inteiro fica na dica -->
+  <Style Selector="TextBlock.heroTitle">
+    <Setter Property="FontSize" Value="56" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="-2" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+  <Style Selector="TextBlock.seriesTitle">
+    <Setter Property="FontSize" Value="84" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="-3.8" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
   </Style>
   <Style Selector="TextBlock.muted, SelectableTextBlock.muted">
     <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
   </Style>
   <Style Selector="TextBlock.caption">
-    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontSize" Value="12.5" />
     <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
   </Style>
   <Style Selector="TextBlock.caption.warning">
     <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
   </Style>
 
-  <!-- Cartões -->
-  <Style Selector="Border.card">
-    <Setter Property="Background" Value="{DynamicResource CardBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="10" />
-    <Setter Property="Padding" Value="16" />
-  </Style>
-
-  <!-- Selos de status -->
-  <Style Selector="Border.badge">
-    <Setter Property="CornerRadius" Value="10" />
-    <Setter Property="Padding" Value="8,2" />
-    <Setter Property="Background" Value="{DynamicResource SubtleBrush}" />
-    <Setter Property="VerticalAlignment" Value="Center" />
-    <Setter Property="HorizontalAlignment" Value="Left" />
-  </Style>
-  <Style Selector="Border.badge > TextBlock">
-    <Setter Property="FontSize" Value="11.5" />
+  <!-- Estado de uma pasta, série ou arquivo: só texto colorido, sem fundo -->
+  <Style Selector="TextBlock.status, Border.badge > TextBlock">
+    <Setter Property="FontSize" Value="13" />
     <Setter Property="FontWeight" Value="Medium" />
     <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
   </Style>
-  <Style Selector="Border.badge.changes">
-    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
-  </Style>
-  <Style Selector="Border.badge.changes > TextBlock">
+  <Style Selector="TextBlock.status.changes, Border.badge.changes > TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
   </Style>
-  <Style Selector="Border.badge.review">
-    <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
-  </Style>
-  <Style Selector="Border.badge.review > TextBlock">
+  <Style Selector="TextBlock.status.review, Border.badge.review > TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
   </Style>
-  <Style Selector="Border.badge.done">
-    <Setter Property="Background" Value="{DynamicResource SuccessSoftBrush}" />
-  </Style>
-  <Style Selector="Border.badge.done > TextBlock">
+  <Style Selector="TextBlock.status.done, Border.badge.done > TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
   </Style>
-  <Style Selector="Border.badge.problem">
-    <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
-  </Style>
-  <Style Selector="Border.badge.problem > TextBlock">
+  <Style Selector="TextBlock.status.problem, Border.badge.problem > TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
   </Style>
 
-  <!-- Faixas de aviso -->
+  <!-- Cartões e avisos -->
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+    <Setter Property="CornerRadius" Value="22" />
+    <Setter Property="Padding" Value="18" />
+  </Style>
   <Style Selector="Border.banner">
-    <Setter Property="CornerRadius" Value="10" />
-    <Setter Property="Padding" Value="14,10" />
-    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="Padding" Value="16,12" />
   </Style>
-  <Style Selector="Border.banner.success">
-    <Setter Property="Background" Value="{DynamicResource SuccessSoftBrush}" />
-  </Style>
-  <Style Selector="Border.banner.warning">
-    <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
-  </Style>
-  <Style Selector="Border.banner.danger">
-    <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+  <Style Selector="Border.card Border.banner">
+    <Setter Property="Background" Value="{DynamicResource FillBrush}" />
   </Style>
 
   <!-- Ícones -->
@@ -109,61 +94,221 @@
     <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
   </Style>
 
-  <!-- Botões -->
+  <!-- Botões: pílulas de 40 px; os principais, de 44 px -->
   <Style Selector="Button">
-    <Setter Property="CornerRadius" Value="6" />
-  </Style>
-  <Style Selector="Button.subtle">
-    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="Padding" Value="18,0" />
+    <Setter Property="CornerRadius" Value="20" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="Padding" Value="8,5" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button:pressed">
+    <Setter Property="RenderTransform" Value="scale(0.97)" />
+  </Style>
+  <Style Selector="Button.accent, Button.danger">
+    <Setter Property="MinHeight" Value="44" />
+    <Setter Property="Padding" Value="22,0" />
+    <Setter Property="CornerRadius" Value="22" />
+    <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
   <Style Selector="Button.danger">
     <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
-    <Setter Property="Foreground" Value="White" />
+    <Setter Property="Foreground" Value="{DynamicResource OnDangerBrush}" />
   </Style>
-  <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.danger:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
-    <Setter Property="Foreground" Value="White" />
-    <Setter Property="Opacity" Value="0.9" />
+    <Setter Property="Foreground" Value="{DynamicResource OnDangerBrush}" />
   </Style>
-
-  <!-- Navegação lateral -->
-  <Style Selector="ListBox.nav">
+  <Style Selector="Button.subtle">
     <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="12,0" />
   </Style>
-  <Style Selector="ListBox.nav ListBoxItem">
-    <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="Padding" Value="12,9" />
-    <Setter Property="Margin" Value="0,2" />
-  </Style>
-
-  <!-- Lista de pastas -->
-  <Style Selector="ListBox.folders">
-    <Setter Property="Background" Value="Transparent" />
-  </Style>
-  <Style Selector="ListBox.folders ListBoxItem">
-    <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="Padding" Value="8" />
-    <Setter Property="Margin" Value="0,1" />
+  <Style Selector="Button.icon, ToggleButton.icon">
+    <Setter Property="Width" Value="40" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="CornerRadius" Value="20" />
+    <Setter Property="Padding" Value="0" />
   </Style>
 
-  <!-- Linha de arquivo na prévia -->
-  <Style Selector="Border.row">
-    <Setter Property="Padding" Value="10,8" />
-    <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="Background" Value="Transparent" />
+  <!-- Campos: pílulas de 40 px; os de várias linhas, cantos menores -->
+  <Style Selector="TextBox">
+    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="CornerRadius" Value="20" />
+    <Setter Property="Padding" Value="14,0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
-  <Style Selector="Border.row:pointerover">
-    <Setter Property="Background" Value="{DynamicResource SubtleBrush}" />
+  <Style Selector="TextBox[AcceptsReturn=True]">
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="Padding" Value="14,10" />
+    <Setter Property="VerticalContentAlignment" Value="Top" />
   </Style>
-  <Style Selector="Border.row.dimmed">
-    <Setter Property="Opacity" Value="0.6" />
-  </Style>
-
   <Style Selector="TextBox.newname">
     <Setter Property="FontWeight" Value="Medium" />
-    <Setter Property="MinHeight" Value="30" />
-    <Setter Property="Padding" Value="8,4" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="10,0" />
+  </Style>
+  <Style Selector="NumericUpDown /template/ TextBox">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="ComboBox">
+    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="CornerRadius" Value="20" />
+    <Setter Property="Padding" Value="16,0,0,0" />
+  </Style>
+  <Style Selector="ComboBoxItem">
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Margin" Value="4,1" />
+    <Setter Property="Padding" Value="12,8" />
+  </Style>
+
+  <!-- Seletor de opções lado a lado -->
+  <Style Selector="TabStrip.segmented">
+    <Setter Property="Height" Value="40" />
+    <Setter Property="Padding" Value="3" />
+    <Setter Property="CornerRadius" Value="20" />
+    <Setter Property="Background" Value="{DynamicResource FillBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate>
+        <StackPanel Orientation="Horizontal" Spacing="2" />
+      </ItemsPanelTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="TabStrip.segmented TabStripItem">
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Height" Value="34" />
+    <Setter Property="Padding" Value="16,0" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="CornerRadius" Value="17" />
+    <Setter Property="FontSize" Value="13.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+          <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                            VerticalContentAlignment="Center" HorizontalContentAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="TabStrip.segmented TabStripItem:selected">
+    <Setter Property="Background" Value="{DynamicResource NavSelectionBrush}" />
+  </Style>
+  <Style Selector="TabStrip.segmented TabStripItem:disabled">
+    <Setter Property="Opacity" Value="0.5" />
+  </Style>
+
+  <!-- Listas -->
+  <Style Selector="ListBox">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="ListBoxItem">
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="Padding" Value="10,6" />
+  </Style>
+  <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource FillBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+  <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ListSelectionBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+  <Style Selector="ListBox.nav ListBoxItem">
+    <Setter Property="Height" Value="40" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="Margin" Value="0,1" />
+    <Setter Property="FontSize" Value="14" />
+  </Style>
+  <Style Selector="ListBox.nav ListBoxItem:selected">
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource NavSelectionBrush}" />
+  </Style>
+  <Style Selector="ListBox.folders ListBoxItem">
+    <Setter Property="MinHeight" Value="72" />
+  </Style>
+  <!-- Sobre a seleção, só a cor principal tem contraste; o ícone ao lado mantém a cor do estado -->
+  <Style Selector="ListBoxItem:selected TextBlock.caption, ListBoxItem:selected TextBlock.muted, ListBoxItem:selected TextBlock.status, ListBoxItem:selected Border.badge > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+
+  <!-- Linha de arquivo -->
+  <Style Selector="Border.row">
+    <Setter Property="Padding" Value="12,8" />
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Border.row.dimmed TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+  </Style>
+
+  <!-- Outros controles -->
+  <Style Selector="CheckBox">
+    <Setter Property="CornerRadius" Value="6" />
+  </Style>
+  <Style Selector="ToggleSwitch">
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="OnContent" Value="{x:Null}" />
+    <Setter Property="OffContent" Value="{x:Null}" />
+  </Style>
+  <!-- O :checked/:unchecked dá ao estilo prioridade sobre o tamanho fixado no modelo do Fluent -->
+  <Style Selector="ToggleSwitch:checked /template/ Ellipse, ToggleSwitch:unchecked /template/ Ellipse">
+    <Setter Property="Width" Value="16" />
+    <Setter Property="Height" Value="16" />
+  </Style>
+  <Style Selector="NumericUpDown">
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="CornerRadius" Value="20" />
+  </Style>
+  <Style Selector="NumericUpDown /template/ ButtonSpinner /template/ RepeatButton">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="CornerRadius" Value="20" />
+  </Style>
+  <Style Selector="ProgressBar">
+    <Setter Property="Background" Value="{DynamicResource FillBrush}" />
+    <Setter Property="CornerRadius" Value="3" />
+  </Style>
+  <Style Selector="Expander">
+    <Setter Property="CornerRadius" Value="16" />
+  </Style>
+
+  <!-- Foco do teclado: dois contornos, para aparecer sobre qualquer cor. Ficam dentro do controle porque o Avalonia
+       recorta o contorno pela área dele (sem o recorte, ele flutuaria sobre o topo ao rolar uma lista). -->
+  <Style Selector="Button, ToggleButton, ComboBox, TabStrip.segmented TabStripItem">
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border BorderThickness="2" CornerRadius="22" BorderBrush="{DynamicResource AccentTextBrush}">
+          <Border BorderThickness="2" CornerRadius="20" BorderBrush="{DynamicResource CardBrush}" />
+        </Border>
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ListBoxItem, Expander">
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border BorderThickness="2" CornerRadius="14" BorderBrush="{DynamicResource AccentTextBrush}">
+          <Border BorderThickness="2" CornerRadius="12" BorderBrush="{DynamicResource CardBrush}" />
+        </Border>
+      </FocusAdornerTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="CheckBox, ToggleSwitch">
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border BorderThickness="2" CornerRadius="8" BorderBrush="{DynamicResource AccentTextBrush}">
+          <Border BorderThickness="2" CornerRadius="6" BorderBrush="{DynamicResource CardBrush}" />
+        </Border>
+      </FocusAdornerTemplate>
+    </Setter>
   </Style>
 </Styles>

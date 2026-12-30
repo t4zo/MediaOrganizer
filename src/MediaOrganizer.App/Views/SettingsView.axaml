@@ -19,7 +19,7 @@
                      Text="Cole a “Chave da API” (v3) ou o “Token de leitura” (v4) da sua conta no TMDb. Sem chave, a tela Organizar usa os títulos dos nomes dos arquivos." />
           <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
             <TextBox Text="{Binding ApiKey}" PasswordChar="•" RevealPassword="{Binding #Reveal.IsChecked}" PlaceholderText="API key do TMDb" />
-            <ToggleButton x:Name="Reveal" Grid.Column="1" ToolTip.Tip="Mostrar/ocultar">
+            <ToggleButton Classes="icon" x:Name="Reveal" Grid.Column="1" ToolTip.Tip="Mostrar/ocultar">
               <PathIcon Data="{x:Static app:Icons.Key}" />
             </ToggleButton>
             <Button Grid.Column="2" Content="Testar" Command="{Binding TestKeyCommand}" />

@@ -84,7 +84,7 @@
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:SeriesReportViewModel">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                  <Border Width="36" Height="54" CornerRadius="4" ClipToBounds="True" Background="{DynamicResource SubtleBrush}">
+                  <Border Width="36" Height="54" CornerRadius="4" ClipToBounds="True" Background="{DynamicResource FillBrush}">
                     <Panel>
                       <PathIcon Data="{x:Static app:Icons.Tv}" Classes="muted" IsVisible="{Binding Poster, Converter={x:Static ObjectConverters.IsNull}}" />
                       <Image Source="{Binding Poster}" Stretch="UniformToFill" />
@@ -115,10 +115,10 @@
           <DockPanel DataContext="{Binding SelectedSeries}" IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
             <DockPanel x:DataType="vm:SeriesReportViewModel">
 
-              <Border DockPanel.Dock="Top" Padding="18,16" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1">
+              <Border DockPanel.Dock="Top" Padding="18,16" BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,0,0,1">
                 <StackPanel Spacing="12">
                   <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                    <Border Width="60" Height="90" CornerRadius="6" ClipToBounds="True" Background="{DynamicResource SubtleBrush}">
+                    <Border Width="60" Height="90" CornerRadius="6" ClipToBounds="True" Background="{DynamicResource FillBrush}">
                       <Panel>
                         <PathIcon Data="{x:Static app:Icons.Tv}" Classes="muted" Width="24" Height="24" IsVisible="{Binding Poster, Converter={x:Static ObjectConverters.IsNull}}" />
                         <Image Source="{Binding Poster}" Stretch="UniformToFill" />

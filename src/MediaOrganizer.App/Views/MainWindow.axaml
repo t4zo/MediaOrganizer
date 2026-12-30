@@ -17,7 +17,7 @@
   <Panel>
     <Grid ColumnDefinitions="220,*">
       <!-- Barra lateral -->
-      <Border Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,1,0">
+      <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,0,1,0">
         <DockPanel Margin="14,18">
           <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="6,0,0,22">
             <Image Source="/Assets/app.png" Width="32" Height="32" />
@@ -51,7 +51,7 @@
     <!-- Diálogo sobreposto -->
     <Border Background="{DynamicResource OverlayBrush}" IsVisible="{Binding Shell.Dialog, Converter={x:Static ObjectConverters.IsNotNull}}">
       <Border Classes="card" Padding="24" MaxWidth="760" MaxHeight="680" Margin="40"
-              HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="0 12 40 0 #40000000">
+              HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="{DynamicResource PopupShadow}">
         <ContentControl Content="{Binding Shell.Dialog}" />
       </Border>
     </Border>
@@ -59,7 +59,7 @@
     <!-- Notificação (toast) -->
     <Border IsVisible="{Binding Shell.Toast, Converter={x:Static ObjectConverters.IsNotNull}}"
             Classes="card" Padding="14,10" Margin="0,0,0,96" MaxWidth="640"
-            HorizontalAlignment="Center" VerticalAlignment="Bottom" BoxShadow="0 8 24 0 #33000000">
+            HorizontalAlignment="Center" VerticalAlignment="Bottom" BoxShadow="{DynamicResource PopupShadow}">
       <Panel DataContext="{Binding Shell.Toast}">
       <StackPanel x:DataType="vm:ToastViewModel" Orientation="Horizontal" Spacing="12">
         <PathIcon Data="{x:Static app:Icons.Check}" Classes="success" IsVisible="{Binding !IsError}" VerticalAlignment="Center" />
