@@ -113,7 +113,7 @@ A cada push em `main` e em todo pull request, o GitHub Actions compila (`-warnas
 
 ### Publicando uma versão (`.github/workflows/release.yml`)
 
-1. Garanta que `main` está verde no CI e atualize o [ROADMAP](../ROADMAP.md) se necessário.
+1. Garanta que `main` está verde no CI.
 2. Crie e envie a tag:
    ```bash
    git checkout main && git pull
