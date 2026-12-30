@@ -17,7 +17,7 @@
 #>
 param(
     [string[]] $Targets = @('win-x64', 'linux-x64', 'osx-arm64', 'osx-x64'),
-    [string] $Version = '1.1.0',
+    [string] $Version = '1.3.0',
     [string] $Configuration = 'Release'
 )
 

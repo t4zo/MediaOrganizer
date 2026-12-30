@@ -28,7 +28,7 @@ internal static class ServiceRegistration
         services.AddHttpClient(nameof(TmdbClient), http =>
             {
                 http.BaseAddress = TmdbClient.BaseAddress;
-                http.DefaultRequestHeaders.UserAgent.ParseAdd("MediaOrganizer/1.0");
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("MediaOrganizer/1.3.0");
             })
             .AddStandardResilienceHandler();
         services.AddHttpClient(nameof(PosterLoader)).AddStandardResilienceHandler();
