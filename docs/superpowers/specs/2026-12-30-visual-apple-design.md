@@ -112,6 +112,15 @@ Um componente só, por exemplo `GlassPanel`, com três usos. As telas dizem qual
 - Texto e controles sobre a arte são sempre claros sobre escuro, nos dois temas.
 - **Sem imagem (P)** (sem chave, sem internet, sem correspondência, nada selecionado ou título sem fundo no TMDb): um degradê escuro neutro no mesmo lugar. Assim os controles não mudam de cor entre um estado e outro.
 
+### Reflexo no menu da Coleção
+
+A Coleção não tem arte de fundo, mas o menu continua translúcido e com cor, sem ficar opaco (pedido do usuário).
+
+- Atrás do vidro fica um reflexo da primeira capa de cada prateleira, na altura dela, tão desfocado que só restam as cores.
+- Ele fica preso ao contorno do menu, sem vazar para a página, e não se move quando as prateleiras rolam.
+- No tema escuro, leva o mesmo véu de 60% da arte de fundo, para o texto do menu continuar legível sobre capas claras **(P)**.
+- Com filtro ou busca, usa a primeira capa da grade. Sem nenhuma capa, o menu fica só com o vidro, como em Configurações e Histórico **(P)**.
+
 ### De onde vem
 
 - O TMDb já devolve o caminho do fundo (`backdrop_path`) nas respostas que o app consulta. Basta lê-lo, inclusive das respostas já guardadas em cache. Nenhuma consulta nova.
@@ -138,7 +147,7 @@ O plano dessas pastas continua sem correspondência (`Match` nulo), para não mu
 ### Estrutura geral
 
 - O menu lateral flutua (212 px de largura, a 10 px das bordas, raio 26). O conteúdo começa a 256 px da esquerda.
-- **Nenhum conteúdo passa por baixo do menu** (pedido do usuário): pôsteres, listas, textos e botões ficam sempre à direita dele, inclusive ao rolar para o lado. Só a arte de fundo do Organizar, da série aberta e das Legendas continua atrás do vidro.
+- **Nenhum conteúdo passa por baixo do menu** (pedido do usuário): pôsteres, listas, textos e botões ficam sempre à direita dele, inclusive ao rolar para o lado. Atrás do vidro só há imagem decorativa: a arte de fundo no Organizar, na série aberta e nas Legendas, e o reflexo na Coleção (seção 6).
 - Itens do menu com 40 px. O texto de atribuição ao TMDb continua no rodapé do menu.
 - Nas boas-vindas não há menu, como hoje.
 - **Janela pequena (P):** o mínimo continua 980×620. Abaixo de 1.100 px de largura, a lista de pastas cai de 300 para 240 px, "Alterar" vira só ícone e o título sobre a arte cai para 40 px. Títulos longos ocupam uma linha, com reticências e dica.
@@ -223,5 +232,6 @@ Cada etapa deixa o app funcionando. Se o vidro falhar na etapa 1, o componente p
 
 - Nomes de classes, divisão em controles e estilos, e como as telas são virtualizadas.
 - Como recortar e esmaecer a arte, desde que não apareça linha na base em nenhum nível de escala do sistema.
+- Como desfocar o reflexo do menu. Como é parado, pode ser uma miniatura da capa ampliada, sem custo por quadro.
 - Como o caminho da arte chega à tela nas pastas já processadas, sem mexer no `Match`.
 - Conferir cedo: listas suspensas abertas a partir de controles sobre a arte devem seguir a cor certa e continuar legíveis.
