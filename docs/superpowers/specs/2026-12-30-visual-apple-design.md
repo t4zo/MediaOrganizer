@@ -1,6 +1,6 @@
 # Novo visual do MediaOrganizer (estilo Apple, com vidro)
 
-Estado: **aguardando aprovação**. Nada foi implementado.
+Estado: **aprovado em 30/12/2026**. Nada foi implementado ainda.
 
 Mockups: [quadro "Mockups do MediaOrganizer"](https://claude.ai/artifact/MzWZTcbh9RUNxNqe7in9NV), página "Versão 4, final". O quadro é privado; as imagens abaixo são cópias dele. Pôsteres e fundos são desenhos provisórios: no app, eles vêm do TMDb.
 
