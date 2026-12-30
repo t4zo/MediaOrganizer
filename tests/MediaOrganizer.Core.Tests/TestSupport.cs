@@ -73,9 +73,12 @@ public sealed class FakeTmdb : HttpMessageHandler
         return this;
     }
 
-    public FakeTmdb Show(int id, string name, string originalName, string language, string firstAirDate = "2017-12-01") =>
+    public FakeTmdb Show(int id, string name, string originalName, string language, string firstAirDate = "2017-12-01",
+        string? poster = null, string? backdrop = null) =>
         Route($"tv/{id}?language=en-US",
-            $$"""{"id":{{id}},"name":"{{name}}","original_name":"{{originalName}}","original_language":"{{language}}","first_air_date":"{{firstAirDate}}","number_of_seasons":3}""");
+            $$"""{"id":{{id}},"name":"{{name}}","original_name":"{{originalName}}","original_language":"{{language}}","first_air_date":"{{firstAirDate}}","number_of_seasons":3{{Image("poster_path", poster)}}{{Image("backdrop_path", backdrop)}}}""");
+
+    private static string Image(string field, string? path) => path is null ? "" : $",\"{field}\":\"{path}\"";
 
     public FakeTmdb Search(string query, string language, params (int Id, string Name, string OriginalName, string Language)[] results) =>
         Route($"search/tv?query={Uri.EscapeDataString(query)}&",

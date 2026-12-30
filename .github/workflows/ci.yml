@@ -51,8 +51,11 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mkvtoolnix
 
-      - name: Testes
+      - name: Testes do Core
         run: dotnet test --project tests/MediaOrganizer.Core.Tests -c Release --no-build
+
+      - name: Testes da interface
+        run: dotnet test --project tests/MediaOrganizer.App.Tests -c Release --no-build
 
       - name: Publicação com trimming (${{ matrix.rid }})
         run: dotnet publish src/MediaOrganizer.App/MediaOrganizer.App.csproj -c Release -r ${{ matrix.rid }} -o artifacts/ci-publish -warnaserror

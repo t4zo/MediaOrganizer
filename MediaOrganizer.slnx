@@ -4,6 +4,7 @@
     <Project Path="src/MediaOrganizer.Core/MediaOrganizer.Core.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/MediaOrganizer.App.Tests/MediaOrganizer.App.Tests.csproj" />
     <Project Path="tests/MediaOrganizer.Core.Tests/MediaOrganizer.Core.Tests.csproj" />
   </Folder>
 </Solution>

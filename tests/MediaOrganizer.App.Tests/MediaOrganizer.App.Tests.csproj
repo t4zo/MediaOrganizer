@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);CA1707;CA2007</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Avalonia.Headless" />
+    <PackageReference Include="Avalonia.Skia" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MediaOrganizer.App\MediaOrganizer.App.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\MediaOrganizer.Core.Tests\TestSupport.cs" Link="Support\TestSupport.cs" />
+    <Compile Include="..\MediaOrganizer.Core.Tests\FakeHttp.cs" Link="Support\FakeHttp.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="MediaOrganizer.Core.Tests" />
+  </ItemGroup>
+</Project>

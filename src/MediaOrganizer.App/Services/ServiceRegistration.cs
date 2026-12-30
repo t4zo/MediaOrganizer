@@ -13,10 +13,10 @@ namespace MediaOrganizer.App.Services;
 
 internal static class ServiceRegistration
 {
-    public static ServiceProvider Build()
+    /// <param name="configure">Últimos ajustes no registro (os testes trocam a rede por aqui).</param>
+    public static ServiceProvider Build(DataPaths paths, Action<IServiceCollection>? configure = null)
     {
         var services = new ServiceCollection();
-        var paths = DataPaths.Resolve();
 
         services.AddSingleton(paths);
         services.AddSingleton<SettingsStore>();
@@ -94,6 +94,7 @@ internal static class ServiceRegistration
         services.AddSingleton<SettingsViewModel>();
         services.AddTransient<OnboardingViewModel>();
 
+        configure?.Invoke(services);
         return services.BuildServiceProvider();
     }
 }

@@ -30,6 +30,8 @@ $publishRoot = Join-Path $root 'artifacts/publish'
 Write-Host "==> Testes" -ForegroundColor Cyan
 dotnet test --project (Join-Path $root 'tests/MediaOrganizer.Core.Tests') -c $Configuration
 if ($LASTEXITCODE -ne 0) { throw 'Os testes falharam; build interrompido.' }
+dotnet test --project (Join-Path $root 'tests/MediaOrganizer.App.Tests') -c $Configuration
+if ($LASTEXITCODE -ne 0) { throw 'Os testes falharam; build interrompido.' }
 
 foreach ($rid in $Targets) {
     Write-Host "==> Publicando $rid" -ForegroundColor Cyan
