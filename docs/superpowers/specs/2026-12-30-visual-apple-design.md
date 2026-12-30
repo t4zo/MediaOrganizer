@@ -34,6 +34,7 @@ O app funciona, mas parece um formulário. O objetivo é que ele pareça um app 
 - Rolagem travando.
 - Uma função que sumiu porque não aparecia no mockup.
 - Vidro espalhado pelo código, impossível de trocar depois.
+- Pôsteres, listas ou textos passando por baixo do menu lateral.
 
 ## 2. Restrições
 
@@ -58,7 +59,7 @@ O usuário escolheu a 1, com o layout da versão 3 e **o vidro isolado num únic
 - **Atualização para o Avalonia 12.2.2** (o efeito de desfoque de fundo não existe na 12.1.4 atual): compila sem avisos, os testes dão o mesmo resultado (372 aprovados, 1 ignorado) e a publicação com *trimming* para Linux funciona, 0,1 MB maior.
 - **Vidro sobre lista rolando**, 5 peças: redesenha certo. Cada quadro custa cerca de 16% a mais em CPU, sem placa de vídeo.
 - **Controles escuros dentro de uma janela clara**: funciona com `ThemeVariantScope`.
-- **Contraste** nos mockups finais, com imagem de fundo normal, toda branca e toda preta: o pior caso é 4,51:1. A conta não inclui o que passa de propósito por baixo do menu.
+- **Contraste** nos mockups finais, com imagem de fundo normal, toda branca e toda preta: o pior caso é 4,51:1.
 
 **Não testado:** Windows, macOS e fluidez com placa de vídeo. Por isso a primeira etapa (seção 10) termina com uma conferência no computador do usuário.
 
@@ -136,7 +137,8 @@ O plano dessas pastas continua sem correspondência (`Match` nulo), para não mu
 
 ### Estrutura geral
 
-- O menu lateral flutua (212 px de largura, a 10 px das bordas, raio 26). A página ocupa a janela toda e passa por baixo dele; o conteúdo começa a 256 px da esquerda.
+- O menu lateral flutua (212 px de largura, a 10 px das bordas, raio 26). O conteúdo começa a 256 px da esquerda.
+- **Nenhum conteúdo passa por baixo do menu** (pedido do usuário): pôsteres, listas, textos e botões ficam sempre à direita dele, inclusive ao rolar para o lado. Só a arte de fundo do Organizar, da série aberta e das Legendas continua atrás do vidro.
 - Itens do menu com 40 px. O texto de atribuição ao TMDb continua no rodapé do menu.
 - Nas boas-vindas não há menu, como hoje.
 - **Janela pequena (P):** o mínimo continua 980×620. Abaixo de 1.100 px de largura, a lista de pastas cai de 300 para 240 px, "Alterar" vira só ícone e o título sobre a arte cai para 40 px. Títulos longos ocupam uma linha, com reticências e dica.
@@ -155,6 +157,7 @@ O plano dessas pastas continua sem correspondência (`Match` nulo), para não mu
 ### Coleção
 
 - **Duas prateleiras**, em ordem alfabética: "Para completar" (incompletas e com problema, cartões de 214 px) e "Completas" (140 px). Cada cartão tem pôster, título, situação e, nas incompletas, "3 de 26".
+- **Limite à esquerda:** a área das prateleiras começa a 232 px, depois do menu. Parada, a primeira capa fica alinhada com o título; ao rolar, as capas somem num esmaecer de 24 px antes de chegar ao menu.
 - **Rolagem (P):** com trackpad, `Shift` + roda, setas do teclado e botões nas pontas que surgem ao passar o mouse.
 - **Com filtro ou busca (P):** as prateleiras dão lugar a uma grade que quebra linha, melhor para coleções grandes.
 - Os quatro filtros, a busca, Exportar (CSV e texto), atualizar tudo e Verificar continuam. Progresso e cancelamento também.
