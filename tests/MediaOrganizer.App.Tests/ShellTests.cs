@@ -54,7 +54,7 @@ public sealed class ShellTests
         using var app = new AppHarness();
         app.Go(Page.Settings);
         var settings = app.Get<SettingsViewModel>();
-        Assert.Equal("Claro", SettingsViewModel.ThemeOptions[settings.ThemeIndex]);
+        Assert.Equal("Claro", SettingsViewModel.ThemeOptions[settings.ThemeIndex].Name);
 
         settings.ThemeIndex = 2;
 

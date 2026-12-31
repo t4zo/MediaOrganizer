@@ -57,6 +57,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     partial void OnSelectedNavChanged(NavItem? value)
     {
+        CommitEdits();
         if (value is null) return;
         IsOnboarding = false;
         CurrentPage = value.Page switch
@@ -68,6 +69,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
             _ => _services.GetRequiredService<OrganizeViewModel>().Refreshed(),
         };
     }
+
+    /// <summary>Grava o texto que ainda está sendo editado: trocar de tela ou fechar a janela não tira o foco do campo antes.</summary>
+    public void CommitEdits() => (CurrentPage as ICommitsEdits)?.CommitEdits();
 
     /// <summary>Esc fecha o diálogo aberto; sem diálogo, volta da vista aberta na página.</summary>
     [RelayCommand]

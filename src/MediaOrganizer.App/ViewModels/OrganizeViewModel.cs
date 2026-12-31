@@ -172,7 +172,10 @@ public sealed partial class OrganizeViewModel : ObservableObject, IHasPageArt
         foreach (var folder in Folders) folder.ApplyFilter();
     }
 
-    partial void OnRenameSubtitlesChanged(bool value) => _settings.Update(s => s.RenameSubtitles = value);
+    partial void OnRenameSubtitlesChanged(bool value)
+    {
+        if (value != _settings.Current.RenameSubtitles) _settings.Update(s => s.RenameSubtitles = value);
+    }
 
     [RelayCommand]
     private async Task ChooseFolderAsync()
@@ -235,9 +238,10 @@ public sealed partial class OrganizeViewModel : ObservableObject, IHasPageArt
         else _shell.Navigate(Page.Settings);
     }
 
-    /// <summary>Ao voltar para a tela: a chave do TMDb pode ter mudado nas Configurações.</summary>
+    /// <summary>Ao voltar para a tela: a chave do TMDb e a opção de renomear legendas podem ter mudado nas Configurações.</summary>
     public OrganizeViewModel Refreshed()
     {
+        RenameSubtitles = _settings.Current.RenameSubtitles;
         OnPropertyChanged(nameof(RetryTmdbText));
         return this;
     }

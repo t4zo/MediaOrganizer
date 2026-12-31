@@ -1,0 +1,32 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:MediaOrganizer.App.Controls">
+
+  <ControlTheme x:Key="{x:Type controls:SettingRow}" TargetType="controls:SettingRow">
+    <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+    <Setter Property="Padding" Value="18,6,10,6" />
+    <Setter Property="MinHeight" Value="50" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+          <Grid ColumnDefinitions="Auto,*">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="*" MinHeight="36" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Margin="0,0,16,0" Text="{TemplateBinding Label}" VerticalAlignment="Center"
+                       IsVisible="{TemplateBinding Label, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <ContentPresenter Name="PART_ContentPresenter" Grid.Column="1" VerticalAlignment="Center"
+                              Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+            <TextBlock Classes="caption" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,0,8,8" TextWrapping="Wrap" Text="{TemplateBinding Description}"
+                       IsVisible="{TemplateBinding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Name="PART_Status" Grid.Row="2" Grid.ColumnSpan="2" Margin="0,0,8,8" FontSize="13" FontWeight="Medium" TextWrapping="Wrap" Text="{TemplateBinding Status}"
+                       IsVisible="{TemplateBinding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+</ResourceDictionary>

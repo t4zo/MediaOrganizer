@@ -8,6 +8,12 @@ public sealed partial class MainWindow : Window
 {
     public MainWindow() => InitializeComponent();
 
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        (DataContext as MainWindowViewModel)?.CommitEdits();
+        base.OnClosing(e);
+    }
+
     /// <summary>
     /// Só o Esc que ninguém usou: um KeyBinding na janela o pegaria antes do campo em edição ou da lista suspensa aberta.
     /// </summary>

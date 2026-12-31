@@ -198,6 +198,31 @@ public sealed class Screens
     [Theory(Explicit = true)]
     [InlineData("claro")]
     [InlineData("escuro")]
+    public Task SettingsPage(string theme) => Ui.Run(async () =>
+    {
+        foreach (var (size, width, height) in new[] { ("g", 1280, 820), ("p", 980, 620) })
+        {
+            using var app = new AppHarness(width: width, height: height, theme: theme == "escuro" ? AppTheme.Dark : AppTheme.Light,
+                settings: s => (s.OpenSubtitles.ApiKey, s.SubDl.ApiKey, s.MkvMergePath) = ("chave-de-exemplo", "chave", "/caminho/que/nao/existe/e/que/e/bem/comprido/para/caber/no/campo/mkvmerge"));
+            app.Tmdb.Route("configuration", "{}");
+            app.Go(Page.Settings);
+            var settings = app.Get<SettingsViewModel>();
+            await settings.TestKeyCommand.ExecuteAsync(null);
+            await settings.TestMkvMergeCommand.ExecuteAsync(null);
+            app.Window.GetVisualDescendants().OfType<ToggleButton>().First(b => b.Classes.Contains("line")).IsChecked = true;
+            AppHarness.Pump();
+            var scroller = app.Window.GetVisualDescendants().OfType<SettingsView>().Single().GetVisualDescendants().OfType<ScrollViewer>().First();
+            for (var page = 0; page * height < scroller.Extent.Height; page++)
+            {
+                scroller.Offset = new Vector(0, page * (height - 60));
+                app.Shot($"conf-{page + 1}-{size}-{theme}");
+            }
+        }
+    });
+
+    [Theory(Explicit = true)]
+    [InlineData("claro")]
+    [InlineData("escuro")]
     public Task Controls(string theme) => Ui.Run(() =>
     {
         var focused = new Button { Content = "Com foco" };
