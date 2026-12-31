@@ -4,6 +4,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 
 namespace MediaOrganizer.App.Tests.Support;
@@ -56,6 +57,22 @@ internal static class ViewChecks
         [.. root.GetSelfAndVisualDescendants().OfType<Control>()
             .Where(c => c is Image or Button or TextBox || c is TextBlock { Text.Length: > 0 })
             .Where(c => c.IsEffectivelyVisible && VisibleBounds(c) is { Width: > 0.5, Height: > 0.5 } bounds && Overlap(bounds, area))];
+
+    /// <summary>Textos com contraste abaixo do mínimo sobre o que está de fato desenhado atrás deles (o véu, o vidro).</summary>
+    public static IReadOnlyList<string> Unreadable(TopLevel window, IEnumerable<TextBlock> texts)
+    {
+        var pixels = Pixels.Of(window);
+        var found = new List<string>();
+        foreach (var text in texts)
+        {
+            // Logo acima do texto está o fundo dele.
+            var place = Bounds(text, window);
+            var background = pixels[place.X + Math.Min(4, place.Width / 2), place.Y - 1];
+            var color = Assert.IsType<ISolidColorBrush>(text.Foreground, exactMatch: false).Color;
+            if (Wcag.Contrast(Wcag.Over(color, background), background) < Wcag.MinimumForText) found.Add($"\"{text.Text}\": {color} sobre {background}");
+        }
+        return found;
+    }
 
     /// <summary>Área visível do controle, em coordenadas da janela.</summary>
     public static Rect VisibleBounds(Visual visual)

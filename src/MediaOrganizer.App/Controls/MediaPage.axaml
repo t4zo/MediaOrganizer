@@ -50,7 +50,7 @@
 
           <!-- Vidro por cima do fim da lista e dos arquivos -->
           <Panel VerticalAlignment="Bottom" IsVisible="{TemplateBinding HasResults}">
-            <controls:GlassPanel Kind="BottomBar" Height="62" Margin="24,0,24,14" CornerRadius="31" Padding="24,0,9,0"
+            <controls:GlassPanel Name="PART_BottomBar" Kind="BottomBar" MinHeight="62" Margin="24,0,24,14" CornerRadius="31" Padding="24,0,9,0"
                                  Content="{TemplateBinding BottomBar}"
                                  IsVisible="{TemplateBinding BottomBar, Converter={x:Static ObjectConverters.IsNotNull}}" />
           </Panel>

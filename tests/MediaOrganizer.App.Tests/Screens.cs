@@ -12,6 +12,7 @@ using MediaOrganizer.App.ViewModels;
 using MediaOrganizer.App.Views;
 using MediaOrganizer.Core.Metadata;
 using MediaOrganizer.Core.State;
+using MediaOrganizer.Core.Subtitles;
 using Page = MediaOrganizer.App.Services.Page;
 
 namespace MediaOrganizer.App.Tests;
@@ -193,6 +194,53 @@ public sealed class Screens
         app.Tmdb.Offline = true;
         await collection.OpenSeries.RefreshCommand.ExecuteAsync(null);
         await ShotAsync("erro");
+    });
+
+    [Theory(Explicit = true)]
+    [InlineData("claro", "g", 1280, 820)]
+    [InlineData("claro", "p", 980, 620)]
+    [InlineData("escuro", "g", 1280, 820)]
+    [InlineData("escuro", "p", 980, 620)]
+    public Task Subtitles(string theme, string size, int width, int height) => Ui.Run(async () =>
+    {
+        var site = new FakeSubtitleProvider("OpenSubtitles") { RemainingDownloads = 18 };
+        using var app = await SampleLibrary.OpenSubtitlesAsync(site, width, height, theme == "escuro" ? AppTheme.Dark : AppTheme.Light);
+        var subtitles = app.Get<SubtitlesViewModel>();
+        async Task ShotAsync(string name)
+        {
+            await Task.Delay(350, TestContext.Current.CancellationToken);
+            app.Shot($"leg-{name}-{size}-{theme}");
+        }
+        void Select(string name) => subtitles.SelectedFolder = subtitles.Folders.Single(f => f.FolderName == name);
+
+        Select("Dark");
+        await ShotAsync("faltantes");
+        Select("Chernobyl");
+        await ShotAsync("completo");
+        Select("Severance");
+        await ShotAsync("nada");
+        Select("Pasta desconhecida");
+        await ShotAsync("semcorresp");
+        Select("Dark");
+        var video = subtitles.SelectedFolder!.Videos[0];
+        await video.VerifySyncCommand.ExecuteAsync(null);
+        var item = video.Items.Single();
+        await ShotAsync("sincronia");
+        item.SelectedOption = item.Options.Single(o => o.Candidate.ReleaseName!.EndsWith("ATRASADA", StringComparison.Ordinal));
+        await ShotAsync("atrasada");
+
+        site.HoldDownloads = new TaskCompletionSource();
+        var download = subtitles.DownloadSelectedCommand.ExecuteAsync(null);
+        await ShotAsync("baixando");
+        site.HoldDownloads.SetResult();
+        await download;
+        app.Get<SubtitleProviderSet>().Report(new SubtitleProviderException(site.Name, SubtitleProviderError.QuotaExceeded,
+            "Cota diária do OpenSubtitles esgotada; volta em 5 h. As outras legendas podem vir do SubDL e do SubSource."));
+        subtitles.IsMovies = true;
+        subtitles.IsMovies = false;
+        await ShotAsync("vazio");
+        await subtitles.AnalyzeCommand.ExecuteAsync(null);
+        await ShotAsync("aviso");
     });
 
     [Theory(Explicit = true)]

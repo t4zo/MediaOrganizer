@@ -11,6 +11,7 @@ namespace MediaOrganizer.App.Controls;
 /// Tudo o que fica sobre a arte usa o tema escuro, porque a arte é escura nos dois temas.
 /// </summary>
 [PseudoClasses(":compact")]
+[TemplatePart("PART_BottomBar", typeof(GlassPanel))]
 public sealed class MediaPage : TemplatedControl
 {
     public static readonly StyledProperty<object?> ToolbarProperty = AvaloniaProperty.Register<MediaPage, object?>(nameof(Toolbar));
@@ -33,11 +34,13 @@ public sealed class MediaPage : TemplatedControl
     /// </summary>
     public static readonly AttachedProperty<bool> HasEndRoomProperty = AvaloniaProperty.RegisterAttached<MediaPage, Panel, bool>("HasEndRoom");
 
-    /// <summary>A barra (62), a folga dela até a base (14) e um respiro (14).</summary>
-    private const double BarRoom = 62 + 14 + 14;
+    /// <summary>O que o cartão passa da base da janela.</summary>
+    private const double CardOverflow = 22;
 
-    /// <summary>A folga das linhas soma o que o cartão passa da janela.</summary>
-    private const double EndRoom = BarRoom + 22;
+    /// <summary>A barra inferior (cresce com o conteúdo), a folga dela até a base (14) e um respiro (14).</summary>
+    private double BarRoom => _bottomBar is { IsEffectivelyVisible: true } bar ? bar.Bounds.Height + 14 + 14 : 0;
+
+    private GlassPanel? _bottomBar;
 
     /// <summary>Largura da página numa janela de 1.100 px (o menu ocupa 232).</summary>
     private const double CompactBelow = 868;
@@ -56,7 +59,7 @@ public sealed class MediaPage : TemplatedControl
             panel.FindAncestorOfType<ScrollViewer>()?.TranslatePoint(default, page) is not { } top) return;
         // Sem contar a própria folga: assim ligar ou desligar não muda a conta.
         var rows = panel.DesiredSize.Height - panel.Margin.Bottom;
-        var room = top.Y + rows > page.Bounds.Height - BarRoom ? EndRoom : 0;
+        var room = top.Y + rows > page.Bounds.Height - page.BarRoom ? page.BarRoom + CardOverflow : 0;
         if (panel.Margin.Bottom != room) panel.Margin = new Thickness(panel.Margin.Left, panel.Margin.Top, panel.Margin.Right, room);
     }
 
@@ -135,6 +138,12 @@ public sealed class MediaPage : TemplatedControl
     public static bool GetHasEndRoom(Panel panel) => panel.GetValue(HasEndRoomProperty);
 
     public static void SetHasEndRoom(Panel panel, bool value) => panel.SetValue(HasEndRoomProperty, value);
+
+    protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
+    {
+        base.OnApplyTemplate(e);
+        _bottomBar = e.NameScope.Find<GlassPanel>("PART_BottomBar");
+    }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {

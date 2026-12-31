@@ -302,15 +302,7 @@ public sealed class OrganizeTests
         Assert.Contains(texts, t => t.Text == "Dark");
         Assert.Contains(texts, t => t.Text!.StartsWith("2017, em ", StringComparison.Ordinal));
 
-        var pixels = Pixels.Of(app.Window);
-        foreach (var text in texts)
-        {
-            // Logo acima do texto está o fundo dele, com o véu ou o vidro.
-            var place = Place(text, app);
-            var background = pixels[place.X + Math.Min(4, place.Width / 2), place.Y - 1];
-            var color = Assert.IsType<ISolidColorBrush>(text.Foreground, exactMatch: false).Color;
-            Assert.True(Wcag.Contrast(Wcag.Over(color, background), background) >= Wcag.MinimumForText, $"\"{text.Text}\": {color} sobre {background}");
-        }
+        Assert.Empty(ViewChecks.Unreadable(app.Window, texts));
     });
 
     [Theory]

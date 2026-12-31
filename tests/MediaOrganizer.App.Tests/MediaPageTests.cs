@@ -92,6 +92,27 @@ public sealed class MediaPageTests
         window.Close();
     });
 
+    /// <summary>A barra cresce para cima com o conteúdo, e a folga do fim das linhas acompanha.</summary>
+    [Fact]
+    public Task BottomBarGrowsWithItsContent() => Ui.Run(() =>
+    {
+        var (window, page) = Show();
+        var rows = new StackPanel { Children = { new Border { Height = 2000 } } };
+        page.Body = new ScrollViewer { Content = rows };
+        MediaPage.SetHasEndRoom(rows, true);
+        page.BottomBar = new Border { Height = 100 };
+        AppHarness.Pump();
+        AppHarness.Pump();
+
+        var bar = Place(page.GetVisualDescendants().OfType<GlassPanel>().Single(g => g.Kind == GlassKind.BottomBar), window);
+        Assert.InRange(bar.Height, 100, 120);
+        Assert.Equal(820 - 14, bar.Bottom);
+        ((ScrollViewer)page.Body).ScrollToEnd();
+        AppHarness.Pump();
+        Assert.InRange(bar.Top - Place(rows, window).Bottom, 0, 20);
+        window.Close();
+    });
+
     private static (Window Window, MediaPage Page) Show(int width = 1280, int height = 820)
     {
         Application.Current!.RequestedThemeVariant = ThemeVariant.Light;

@@ -1,7 +1,10 @@
+using System.Text;
 using MediaOrganizer.App.Services;
 using MediaOrganizer.App.ViewModels;
 using MediaOrganizer.Core.Metadata;
 using MediaOrganizer.Core.State;
+using MediaOrganizer.Core.Subtitles;
+using Microsoft.Extensions.DependencyInjection;
 using SkiaSharp;
 
 namespace MediaOrganizer.App.Tests.Support;
@@ -70,6 +73,51 @@ internal static class SampleLibrary
                 .SeasonWithDates(1000 + i, 1, "en-US", i <= incomplete ? Episodes("Um", "Dois", "Três") : Episodes("Um"));
         }
     }
+
+    /// <summary>Legendas com faltantes (Dark), completa (Chernobyl), nada encontrado (Severance) e sem correspondência.</summary>
+    public static async Task<AppHarness> OpenSubtitlesAsync(FakeSubtitleProvider site, int width = 1280, int height = 820, AppTheme theme = AppTheme.Light,
+        Action<AppHarness>? arrange = null, Action<AppSettings>? settings = null, Action<IServiceCollection>? services = null)
+    {
+        var app = new AppHarness(a =>
+        {
+            ArrangeSubtitles(a, site);
+            arrange?.Invoke(a);
+        }, width, height, theme, settings, s =>
+        {
+            s.AddSingleton(new SubtitleProviderSet([site], TimeProvider.System));
+            services?.Invoke(s);
+        });
+        app.Go(Page.Subtitles);
+        await app.Get<SubtitlesViewModel>().AnalyzeCommand.ExecuteAsync(null);
+        AppHarness.Pump();
+        return app;
+    }
+
+    public static void ArrangeSubtitles(AppHarness app, FakeSubtitleProvider site)
+    {
+        Arrange(app);
+        foreach (var video in Directory.GetFiles(Path.Combine(app.Library.Root, "Dark"), "*.mkv", SearchOption.AllDirectories)) new MkvBuilder().Video().WriteTo(video);
+        var episode = SyntheticSubtitles.Episode(seed: 1);
+        Subtitle(app, "Dark/Season 1/Dark.S01E01.1080p.WEB.x264-GRUPO.en.srt", episode);
+        foreach (var name in new[] { "Chernobyl S01E01 - 1 23 45", "Chernobyl S01E02 - Please Remain Calm" })
+        {
+            Subtitle(app, $"Chernobyl/{name}.pt-BR.srt", episode);
+            Subtitle(app, $"Chernobyl/{name}.en.srt", episode);
+        }
+
+        // Do episódio 1 de Dark, em ordem: outra versão, atrasada 2,5 s e sincronizada.
+        site.Has(1, "pt-BR", release: "Dark.S01E01.720p.BluRay.x264-OUTRO").Has(1, "pt-BR", release: "Dark.S01E01.1080p.WEB.H264-ATRASADA")
+            .Has(1, "pt-BR", release: "Dark.S01E01.1080p.WEB.x264-GRUPO")
+            .Has(2, "pt-BR", hash: true, release: "Dark.S01E02.1080p.WEB.x264-GRUPO").Has(2, "en", release: "Dark.S01E02.WEB-DL");
+        site.Knows = q => q.VideoPath.Contains("Dark", StringComparison.Ordinal);
+        site.ContentFor = c => Encoding.UTF8.GetBytes(SyntheticSubtitles.ToSrt(
+            c.ReleaseName!.EndsWith("OUTRO", StringComparison.Ordinal) ? SyntheticSubtitles.Episode(seed: 9)
+            : c.ReleaseName.EndsWith("ATRASADA", StringComparison.Ordinal) ? SyntheticSubtitles.Shift(episode, 2.5)
+            : SyntheticSubtitles.Translation(episode, seed: 5)));
+    }
+
+    private static void Subtitle(AppHarness app, string path, IEnumerable<SubtitleCue> cues) =>
+        File.WriteAllText(app.Library.File(path), SyntheticSubtitles.ToSrt(cues));
 
     private static MediaArt Art(AppHarness app, string name, float hue)
     {

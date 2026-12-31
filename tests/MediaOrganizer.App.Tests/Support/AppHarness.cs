@@ -20,7 +20,7 @@ internal sealed class AppHarness : IDisposable
     private readonly ServiceProvider _services;
 
     public AppHarness(Action<AppHarness>? arrange = null, int width = 1280, int height = 820, AppTheme theme = AppTheme.Light,
-        Action<AppSettings>? settings = null)
+        Action<AppSettings>? settings = null, Action<IServiceCollection>? services = null)
     {
         Net = new FakeNet(Tmdb);
         arrange?.Invoke(this);
@@ -29,6 +29,7 @@ internal sealed class AppHarness : IDisposable
         {
             s.ConfigureHttpClientDefaults(b => b.ConfigurePrimaryHttpMessageHandler(() => Net));
             s.ConfigureAll<HttpStandardResilienceOptions>(o => o.Retry.Delay = TimeSpan.FromMilliseconds(1));
+            services?.Invoke(s);
         });
         Get<SettingsStore>().Update(s =>
         {

@@ -45,6 +45,10 @@ public sealed partial class SubtitleFolderViewModel : ObservableObject
 
     public int SelectedCount => Items.Count(i => i.IsSelected);
     public bool HasSelection => SelectedCount > 0;
+
+    private IEnumerable<SubtitleItemViewModel> Selectable => Items.Where(i => i.CanSelect && i.IsVisible);
+    public bool HasSelectable => Selectable.Any();
+    public bool AllSelected => HasSelectable && Selectable.All(i => i.IsSelected);
     public bool HasVisibleVideos => VisibleVideos.Any();
 
     public string StatusText => Plan.Status switch
@@ -55,10 +59,13 @@ public sealed partial class SubtitleFolderViewModel : ObservableObject
         _ => "Erro",
     };
 
-    /// <summary>"Faltam 8 pt-BR · 3 en".</summary>
-    public string MissingText => "Faltam " + string.Join(" · ", Plan.MissingByLanguage.Select(m => $"{m.Count} {m.Language}"));
+    /// <summary>"Faltam 8 pt-BR · 3 en", sem separar o número do idioma ao quebrar a linha.</summary>
+    public string MissingText => "Faltam " + string.Join(" · ", Plan.MissingByLanguage.Select(m => $"{m.Count}\u00A0{m.Language}"));
 
     public string FoundText => Plan.MissingCount == 0 ? "" : string.Create(CultureInfo.CurrentCulture, $"{Plan.FoundCount} de {Plan.MissingCount} encontradas");
+
+    /// <summary>"Pasta: Dark · 3 de 5 encontradas".</summary>
+    public string Subtitle => IsMissing ? $"Pasta: {FolderName} · {FoundText}" : $"Pasta: {FolderName}";
 
     public string? PosterPath => Plan.Match?.PosterPath;
 
@@ -81,6 +88,7 @@ public sealed partial class SubtitleFolderViewModel : ObservableObject
         video.ApplyLanguageFilter(_languageFilter);
         OnPropertyChanged(nameof(Items));
         OnPropertyChanged(nameof(FoundText));
+        OnPropertyChanged(nameof(Subtitle));
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(MissingText));
         SelectionChanged();
@@ -92,19 +100,25 @@ public sealed partial class SubtitleFolderViewModel : ObservableObject
         foreach (var video in Videos) video.ApplyLanguageFilter(code);
         OnPropertyChanged(nameof(VisibleVideos));
         OnPropertyChanged(nameof(HasVisibleVideos));
+        OnPropertyChanged(nameof(HasSelectable));
+        OnPropertyChanged(nameof(HasLinks));
+        OnPropertyChanged(nameof(AllSelected));
     }
 
     internal void SelectionChanged()
     {
         OnPropertyChanged(nameof(SelectedCount));
         OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(HasSelectable));
+        OnPropertyChanged(nameof(HasLinks));
+        OnPropertyChanged(nameof(AllSelected));
         _owner.SelectionChanged();
     }
 
     [RelayCommand]
     private void SelectAll(bool selected)
     {
-        foreach (var item in Items.Where(i => i.CanSelect && i.IsVisible)) item.IsSelected = selected;
+        foreach (var item in Selectable.ToList()) item.IsSelected = selected;
     }
 
     /// <summary>"Baixar faltantes": as selecionadas desta pasta, num clique.</summary>
@@ -117,6 +131,11 @@ public sealed partial class SubtitleFolderViewModel : ObservableObject
         v.State.Existing.Any(e => !e.Embedded && e.Path is not null && SubtitleText.IsText(Path.GetExtension(e.Path))));
 
     public bool CanEmbedExisting => EmbeddableVideos.Any();
+
+    /// <summary>Há o que escolher ou fazer na pasta (sem isso, a faixa de ações some).</summary>
+    public bool HasTools => IsMissing || HasLinks;
+
+    public bool HasLinks => HasSelectable || CanEmbedExisting;
 
     [RelayCommand]
     private Task EmbedExistingAsync() => _owner.EmbedExistingAsync(this);

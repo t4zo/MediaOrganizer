@@ -4,61 +4,6 @@ using MediaOrganizer.Core.Subtitles;
 
 namespace MediaOrganizer.Core.Tests;
 
-/// <summary>Legendas sintéticas: falas de 1 a 4 s com pausas de 0,2 a 6 s, como num episódio de ~45 min.</summary>
-internal static class SyntheticSubtitles
-{
-    public static List<SubtitleCue> Episode(int seed, int count = 600)
-    {
-        var random = new Random(seed);
-        var cues = new List<SubtitleCue>();
-        var time = 5.0;
-        for (var i = 0; i < count; i++)
-        {
-            time += 0.2 + random.NextDouble() * 5.8;
-            var duration = 1 + random.NextDouble() * 3;
-            cues.Add(new SubtitleCue(TimeSpan.FromSeconds(time), TimeSpan.FromSeconds(time + duration)));
-            time += duration;
-        }
-        return cues;
-    }
-
-    /// <summary>Mesmas falas, como numa tradução: bordas um pouco diferentes e algumas falas juntadas.</summary>
-    public static List<SubtitleCue> Translation(IReadOnlyList<SubtitleCue> source, int seed)
-    {
-        var random = new Random(seed);
-        var cues = new List<SubtitleCue>();
-        for (var i = 0; i < source.Count; i++)
-        {
-            var start = source[i].Start;
-            var end = source[i].End;
-            if (i + 1 < source.Count && random.NextDouble() < 0.1 && (source[i + 1].Start - end).TotalSeconds < 1) end = source[++i].End;
-            cues.Add(new SubtitleCue(start + Jitter(random), end + Jitter(random)));
-        }
-        return cues;
-    }
-
-    public static List<SubtitleCue> Shift(IEnumerable<SubtitleCue> cues, double seconds) =>
-        [.. cues.Select(c => new SubtitleCue(c.Start + TimeSpan.FromSeconds(seconds), c.End + TimeSpan.FromSeconds(seconds)))];
-
-    public static List<SubtitleCue> Scale(IEnumerable<SubtitleCue> cues, double factor) =>
-        [.. cues.Select(c => new SubtitleCue(c.Start * factor, c.End * factor))];
-
-    public static string ToSrt(IEnumerable<SubtitleCue> cues)
-    {
-        var text = new StringBuilder();
-        var n = 1;
-        foreach (var cue in cues)
-        {
-            text.Append(CultureInfo.InvariantCulture, $"{n++}\r\n{Time(cue.Start)} --> {Time(cue.End)}\r\nFala {n}\r\n\r\n");
-        }
-        return text.ToString();
-    }
-
-    private static string Time(TimeSpan t) => t.ToString(@"hh\:mm\:ss\,fff", CultureInfo.InvariantCulture);
-
-    private static TimeSpan Jitter(Random random) => TimeSpan.FromMilliseconds(random.Next(-150, 151));
-}
-
 public sealed class SubtitleCuesTests
 {
     [Fact]
