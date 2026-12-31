@@ -153,7 +153,11 @@
   </Style>
 
   <!-- Campos: pílulas de 40 px; os de várias linhas, cantos menores -->
+  <Style Selector="SelectableTextBlock">
+    <Setter Property="SelectionForegroundBrush" Value="White" />
+  </Style>
   <Style Selector="TextBox">
+    <Setter Property="SelectionForegroundBrush" Value="White" />
     <Setter Property="MinHeight" Value="40" />
     <Setter Property="CornerRadius" Value="20" />
     <Setter Property="Padding" Value="14,0" />

@@ -1,9 +1,12 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Styling;
+using Avalonia.VisualTree;
+using MediaOrganizer.App.Controls;
 using MediaOrganizer.App.Tests.Support;
 using MediaOrganizer.App.ViewModels;
 using MediaOrganizer.Core.State;
@@ -83,6 +86,58 @@ public sealed class Screens
     });
 
     /// <summary>Todos os controles e estados numa folha só.</summary>
+    [Theory(Explicit = true)]
+    [InlineData("claro", "g", 1280, 900)]
+    [InlineData("claro", "p", 980, 620)]
+    [InlineData("escuro", "g", 1280, 900)]
+    [InlineData("escuro", "p", 980, 620)]
+    public Task Collection(string theme, string size, int width, int height) => Ui.Run(async () =>
+    {
+        var appTheme = theme == "escuro" ? AppTheme.Dark : AppTheme.Light;
+        async Task ShotAsync(AppHarness app, string name)
+        {
+            await Task.Delay(350, TestContext.Current.CancellationToken);
+            app.Shot($"col-{name}-{size}-{theme}");
+        }
+
+        using (var app = new AppHarness(SampleLibrary.Arrange, width, height, appTheme))
+        {
+            app.Go(Page.Collection);
+            var collection = app.Get<CollectionViewModel>();
+            await ShotAsync(app, "vazio");
+            app.Net.HoldTmdb = new TaskCompletionSource();
+            var analysis = collection.AnalyzeCommand.ExecuteAsync(null);
+            await ShotAsync(app, "verificando");
+            app.Net.HoldTmdb.SetResult();
+            await analysis;
+            await ShotAsync(app, "poucas");
+        }
+
+        using (var app = await SampleLibrary.OpenCollectionAsync(100, 100, width, height, appTheme))
+        {
+            var collection = app.Get<CollectionViewModel>();
+            await ShotAsync(app, "muitas");
+            var shelf = app.Window.GetVisualDescendants().OfType<Shelf>().First();
+            shelf.GetVisualDescendants().OfType<ScrollViewer>().First().Offset = new Avalonia.Vector(600, 0);
+            app.Window.MouseMove(shelf.TranslatePoint(new Point(400, 200), app.Window)!.Value);
+            await ShotAsync(app, "rolada");
+            shelf.FocusItem(collection.ToComplete[3], reveal: false);
+            await ShotAsync(app, "foco");
+            collection.FilterIndex = 1;
+            await ShotAsync(app, "filtro");
+            collection.SearchText = "nada";
+            await ShotAsync(app, "nada");
+            app.Window.GetVisualDescendants().OfType<PathPill>().Single(p => p.IsEffectivelyVisible).GetVisualDescendants().OfType<Button>().First()
+                .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+            await ShotAsync(app, "caminho");
+        }
+
+        using (var app = await SampleLibrary.OpenCollectionAsync(6, 12, width, height, appTheme, a =>
+        {
+            foreach (var key in a.Net.Images.Keys.ToList()) a.Net.Images[key] = AppHarness.SolidImage(100, 150, Avalonia.Media.Colors.White);
+        })) await ShotAsync(app, "brancas");
+    });
+
     [Theory(Explicit = true)]
     [InlineData("claro")]
     [InlineData("escuro")]

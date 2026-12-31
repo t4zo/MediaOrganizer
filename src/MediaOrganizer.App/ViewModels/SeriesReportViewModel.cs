@@ -64,6 +64,14 @@ public sealed partial class SeriesReportViewModel : ObservableObject
         _ => "Erro",
     };
 
+    /// <summary>A situação no cartão: nas completas, o tamanho da série diz mais que "Completa".</summary>
+    public string CardText => !IsComplete ? StatusText : Report.Aired switch
+    {
+        0 => "Nenhum episódio exibido",
+        1 => "1 episódio",
+        var aired => $"{aired} episódios",
+    };
+
     public string ProgressText => Report.Aired == 0 ? "Nenhum episódio exibido" : $"{Report.Present}/{Report.Aired} episódios";
     public string PresentText => $"{Report.Present} de {Report.Aired}";
     public string TotalsText => Report.Show is not { } show ? "" : string.Join(", ", new[]

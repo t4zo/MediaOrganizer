@@ -55,6 +55,17 @@ public sealed class ControlStyleTests
         window.Close();
     });
 
+    [Fact]
+    public Task SelectedTextIsReadable() => Ui.Run(() =>
+    {
+        var (box, block) = (new TextBox { Text = "Dark" }, new SelectableTextBlock { Text = "Dark" });
+        var window = Show(new StackPanel { Children = { box, block } });
+
+        Assert.All(new[] { (box.SelectionForegroundBrush, box.SelectionBrush), (block.SelectionForegroundBrush, block.SelectionBrush) }, c =>
+            Assert.True(Wcag.Contrast(((ISolidColorBrush)c.Item1!).Color, ((ISolidColorBrush)c.Item2!).Color) >= Wcag.MinimumForText));
+        window.Close();
+    });
+
     /// <summary>No vidro, um botão desligado só fica apagado: um fundo próprio pareceria outra peça.</summary>
     [Fact]
     public Task DisabledButtonOnGlassKeepsTheGlass() => Ui.Run(() =>

@@ -27,6 +27,7 @@
         <ResourceInclude Source="avares://MediaOrganizer/Controls/ArtBackdrop.axaml" />
         <ResourceInclude Source="avares://MediaOrganizer/Controls/MediaPage.axaml" />
         <ResourceInclude Source="avares://MediaOrganizer/Controls/PathPill.axaml" />
+        <ResourceInclude Source="avares://MediaOrganizer/Controls/Shelf.axaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Application.Resources>

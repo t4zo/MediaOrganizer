@@ -1,14 +1,42 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Threading;
+using MediaOrganizer.App.Controls;
 using MediaOrganizer.App.ViewModels;
 
 namespace MediaOrganizer.App.Views;
 
 public sealed partial class CollectionView : UserControl
 {
-    public CollectionView() => InitializeComponent();
+    /// <summary>A série que tirou a lista da tela.</summary>
+    private SeriesReportViewModel? _openedFromList;
 
-    private void OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    public CollectionView()
     {
-        if (e.AddedItems is [SeriesReportViewModel series] && DataContext is CollectionViewModel collection) collection.OpenCommand.Execute(series);
+        InitializeComponent();
+        ListPage.PropertyChanged += OnListPagePropertyChanged;
+        // Outro filtro ou outra busca é outra lista: começa do topo.
+        Filters.SelectionChanged += (_, _) => ScrollGridToTop();
+        Search.TextChanged += (_, _) => ScrollGridToTop();
+    }
+
+    private void ScrollGridToTop()
+    {
+        if (SeriesGrid.Scroll is { } scroll) scroll.Offset = default;
+    }
+
+    private void OnListPagePropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property != IsVisibleProperty || DataContext is not CollectionViewModel collection) return;
+        if (e.NewValue is false) _openedFromList = collection.OpenSeries;
+        else Dispatcher.UIThread.Post(() => FocusLastOpened(collection), DispatcherPriority.Loaded); // com a lista já no lugar
+    }
+
+    /// <summary>Ao voltar, a rolagem fica onde estava, a não ser que a pessoa tenha andado até outra série.</summary>
+    private void FocusLastOpened(CollectionViewModel collection)
+    {
+        if (collection.LastOpened is not { } series) return;
+        PosterList[] lists = [ToCompleteShelf, CompletedShelf, SeriesGrid];
+        lists.FirstOrDefault(l => l.IsEffectivelyVisible && l.Items.Contains(series))?.FocusItem(series, reveal: series != _openedFromList);
     }
 }

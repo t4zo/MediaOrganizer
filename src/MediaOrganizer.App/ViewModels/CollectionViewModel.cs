@@ -52,14 +52,12 @@ public sealed partial class CollectionViewModel : ObservableObject, IHasPageArt,
 
     public ObservableCollection<SeriesReportViewModel> Series { get; } = [];
 
-    /// <summary>As séries que passam pelo filtro e pela busca.</summary>
+    /// <summary>A grade: as séries que passam pelo filtro ou pela busca. Vazia enquanto as prateleiras estão à mostra.</summary>
     public ObservableCollection<SeriesReportViewModel> VisibleSeries { get; } = [];
 
     /// <summary>Prateleira "Para completar": incompletas e com problema.</summary>
     public ObservableCollection<SeriesReportViewModel> ToComplete { get; } = [];
     public ObservableCollection<SeriesReportViewModel> Completed { get; } = [];
-
-    public IReadOnlyList<string> FilterOptions { get; } = ["Todas as séries", "Incompletas", "Completas", "Sem correspondência"];
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AnalyzeCommand), nameof(RefreshAllCommand), nameof(RefreshCurrentCommand))]
@@ -86,6 +84,7 @@ public sealed partial class CollectionViewModel : ObservableObject, IHasPageArt,
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AnalyzeCommand), nameof(RefreshAllCommand), nameof(RefreshCurrentCommand),
         nameof(ExportCsvCommand), nameof(ExportTextCommand))]
+    [NotifyPropertyChangedFor(nameof(CanExport))]
     public partial bool IsAnalyzing { get; private set; }
 
     [ObservableProperty]
@@ -97,18 +96,26 @@ public sealed partial class CollectionViewModel : ObservableObject, IHasPageArt,
     /// <summary>Já há séries para mostrar: elas aparecem durante a verificação, conforme ficam prontas.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ExportCsvCommand), nameof(ExportTextCommand))]
+    [NotifyPropertyChangedFor(nameof(CanExport))]
     public partial bool HasResults { get; private set; }
 
-    public int CompleteCount => Series.Count(s => s.IsComplete);
-    public int IncompleteCount => Series.Count(s => s.IsIncomplete);
-    public int ProblemCount => Series.Count(s => s.IsProblem);
-    public int TotalMissing => Series.Sum(s => s.Report.MissingCount);
-    public bool HasIncomplete => IncompleteCount > 0;
-    public bool HasProblems => ProblemCount > 0;
+    public string ToCompleteText
+    {
+        get
+        {
+            var missing = Series.Sum(s => s.Report.MissingCount);
+            var incomplete = Series.Count(s => s.IsIncomplete);
+            return missing == 0 ? "Nenhum episódio faltando" :
+                $"{Count(missing, "episódio", "episódios")} faltando em {Count(incomplete, "série", "séries")}";
+        }
+    }
 
-    public string Summary => TotalMissing == 0
-        ? "Nenhum episódio faltando nas séries identificadas."
-        : $"{TotalMissing} episódio(s) faltando em {IncompleteCount} série(s)";
+    /// <summary>Séries que não puderam ser comparadas; vazio se não houver.</summary>
+    public string ProblemsText => Series.Count(s => s.IsProblem) is > 0 and var count ? $"{count} sem correspondência" : "";
+
+    public string CompletedText => Count(Completed.Count, "série", "séries");
+
+    private static string Count(int count, string one, string many) => $"{count} {(count == 1 ? one : many)}";
 
     partial void OnLibraryPathChanged(string value) => Clear();
 
@@ -216,7 +223,6 @@ public sealed partial class CollectionViewModel : ObservableObject, IHasPageArt,
                 Progress = done * 100.0 / folders.Count;
                 ProgressText = $"Verificando {done} de {folders.Count} — {report.Folder.Name}";
             }
-
         }
         catch (OperationCanceledException)
         {
@@ -237,11 +243,10 @@ public sealed partial class CollectionViewModel : ObservableObject, IHasPageArt,
         finally
         {
             IsAnalyzing = false;
-            NotifyTotals();
         }
     }
 
-    private bool CanExport() => HasResults && !IsAnalyzing;
+    public bool CanExport => HasResults && !IsAnalyzing;
 
     [RelayCommand(CanExecute = nameof(CanExport))]
     private Task ExportCsvAsync() => ExportAsync(CollectionExporter.ToCsv(Reports()), "CSV", "*.csv");
@@ -291,7 +296,6 @@ public sealed partial class CollectionViewModel : ObservableObject, IHasPageArt,
         finally
         {
             series.IsBusy = false;
-            NotifyTotals();
             RefreshLists();
         }
     }
@@ -307,7 +311,6 @@ public sealed partial class CollectionViewModel : ObservableObject, IHasPageArt,
         Series.Insert(index, series);
         HasResults = true;
         RefreshLists();
-        NotifyTotals();
     }
 
     private static int CompareNames(string a, string b) =>
@@ -315,11 +318,17 @@ public sealed partial class CollectionViewModel : ObservableObject, IHasPageArt,
 
     private void RefreshLists()
     {
-        CollectionSync.Apply(VisibleSeries, [.. Series.Where(Matches)]);
+        CollectionSync.Apply(VisibleSeries, ShowShelves ? [] : [.. Series.Where(Matches)]);
         CollectionSync.Apply(ToComplete, [.. Series.Where(s => !s.IsComplete)]);
         CollectionSync.Apply(Completed, [.. Series.Where(s => s.IsComplete)]);
+        OnPropertyChanged(nameof(ToCompleteText));
+        OnPropertyChanged(nameof(ProblemsText));
+        OnPropertyChanged(nameof(CompletedText));
         UpdateOpenPosition();
+        _ = Art.ReflectAsync(ShowShelves ? [Cover(ToComplete), Cover(Completed)] : [Cover(VisibleSeries)]);
     }
+
+    private static string? Cover(IEnumerable<SeriesReportViewModel> series) => series.FirstOrDefault(s => s.PosterPath is not null)?.PosterPath;
 
     private bool Matches(SeriesReportViewModel series)
     {
@@ -341,17 +350,5 @@ public sealed partial class CollectionViewModel : ObservableObject, IHasPageArt,
         OpenSeries = LastOpened = null;
         RefreshLists();
         HasResults = false;
-        NotifyTotals();
-    }
-
-    private void NotifyTotals()
-    {
-        OnPropertyChanged(nameof(CompleteCount));
-        OnPropertyChanged(nameof(IncompleteCount));
-        OnPropertyChanged(nameof(ProblemCount));
-        OnPropertyChanged(nameof(TotalMissing));
-        OnPropertyChanged(nameof(HasIncomplete));
-        OnPropertyChanged(nameof(HasProblems));
-        OnPropertyChanged(nameof(Summary));
     }
 }

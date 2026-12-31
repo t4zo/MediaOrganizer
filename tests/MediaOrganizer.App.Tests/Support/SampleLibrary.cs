@@ -43,6 +43,34 @@ internal static class SampleLibrary
             .SeasonWithDates(95396, 1, "en-US", Episodes("Good News About Hell", "Half Loop", "In Perpetuity"));
     }
 
+    /// <summary>A Coleção já verificada, com muitas séries: "Falta 01…" incompletas e "Tudo 01…" completas.</summary>
+    public static async Task<AppHarness> OpenCollectionAsync(int incomplete, int complete, int width = 1280, int height = 820, AppTheme theme = AppTheme.Light,
+        Action<AppHarness>? arrange = null)
+    {
+        var app = new AppHarness(a =>
+        {
+            ArrangeSeries(a, incomplete, complete);
+            arrange?.Invoke(a);
+        }, width, height, theme);
+        app.Go(Page.Collection);
+        await app.Get<CollectionViewModel>().AnalyzeCommand.ExecuteAsync(null);
+        AppHarness.Pump();
+        return app;
+    }
+
+    public static void ArrangeSeries(AppHarness app, int incomplete, int complete)
+    {
+        for (var i = 0; i < 8; i++) Art(app, $"capa{i}", i * 45);
+        for (var i = 1; i <= incomplete + complete; i++)
+        {
+            var name = i <= incomplete ? $"Falta {i:00}" : $"Tudo {i - incomplete:00}";
+            app.Library.File($"{name}/{name} S01E01.mkv");
+            app.Tmdb.Search(name, "en-US", (1000 + i, name, name, "en"))
+                .ShowWithSeasons(1000 + i, name, "en", new MediaArt($"/capa{i % 8}.png", $"/capa{i % 8}-fundo.png"), 1)
+                .SeasonWithDates(1000 + i, 1, "en-US", i <= incomplete ? Episodes("Um", "Dois", "Três") : Episodes("Um"));
+        }
+    }
+
     private static MediaArt Art(AppHarness app, string name, float hue)
     {
         app.Net.Images[$"w154/{name}.png"] = Draw(154, 231, hue);

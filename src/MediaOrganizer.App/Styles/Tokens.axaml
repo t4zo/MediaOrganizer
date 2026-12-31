@@ -45,6 +45,7 @@
       <SolidColorBrush x:Key="OverlayBrush" Color="#66000000" />
       <!-- Sombra de diálogos e notificações -->
       <BoxShadows x:Key="PopupShadow">0 12 40 0 #33000000</BoxShadows>
+      <BoxShadows x:Key="PosterShadow">0 8 22 0 #26000000</BoxShadows>
 
       <!-- Controles do tema Fluent com as cores acima -->
       <StaticResource x:Key="ButtonBackground" ResourceKey="FillBrush" />
@@ -160,6 +161,7 @@
       <SolidColorBrush x:Key="OverlayBrush" Color="#99000000" />
       <!-- Sombra de diálogos e notificações -->
       <BoxShadows x:Key="PopupShadow">0 12 40 0 #66000000</BoxShadows>
+      <BoxShadows x:Key="PosterShadow">0 8 22 0 #59000000</BoxShadows>
 
       <!-- Controles do tema Fluent com as cores acima -->
       <StaticResource x:Key="ButtonBackground" ResourceKey="FillBrush" />
