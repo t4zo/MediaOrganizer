@@ -98,6 +98,7 @@ Scan ──▶ correspondência memorizada? ──não──▶ busca do Organiz
 | Avalonia 12.2 ou mais novo (`BackdropEffect`) | É a versão que trouxe o desfoque do que está atrás de um controle, usado no vidro. Antes disso seria preciso uma biblioteca à parte. |
 | Vidro num único componente (`GlassPanel`) | O desfoque pesa e pode mudar entre versões do Avalonia: só o `GlassPanel` o usa (um teste confere), e com alto contraste ele fica sólido. Trocar por outra biblioteca mexe num arquivo só. |
 | Cores e medidas em `Styles/Tokens.axaml`, um conjunto por tema | As telas não têm cor escrita à mão (um teste confere), então claro e escuro mudam juntos. Controles sobre a arte usam sempre o conjunto escuro, para ler bem sobre qualquer imagem. |
+| Diálogos numa camada só (`ModalLayer`) | Com um diálogo aberto, o foco entra nele, `Tab` não sai e os atalhos da página não valem; ao fechar, o foco volta. Um diálogo novo só marca por onde começa (`ModalLayer.TakesFocus`): o primeiro campo ou, se ele apaga algo, "Cancelar". |
 | MVVM com CommunityToolkit.Mvvm | Geradores de código para propriedades/comandos; ViewModels testáveis, sem code-behind. |
 | Diálogos sobrepostos (overlay) em vez de janelas | Comportamento idêntico nos três sistemas; ViewModels sem referência a janelas (`ShellServices`). |
 | Journal gravado **antes** de mover | Mesmo com queda no meio, tudo o que foi feito pode ser desfeito. |

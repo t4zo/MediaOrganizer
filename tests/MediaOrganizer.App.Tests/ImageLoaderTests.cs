@@ -71,13 +71,27 @@ public sealed class ImageLoaderTests : IDisposable
     });
 
     [Fact]
-    public Task FailureIsTriedAgain() => Ui.Run(async () =>
+    public Task FailureIsTriedAgainAfterAPause() => Ui.Run(async () =>
     {
-        var loader = New();
-        Assert.Null(await loader.LoadAsync("/falha.jpg", W342));
-        _net.Images["w342/falha.jpg"] = Image;
+        var clock = new ManualClock();
+        var loader = new ImageLoader(_http, Disk(), time: clock);
+        for (var i = 0; i < 3; i++) Assert.Null(await loader.LoadAsync("/falha.jpg", W342));
+        Assert.Single(_net.ImageRequests);
+
+        _net.Images["w342/falha.jpg"] = _net.Images["w342/outra.jpg"] = Image;
+        Assert.NotNull(await loader.LoadAsync("/outra.jpg", W342)); // só a que falhou espera
+        clock.Now += ImageLoader.PauseAfterFailure;
 
         Assert.NotNull(await loader.LoadAsync("/falha.jpg", W342));
+    });
+
+    [Fact]
+    public Task CollectionAsksOnceForEachCoverThatFails() => Ui.Run(async () =>
+    {
+        using var app = await SampleLibrary.OpenCollectionAsync(12, 4, arrange: a => a.Net.Images.Clear());
+
+        Assert.NotEmpty(app.Net.ImageRequests);
+        Assert.Equal(app.Net.ImageRequests.Distinct(), app.Net.ImageRequests);
     });
 
     /// <summary>Queda de energia: o arquivo fica cortado, ou com o tamanho certo e zeros no fim. O Skia abre muitos deles sem reclamar.</summary>
@@ -165,6 +179,15 @@ public sealed class ImageLoaderTests : IDisposable
                 bitmap.SetPixel(x, y, new SKColor((byte)(x * y), (byte)(x + y), (byte)(x ^ y)));
         using var data = bitmap.Encode(format, 90);
         return data.ToArray();
+    }
+
+    private sealed class ManualClock : TimeProvider
+    {
+        public TimeSpan Now { get; set; } = TimeSpan.FromHours(1);
+
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+        public override long GetTimestamp() => Now.Ticks;
     }
 
     private ImageCache Disk() => new(Path.Combine(_library.Data.CacheDirectory, "images"), ImageCache.DefaultMaxBytes);

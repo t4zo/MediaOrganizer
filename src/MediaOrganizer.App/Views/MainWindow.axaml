@@ -53,12 +53,12 @@
     </controls:GlassPanel>
 
     <!-- Diálogo sobreposto -->
-    <Border Background="{DynamicResource OverlayBrush}" IsVisible="{Binding Shell.Dialog, Converter={x:Static ObjectConverters.IsNotNull}}">
+    <controls:ModalLayer Background="{DynamicResource OverlayBrush}" IsVisible="{Binding Shell.Dialog, Converter={x:Static ObjectConverters.IsNotNull}}">
       <Border x:Name="DialogCard" Classes="card" Padding="24" MaxWidth="760" MaxHeight="680" Margin="40"
               HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="{DynamicResource PopupShadow}">
         <ContentControl Content="{Binding Shell.Dialog}" />
       </Border>
-    </Border>
+    </controls:ModalLayer>
 
     <!-- Notificação (toast): no meio da página, sem cobrir o menu nem a barra inferior (a margem acompanha a altura dela) -->
     <Border x:Name="ToastCard" IsVisible="{Binding Shell.Toast, Converter={x:Static ObjectConverters.IsNotNull}}"

@@ -13,7 +13,7 @@
     </StackPanel>
 
     <Grid DockPanel.Dock="Top" ColumnDefinitions="*,90,Auto" ColumnSpacing="8" Margin="0,0,0,10">
-      <TextBox Text="{Binding Query}" PlaceholderText="Título" AutomationProperties.Name="Título">
+      <TextBox Text="{Binding Query}" PlaceholderText="Título" AutomationProperties.Name="Título" controls:ModalLayer.TakesFocus="True">
         <TextBox.KeyBindings>
           <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" />
         </TextBox.KeyBindings>

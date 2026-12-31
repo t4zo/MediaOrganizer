@@ -352,7 +352,7 @@ public sealed partial class OrganizeViewModel : ObservableObject, IHasPageArt
 
         if (!await _shell.ConfirmAsync("Aplicar renomeações?",
                 $"{items.Count} arquivo(s) em {folders.Count} pasta(s) serão renomeados.\nVocê pode desfazer depois pelo botão \"Desfazer\" ou pelo Histórico.",
-                "Renomear") || IsBusy) // o F5 também funciona com o diálogo aberto
+                "Renomear") || IsBusy) // uma análise pode ter começado enquanto o diálogo estava aberto
             return;
 
         IsApplying = true;
