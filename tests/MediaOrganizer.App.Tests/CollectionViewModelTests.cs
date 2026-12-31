@@ -231,7 +231,7 @@ public sealed class CollectionViewModelTests
         Assert.Equal("3 de 8", series["Dark"].PresentText);
         Assert.Equal("2017, 2 temporadas, 8 episódios", series["Dark"].TotalsText);
         Assert.Equal("2017, 1 temporada, 2 episódios", series["Chernobyl"].TotalsText);
-        Assert.Equal("", series["Pasta desconhecida"].TotalsText);
+        Assert.Equal("Sem correspondência", series["Pasta desconhecida"].TotalsText);
         Assert.Null(series["Pasta desconhecida"].SelectedSeason);
     });
 

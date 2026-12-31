@@ -9,6 +9,8 @@ using Avalonia.VisualTree;
 using MediaOrganizer.App.Controls;
 using MediaOrganizer.App.Tests.Support;
 using MediaOrganizer.App.ViewModels;
+using MediaOrganizer.App.Views;
+using MediaOrganizer.Core.Metadata;
 using MediaOrganizer.Core.State;
 using Page = MediaOrganizer.App.Services.Page;
 
@@ -136,6 +138,61 @@ public sealed class Screens
         {
             foreach (var key in a.Net.Images.Keys.ToList()) a.Net.Images[key] = AppHarness.SolidImage(100, 150, Avalonia.Media.Colors.White);
         })) await ShotAsync(app, "brancas");
+    });
+
+    [Theory(Explicit = true)]
+    [InlineData("claro", "g", 1280, 900)]
+    [InlineData("claro", "p", 980, 620)]
+    [InlineData("escuro", "g", 1280, 900)]
+    [InlineData("escuro", "p", 980, 620)]
+    public Task Series(string theme, string size, int width, int height) => Ui.Run(async () =>
+    {
+        const string longName = "Aventuras Muito Longas de um Certo Grupo";
+        using var app = new AppHarness(a =>
+        {
+            int[] seasons = [.. Enumerable.Range(0, 11)];
+            a.Tmdb.Search("Severance", "en-US", (95396, "Severance", "Severance", "en")).ShowWithSeasons(95396, longName, "en", new MediaArt(null, "/branca.png"), seasons);
+            foreach (var season in seasons)
+                a.Tmdb.SeasonWithDates(95396, season, "en-US", (1, "Um título de episódio comprido demais para caber na coluna da tabela sem ser cortado", "2019-05-01"),
+                    (2, "Dois", "2019-05-08"), (3, "Três", null), (4, "Quatro", null));
+            a.Library.File("Severance/Severance.S01E03.mkv");
+            a.Library.File("Severance/Severance.S00E01.mkv");
+            a.Library.File("Sem Arte/Sem Arte S01E01.mkv");
+            a.Tmdb.Search("Sem Arte", "en-US", (9, "Sem Arte", "Sem Arte", "en")).ShowWithSeasons(9, "Sem Arte", "en", 1)
+                .SeasonWithDates(9, 1, "en-US", (1, "Único", "2019-05-01"));
+            SampleLibrary.Arrange(a);
+            a.Net.Images["w1280/branca.png"] = AppHarness.SolidImage(1280, 720, Avalonia.Media.Colors.White);
+        }, width, height, theme == "escuro" ? AppTheme.Dark : AppTheme.Light);
+        app.Go(Page.Collection);
+        var collection = app.Get<CollectionViewModel>();
+        await collection.AnalyzeCommand.ExecuteAsync(null);
+        async Task ShotAsync(string name)
+        {
+            await Task.Delay(350, TestContext.Current.CancellationToken);
+            app.Shot($"serie-{name}-{size}-{theme}");
+        }
+
+        foreach (var (folder, name) in new[] { ("Severance", "branca"), ("Sem Arte", "semarte"), ("Pasta desconhecida", "semtmdb"), ("Dark", "dark") })
+        {
+            collection.OpenCommand.Execute(collection.Series.Single(s => s.FolderName == folder));
+            await ShotAsync(name);
+            if (name != "branca") continue;
+            collection.OpenSeries!.SelectedSeason = collection.OpenSeries.AllSeasons[^1];
+            app.Window.GetVisualDescendants().OfType<SeriesView>().Single().GetVisualDescendants().OfType<ComboBox>().Single().IsDropDownOpen = true;
+            await ShotAsync("lista");
+            app.Window.GetVisualDescendants().OfType<SeriesView>().Single().GetVisualDescendants().OfType<ComboBox>().Single().IsDropDownOpen = false;
+        }
+        app.Window.GetVisualDescendants().OfType<SeriesView>().Single().GetVisualDescendants().OfType<ScrollViewer>().First().Offset = new Avalonia.Vector(0, 150);
+        await ShotAsync("rolada");
+        app.Net.HoldTmdb = new TaskCompletionSource();
+        var refresh = collection.OpenSeries!.RefreshCommand.ExecuteAsync(null);
+        await ShotAsync("atualizando");
+        app.Net.HoldTmdb.SetResult();
+        app.Net.HoldTmdb = null;
+        await refresh;
+        app.Tmdb.Offline = true;
+        await collection.OpenSeries.RefreshCommand.ExecuteAsync(null);
+        await ShotAsync("erro");
     });
 
     [Theory(Explicit = true)]

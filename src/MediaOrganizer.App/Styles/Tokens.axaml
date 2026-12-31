@@ -41,6 +41,7 @@
       <SolidColorBrush x:Key="OnDangerBrush" Color="#FFFFFF" />
       <!-- Etiquetas sobre os pôsteres -->
       <SolidColorBrush x:Key="PosterBadgeBrush" Color="#C715181C" />
+      <SolidColorBrush x:Key="PosterBadgeTrackBrush" Color="#59FFFFFF" />
       <!-- Fundo atrás dos diálogos -->
       <SolidColorBrush x:Key="OverlayBrush" Color="#66000000" />
       <!-- Sombra de diálogos e notificações -->
@@ -157,6 +158,7 @@
       <SolidColorBrush x:Key="OnDangerBrush" Color="#1A1A1C" />
       <!-- Etiquetas sobre os pôsteres -->
       <SolidColorBrush x:Key="PosterBadgeBrush" Color="#C715181C" />
+      <SolidColorBrush x:Key="PosterBadgeTrackBrush" Color="#59FFFFFF" />
       <!-- Fundo atrás dos diálogos -->
       <SolidColorBrush x:Key="OverlayBrush" Color="#99000000" />
       <!-- Sombra de diálogos e notificações -->

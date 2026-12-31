@@ -119,6 +119,8 @@ public sealed partial class CollectionViewModel : ObservableObject, IHasPageArt,
 
     partial void OnLibraryPathChanged(string value) => Clear();
 
+    partial void OnOpenSeriesChanged(SeriesReportViewModel? value) => ShowArt();
+
     partial void OnFilterIndexChanged(int value) => RefreshLists();
 
     partial void OnSearchTextChanged(string value) => RefreshLists();
@@ -325,6 +327,13 @@ public sealed partial class CollectionViewModel : ObservableObject, IHasPageArt,
         OnPropertyChanged(nameof(ProblemsText));
         OnPropertyChanged(nameof(CompletedText));
         UpdateOpenPosition();
+        ShowArt();
+    }
+
+    private void ShowArt()
+    {
+        Art.Layout = OpenSeries is null ? ArtLayout.None : ArtLayout.Series;
+        _ = Art.ShowAsync(OpenSeries?.BackdropPath);
         _ = Art.ReflectAsync(ShowShelves ? [Cover(ToComplete), Cover(Completed)] : [Cover(VisibleSeries)]);
     }
 

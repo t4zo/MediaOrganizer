@@ -19,6 +19,7 @@
                           ArtLayout="{Binding PageArt.Layout, FallbackValue={x:Static vm:ArtLayout.None}}"
                           TextRight="{Binding PageArt.TextRight, FallbackValue=0}" />
     <controls:MenuReflection Width="212" Margin="10" CornerRadius="26" HorizontalAlignment="Left"
+                             IsVisible="{Binding PageArt.ShowsReflection, FallbackValue=False}"
                              Posters="{Binding PageArt.MenuPosters, FallbackValue={x:Null}}" />
 
     <!-- Página atual: começa depois do menu, para nenhum conteúdo passar por baixo dele -->

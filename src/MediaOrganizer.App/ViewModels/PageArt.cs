@@ -23,7 +23,11 @@ public sealed partial class PageArt(ImageLoader images) : ObservableObject
     private IReadOnlyList<string> _posterPaths = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsReflection))]
     public partial ArtLayout Layout { get; set; }
+
+    /// <summary>O reflexo das capas só vale sem arte: ele a cobriria atrás do menu.</summary>
+    public bool ShowsReflection => Layout == ArtLayout.None;
 
     /// <summary>Até onde vai o texto sobre a arte, em pixels da janela: o véu o acompanha.</summary>
     [ObservableProperty]

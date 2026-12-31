@@ -28,6 +28,7 @@ public static class Icons
     public static Geometry Download { get; } = Parse("M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z");
     public static Geometry Close { get; } = Parse("M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z");
 
+    public static Geometry Tick { get; } = Parse("M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z");
     public static Geometry ChevronRight { get; } = Parse("M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z");
 
     private static StreamGeometry Parse(string data) => StreamGeometry.Parse(data);
