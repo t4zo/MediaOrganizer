@@ -61,7 +61,7 @@ public sealed class LibraryAnalyzer(MediaMatcher matcher, RenamePlanner planner,
 
         var knownId = settings.GetMatch(folder.MatchKey);
         if (chosen is null && !options.Force && knownId is not null &&
-            processed.Get(folder.Key)?.TmdbId == knownId && processed.IsUnchanged(folder))
+            processed.Get(folder.Key) is { } entry && entry.TmdbId == knownId && processed.IsUnchanged(folder))
         {
             // Sem consultar o TMDb: lista os arquivos como estão, só para exibição.
             IReadOnlyList<RenameItem> unchanged =
@@ -70,7 +70,7 @@ public sealed class LibraryAnalyzer(MediaMatcher matcher, RenamePlanner planner,
                 .. folder.Subtitles.Select(s => new RenameItem(ItemKind.Subtitle, s, s, ItemStatus.Unchanged)),
             ];
             return new FolderPlan(folder, null, false, unchanged, FolderStatus.AlreadyProcessed,
-                "Nada foi alterado desde o último processamento.");
+                "Nada foi alterado desde o último processamento.") { SavedArt = await SavedArtAsync(folder.Kind, entry, ct).ConfigureAwait(false) };
         }
 
         try
@@ -90,6 +90,20 @@ public sealed class LibraryAnalyzer(MediaMatcher matcher, RenamePlanner planner,
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return FolderPlan.Failed(folder, FolderStatus.Error, $"Erro de acesso aos arquivos: {e.Message}");
+        }
+    }
+
+    /// <summary>Imagens de uma pasta já processada. Registros antigos não as têm: usa a resposta do TMDb no cache, se houver.</summary>
+    private async Task<MediaArt?> SavedArtAsync(MediaKind kind, ProcessedEntry entry, CancellationToken ct)
+    {
+        if (entry.PosterPath is not null || entry.BackdropPath is not null) return new MediaArt(entry.PosterPath, entry.BackdropPath);
+        try
+        {
+            return (await _cachedMatcher.GetDetailsAsync(kind, entry.TmdbId, ct).ConfigureAwait(false))?.Art;
+        }
+        catch (TmdbUnreachableException)
+        {
+            return null;
         }
     }
 
@@ -115,7 +129,7 @@ public sealed class LibraryAnalyzer(MediaMatcher matcher, RenamePlanner planner,
         if (!found.LowConfidence && knownId != found.Candidate.Id) settings.SetMatch(folder.MatchKey, found.Candidate.Id);
         if (cacheOnly) return plan with { TitlesFromCache = true };
 
-        if (plan.Status == FolderStatus.NoChanges && !folder.IsLooseFile) processed.MarkProcessed(folder, found.Candidate.Id);
+        if (plan.Status == FolderStatus.NoChanges && !folder.IsLooseFile) processed.MarkProcessed(folder, found.Candidate.Id, found.Candidate.Art);
         return plan;
     }
 
@@ -157,7 +171,7 @@ public sealed class LibraryAnalyzer(MediaMatcher matcher, RenamePlanner planner,
 
         var appliedSources = applied.Select(i => i.SourcePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var isComplete = plan.Items.Where(i => i.IsChange).All(i => appliedSources.Contains(i.SourcePath));
-        if (isComplete && plan.Match is not null && !plan.TitlesFromCache) processed.MarkProcessed(rescanned, plan.Match.Id);
+        if (isComplete && plan.Match is not null && !plan.TitlesFromCache) processed.MarkProcessed(rescanned, plan.Match.Id, plan.Match.Art);
         return rescanned.Key;
     }
 
