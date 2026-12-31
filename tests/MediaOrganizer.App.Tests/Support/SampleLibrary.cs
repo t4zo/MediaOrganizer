@@ -52,7 +52,7 @@ internal static class SampleLibrary
     }
 
     /// <summary>Uma "foto" com claro, escuro e formas grandes, para julgar o véu e o desfoque.</summary>
-    private static byte[] Draw(int width, int height, float hue)
+    internal static byte[] Draw(int width, int height, float hue)
     {
         using var bitmap = new SKBitmap(width, height);
         using var canvas = new SKCanvas(bitmap);

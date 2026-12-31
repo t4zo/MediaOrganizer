@@ -1,0 +1,105 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:MediaOrganizer.App.Controls">
+
+  <!-- Iguais nos dois temas: sobre a arte, o texto é sempre claro sobre escuro -->
+  <SolidColorBrush x:Key="ArtVeilBrush" Color="#99081416" />
+  <LinearGradientBrush x:Key="ArtBottomVeilBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0.36" Color="#00081416" />
+    <GradientStop Offset="0.55" Color="#80081416" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="ArtFallbackBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#30363B" />
+    <GradientStop Offset="1" Color="#1B1F22" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="ArtHeaderMask" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0.66" Color="Black" />
+    <GradientStop Offset="0.99" Color="Transparent" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="ArtSeriesMask" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0.54" Color="Black" />
+    <GradientStop Offset="0.98" Color="Transparent" />
+  </LinearGradientBrush>
+
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="MenuReflectionVeilBrush" Color="Transparent" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="MenuReflectionVeilBrush" Color="#99081416" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+
+  <ControlTheme x:Key="{x:Type controls:MenuReflection}" TargetType="controls:MenuReflection">
+    <Setter Property="Veil" Value="{DynamicResource MenuReflectionVeilBrush}" />
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type controls:ArtBackdrop}" TargetType="controls:ArtBackdrop">
+    <Setter Property="IsHitTestVisible" Value="False" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel Name="PART_Root" ClipToBounds="True">
+          <Border Background="{StaticResource ArtFallbackBrush}" />
+          <TransitioningContentControl Content="{TemplateBinding Source}">
+            <TransitioningContentControl.PageTransition>
+              <CrossFade Duration="0:0:0.2" />
+            </TransitioningContentControl.PageTransition>
+            <TransitioningContentControl.ContentTemplate>
+              <DataTemplate x:DataType="Bitmap">
+                <Border RenderOptions.BitmapInterpolationMode="HighQuality">
+                  <Border.Background>
+                    <ImageBrush Source="{Binding}" Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Top" />
+                  </Border.Background>
+                </Border>
+              </DataTemplate>
+            </TransitioningContentControl.ContentTemplate>
+          </TransitioningContentControl>
+          <Panel Name="PART_Veils">
+            <Panel.Transitions>
+              <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
+              </Transitions>
+            </Panel.Transitions>
+            <Border Name="PART_HeaderVeil" Background="{StaticResource ArtVeilBrush}" />
+            <Panel Name="PART_SeriesVeils">
+              <Border Background="{StaticResource ArtBottomVeilBrush}" />
+              <Border Name="PART_SideVeil">
+                <Border.Background>
+                  <LinearGradientBrush>
+                    <GradientStop Offset="0" Color="#99081416" />
+                    <GradientStop Offset="1" Color="#33081416" />
+                  </LinearGradientBrush>
+                </Border.Background>
+              </Border>
+            </Panel>
+          </Panel>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+
+    <Style Selector="^:not(:image) /template/ Panel#PART_Veils">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="^[ArtLayout=None]">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="^[ArtLayout=Header]">
+      <Setter Property="Height" Value="424" />
+      <Style Selector="^ /template/ Panel#PART_Root">
+        <Setter Property="OpacityMask" Value="{StaticResource ArtHeaderMask}" />
+      </Style>
+      <Style Selector="^ /template/ Panel#PART_SeriesVeils">
+        <Setter Property="IsVisible" Value="False" />
+      </Style>
+    </Style>
+    <Style Selector="^[ArtLayout=Series]">
+      <Setter Property="Height" Value="560" />
+      <Style Selector="^ /template/ Panel#PART_Root">
+        <Setter Property="OpacityMask" Value="{StaticResource ArtSeriesMask}" />
+      </Style>
+      <Style Selector="^ /template/ Border#PART_HeaderVeil">
+        <Setter Property="IsVisible" Value="False" />
+      </Style>
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

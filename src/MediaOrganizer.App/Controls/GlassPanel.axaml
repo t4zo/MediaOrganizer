@@ -33,16 +33,19 @@
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="Template">
       <ControlTemplate>
-        <!-- Duas camadas: a sombra não pode ser recortada; o desfoque precisa ser, senão aparece um degrau nos cantos -->
+        <!-- A sombra não pode ser recortada; o desfoque precisa ser, senão aparece um degrau nos cantos. E fica 1 px para
+             dentro: se terminasse junto com a película, o serrilhado dos cantos mostraria o que está atrás -->
         <Border CornerRadius="{TemplateBinding CornerRadius}" BoxShadow="{DynamicResource GlassShadow}">
-          <Border Name="PART_Glass" ClipToBounds="True"
-                  CornerRadius="{TemplateBinding CornerRadius}" Background="{TemplateBinding Background}"
-                  BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
-            <ContentPresenter Name="PART_ContentPresenter" Padding="{TemplateBinding Padding}"
-                              Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
-                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
-          </Border>
+          <Panel>
+            <Border Name="PART_Glass" Margin="1" ClipToBounds="True" CornerRadius="{TemplateBinding CornerRadius}" />
+            <Border CornerRadius="{TemplateBinding CornerRadius}" Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+              <ContentPresenter Name="PART_ContentPresenter" Padding="{TemplateBinding Padding}"
+                                Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+            </Border>
+          </Panel>
         </Border>
       </ControlTemplate>
     </Setter>

@@ -47,7 +47,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public partial NavItem? SelectedNav { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PageArt))]
     public partial object? CurrentPage { get; private set; }
+
+    public PageArt? PageArt => (CurrentPage as IHasPageArt)?.Art;
 
     [ObservableProperty]
     public partial bool IsOnboarding { get; private set; }

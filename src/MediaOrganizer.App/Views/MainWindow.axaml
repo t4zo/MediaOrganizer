@@ -17,6 +17,13 @@
   </Window.KeyBindings>
 
   <Panel>
+    <!-- Imagem decorativa: a única coisa que passa por trás do menu -->
+    <controls:ArtBackdrop VerticalAlignment="Top" Source="{Binding PageArt.Backdrop, FallbackValue={x:Null}}"
+                          ArtLayout="{Binding PageArt.Layout, FallbackValue={x:Static vm:ArtLayout.None}}"
+                          TextRight="{Binding PageArt.TextRight, FallbackValue=0}" />
+    <controls:MenuReflection Width="212" Margin="10" CornerRadius="26" HorizontalAlignment="Left"
+                             Posters="{Binding PageArt.MenuPosters, FallbackValue={x:Null}}" />
+
     <!-- Página atual: começa depois do menu, para nenhum conteúdo passar por baixo dele -->
     <ContentControl x:Name="PageHost" Margin="232,0,0,0" Content="{Binding CurrentPage}" />
 
