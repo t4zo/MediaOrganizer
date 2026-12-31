@@ -91,6 +91,36 @@ public sealed class CollectionViewModelTests
     });
 
     [Fact]
+    public Task NeighborsAreRightWhenOtherSeriesAlsoLeaveTheFilter() => Ui.Run(async () =>
+    {
+        using var app = await SampleLibrary.OpenCollectionAsync(incomplete: 4, complete: 0);
+        var collection = app.Get<CollectionViewModel>();
+        collection.FilterIndex = (int)CollectionFilter.Incomplete;
+        var (first, second, third, fourth) = (collection.VisibleSeries[0], collection.VisibleSeries[1], collection.VisibleSeries[2], collection.VisibleSeries[3]);
+        foreach (var name in new[] { second.Name, third.Name })
+            foreach (var episode in new[] { "S01E02", "S01E03" }) app.Library.File($"{name}/{name} {episode}.mkv");
+
+        // A segunda demora a responder: a terceira, já aberta, sai do filtro antes dela.
+        var slow = app.Net.HoldTmdb = new TaskCompletionSource();
+        app.Net.HoldTmdbPath = "tv/1002";
+        collection.OpenCommand.Execute(second);
+        var refresh = collection.RefreshCurrentCommand.ExecuteAsync(null);
+        collection.NextCommand.Execute(null);
+        await collection.RefreshCurrentCommand.ExecuteAsync(null);
+        Assert.Equal([first, second, fourth], collection.VisibleSeries);
+        slow.SetResult();
+        await refresh;
+
+        Assert.Same(third, collection.OpenSeries);
+        Assert.Equal([first, fourth], collection.VisibleSeries);
+        collection.NextCommand.Execute(null);
+        Assert.Same(fourth, collection.OpenSeries);
+        collection.OpenCommand.Execute(third);
+        collection.PreviousCommand.Execute(null);
+        Assert.Same(first, collection.OpenSeries);
+    });
+
+    [Fact]
     public Task OpenSeriesSurvivesRunningAnalysis() => Ui.Run(async () =>
     {
         using var app = new AppHarness(SampleLibrary.Arrange);

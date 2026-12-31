@@ -121,6 +121,42 @@ public sealed class ArtTests : IDisposable
         Assert.Empty(_tmdb.Requests);
     }
 
+    /// <summary>A capa é decoração: um arquivo do cache que não pode ser lido não interrompe a análise.</summary>
+    [Fact]
+    public async Task OldEntryWithUnreadableCacheHasNoArt()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Usa as permissões de arquivo do Linux e do macOS.");
+            return;
+        }
+        var harness = new Harness(_library, _tmdb, new MetadataCache(_library.Data.CacheDirectory, MetadataCache.DefaultTimeToLive));
+        await harness.AnalyzeAsync();
+        ForgetArt(harness);
+        var files = Directory.GetFiles(_library.Data.CacheDirectory);
+        foreach (var file in files) File.SetUnixFileMode(file, UnixFileMode.None);
+        Assert.SkipWhen(CanRead(files[0]), "O administrador lê qualquer arquivo.");
+
+        harness = new Harness(_library, _tmdb, new MetadataCache(_library.Data.CacheDirectory, MetadataCache.DefaultTimeToLive));
+        var plan = Assert.Single(await harness.AnalyzeAsync());
+
+        Assert.Equal(FolderStatus.AlreadyProcessed, plan.Status);
+        Assert.Null(plan.Art);
+    }
+
+    private static bool CanRead(string file)
+    {
+        try
+        {
+            File.ReadAllBytes(file);
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     [Fact]
     public void SubtitleDownloadPreservesArt()
     {

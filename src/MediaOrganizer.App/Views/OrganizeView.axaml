@@ -235,14 +235,14 @@
                          IsVisible="{Binding MatchOriginal, Converter={x:Static ObjectConverters.IsNotNull}}" />
             </StackPanel>
 
-            <!-- Marcar todos, lixo e filtro -->
+            <!-- Marcar todos, lixo e filtro. Com o lixo aberto, só ele responde: o resto age nos arquivos, que ele esconde -->
             <Border DockPanel.Dock="Top" MinHeight="50" Padding="6,5,18,5" BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,0,0,1">
               <DockPanel>
                 <ToggleSwitch DockPanel.Dock="Right" Classes="inline" Content="Mostrar já no padrão" VerticalAlignment="Center"
-                              ToolTip.Tip="Mostrar também os arquivos que já estão no padrão"
+                              ToolTip.Tip="Mostrar também os arquivos que já estão no padrão" IsEnabled="{Binding !IsJunkOpen}"
                               IsChecked="{Binding $parent[UserControl].((vm:OrganizeViewModel)DataContext).ShowUnchangedFiles}" />
                 <WrapPanel VerticalAlignment="Center">
-                  <Panel IsVisible="{Binding HasChanges}">
+                  <Panel IsVisible="{Binding HasChanges}" IsEnabled="{Binding !IsJunkOpen}">
                     <Button Classes="subtle link" Content="Selecionar todos" Command="{Binding SelectAllCommand}" CommandParameter="{x:True}"
                             IsVisible="{Binding !AllSelected}" />
                     <Button Classes="subtle link" Content="Desmarcar todos" Command="{Binding SelectAllCommand}" CommandParameter="{x:False}"

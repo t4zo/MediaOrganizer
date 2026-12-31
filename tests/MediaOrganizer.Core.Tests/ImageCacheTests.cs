@@ -71,6 +71,16 @@ public sealed class ImageCacheTests : IDisposable
         Assert.Equal([2], cache.Get("a"));
     }
 
+    /// <summary>Pasta só de leitura, ou arquivos de outra conta: dá para ler a imagem, mas não mudar a data dela.</summary>
+    [Fact]
+    public void ImageIsUsedEvenIfItsDateCannotChange()
+    {
+        New().Set("a", [1, 2, 3]);
+
+        Assert.Equal([1, 2, 3], new ImageCache(_directory, ImageCache.DefaultMaxBytes, new DeniedClock()).Get("a"));
+        Assert.Equal([1, 2, 3], New().Get("a"));
+    }
+
     [Fact]
     public void DamagedImageIsDiscarded()
     {
@@ -97,6 +107,12 @@ public sealed class ImageCacheTests : IDisposable
     }
 
     private ImageCache New(long maxBytes = ImageCache.DefaultMaxBytes) => new(_directory, maxBytes, new TickingClock());
+
+    /// <summary>O relógio só é lido para mudar a data do arquivo: falhar aqui é como o sistema recusar a mudança.</summary>
+    private sealed class DeniedClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => throw new UnauthorizedAccessException();
+    }
 
     /// <summary>Avança 1 s a cada leitura, para a ordem de uso não depender da velocidade do teste.</summary>
     private sealed class TickingClock : TimeProvider

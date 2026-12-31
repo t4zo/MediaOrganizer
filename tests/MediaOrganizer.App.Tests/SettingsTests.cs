@@ -179,6 +179,25 @@ public sealed class SettingsTests
     });
 
     [Fact]
+    public Task SubtitleSiteComesBackEvenIfItsNewKeyWasNotSavedAtFirst() => Ui.Run(() =>
+    {
+        using var app = Open(settings: s => s.SubDl.ApiKey = "velha");
+        var (settings, sites) = (app.Get<SettingsViewModel>(), app.Get<SubtitleProviderSet>());
+        var site = sites.Find("SubDL")!;
+        sites.Report(new SubtitleProviderException(site.Name, SubtitleProviderError.AuthenticationFailed, "Chave recusada."));
+        MakeReadOnly(app);
+        settings.SubDlApiKey = "nova";
+        settings.CommitEdits();
+        AssertFailureShown(app);
+
+        Directory.Delete(app.Library.Data.SettingsFile);
+        settings.CommitEdits();
+
+        Assert.Equal("nova", Saved(app).SubDl.ApiKey);
+        Assert.Null(sites.DisabledReason(site));
+    });
+
+    [Fact]
     public Task TestingUsesTheTextNotSavedYet() => Ui.Run(async () =>
     {
         using var app = Open();

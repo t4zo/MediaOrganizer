@@ -194,7 +194,12 @@ public sealed partial class CollectionViewModel : ObservableObject, IHasPageArt,
 
     private void UpdateOpenPosition()
     {
-        if (OpenSeries is not null && VisibleOrder().IndexOf(OpenSeries) is >= 0 and var index) _openIndex = index;
+        if (OpenSeries is not null)
+        {
+            // Fora do filtro, a série fica no lugar que ocuparia na lista: as que vêm antes dela também podem sair.
+            var index = VisibleOrder().IndexOf(OpenSeries);
+            _openIndex = index >= 0 ? index : Series.TakeWhile(s => s != OpenSeries).Count(Matches);
+        }
         PreviousCommand.NotifyCanExecuteChanged();
         NextCommand.NotifyCanExecuteChanged();
     }

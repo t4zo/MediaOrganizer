@@ -101,7 +101,7 @@ public sealed class LibraryAnalyzer(MediaMatcher matcher, RenamePlanner planner,
         {
             return (await _cachedMatcher.GetDetailsAsync(kind, entry.TmdbId, ct).ConfigureAwait(false))?.Art;
         }
-        catch (TmdbUnreachableException)
+        catch (Exception e) when (e is TmdbUnreachableException or IOException or UnauthorizedAccessException)
         {
             return null;
         }

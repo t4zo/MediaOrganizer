@@ -365,6 +365,31 @@ public sealed class OrganizeTests
         Assert.NotEmpty(Visible<TextBox>(app, t => t.Classes.Contains("newname")));
     });
 
+    /// <summary>"Desmarcar todos" e o filtro são dos arquivos, que o lixo esconde.</summary>
+    [Fact]
+    public Task FileActionsAreOffWhileJunkIsOpen() => Ui.Run(async () =>
+    {
+        using var app = await SampleLibrary.OpenAsync();
+        var organize = app.Get<OrganizeViewModel>();
+        var dark = organize.SelectedFolder = organize.Folders.Single(f => f.Name == "Dark");
+        dark.IsJunkOpen = true;
+        AppHarness.Pump();
+        Button Unselect() => Visible<Button>(app, b => b.Content as string == "Desmarcar todos").Single();
+        ToggleSwitch Filter() => Visible<ToggleSwitch>(app, t => t.Content as string == "Mostrar já no padrão").Single();
+
+        Click(app, Unselect());
+        Click(app, Filter());
+        Assert.Equal(3, dark.SelectedCount);
+        Assert.False(organize.ShowUnchangedFiles);
+
+        dark.IsJunkOpen = false;
+        AppHarness.Pump();
+        Click(app, Filter());
+        Assert.True(organize.ShowUnchangedFiles);
+        Click(app, Unselect());
+        Assert.Equal(0, dark.SelectedCount);
+    });
+
     [Fact]
     public Task SelectAllSwitchesToUnselectAll() => Ui.Run(async () =>
     {

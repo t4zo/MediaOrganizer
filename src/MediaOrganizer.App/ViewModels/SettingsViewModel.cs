@@ -425,9 +425,9 @@ public sealed partial class SettingsViewModel(
             s.FfmpegPath = Blank(FfmpegPath);
             s.KeepOriginalAfterEmbed = KeepOriginalAfterEmbed;
         });
+        if (!sites.Equals(SiteValues(settings.Current))) subtitleProviders.ResetDisabled(); // a mudança já vale, mesmo sem gravar
         if (!saved) return; // o texto continua pendente, para tentar de novo
 
-        if (!sites.Equals(SiteValues(settings.Current))) subtitleProviders.ResetDisabled();
         _loading = true;
         SubtitleLanguages = string.Join(", ", settings.Current.SubtitleLanguages);
         (_loading, _textChanged) = (false, false);

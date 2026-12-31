@@ -25,7 +25,14 @@ public sealed class ImageCache(string directory, long maxBytes, TimeProvider? ti
             var saved = File.ReadAllBytes(file);
             if (Checked(saved) is { } content)
             {
-                Touch(file);
+                try
+                {
+                    Touch(file);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    // Sem poder mudar a data, a imagem ainda serve: só fica fora da ordem de uso.
+                }
                 return content;
             }
         }

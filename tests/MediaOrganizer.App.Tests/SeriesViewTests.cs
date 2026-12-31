@@ -190,7 +190,9 @@ public sealed class SeriesViewTests
         var title = Visible<TextBlock>(View(app)).Single(t => t.Text == name);
 
         Assert.Single(title.TextLayout.TextLines);
-        Assert.True(title.TextLayout.TextLines[0].OverhangAfter <= 0, "a perna do g não pode ser cortada");
+        // Menos de 1 px é o arredondamento do desenho da letra, que muda de um sistema para outro.
+        var cut = title.TextLayout.TextLines[0].OverhangAfter;
+        Assert.True(cut < 1, $"a perna do g não pode ser cortada: {cut:0.###} px para fora da linha");
         Assert.InRange(Place(Visible<TextBlock>(View(app)).Single(t => t.Text!.StartsWith("2017,", StringComparison.Ordinal)), app).Top - Place(title, app).Bottom, -12, 12);
         Assert.Equal(name, ToolTip.GetTip(title));
         Assert.Equal(width < 1100 ? 40 : 84, title.FontSize);
