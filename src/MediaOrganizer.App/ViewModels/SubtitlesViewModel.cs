@@ -98,6 +98,7 @@ public sealed partial class SubtitlesViewModel : ObservableObject, IHasPageArt
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsBusy))]
+    [NotifyCanExecuteChangedFor(nameof(AnalyzeCommand), nameof(RefreshAllCommand))]
     public partial bool IsAnalyzing { get; private set; }
 
     [ObservableProperty]
@@ -220,7 +221,7 @@ public sealed partial class SubtitlesViewModel : ObservableObject, IHasPageArt
         if (await _shell.PickFolderAsync(title, LibraryPath) is { } path) LibraryPath = path;
     }
 
-    private bool CanAnalyze() => Directory.Exists(LibraryPath);
+    private bool CanAnalyze() => !IsAnalyzing && Directory.Exists(LibraryPath);
 
     [RelayCommand(CanExecute = nameof(CanAnalyze), IncludeCancelCommand = true)]
     private Task AnalyzeAsync(CancellationToken ct) => RunAsync(refresh: false, ct);

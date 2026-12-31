@@ -1,3 +1,4 @@
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediaOrganizer.App.Services;
@@ -17,6 +18,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _services = services;
         Shell = shell;
         Images = images;
+        settings.SaveFailed += e => OnUiThread(() => shell.ShowToast($"Não foi possível gravar as configurações: {e.Message}", isError: true));
         shell.NavigationRequested += page => SelectedNav = NavItems.First(n => n.Page == page);
 
         if (string.IsNullOrWhiteSpace(settings.Current.TmdbApiKey) && !settings.Current.SkipTmdbKey)
@@ -28,6 +30,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             SelectedNav = NavItems[0];
         }
+    }
+
+    private static void OnUiThread(Action action)
+    {
+        if (Dispatcher.UIThread.CheckAccess()) action();
+        else Dispatcher.UIThread.Post(action);
     }
 
     public ShellServices Shell { get; }

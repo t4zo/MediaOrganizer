@@ -48,7 +48,7 @@ public sealed class ImageLoader(HttpClient http, ImageCache disk, long memoryLim
 
     private async Task<Bitmap?> FetchAsync(string key, string url)
     {
-        var image = FromDisk(key) ?? await DownloadAsync(key, url).ConfigureAwait(false);
+        var image = (disk.Get(key) is { } saved ? Decode(saved) : null) ?? await DownloadAsync(key, url).ConfigureAwait(false);
         lock (_lock)
         {
             _loading.Remove(key);
@@ -68,14 +68,6 @@ public sealed class ImageLoader(HttpClient http, ImageCache disk, long memoryLim
             _memory.Remove(oldest.Value.Key);
             _bytes -= oldest.Value.Bytes;
         }
-    }
-
-    private Bitmap? FromDisk(string key)
-    {
-        if (disk.Get(key) is not { } content) return null;
-        if (Decode(content) is { } image) return image;
-        disk.Remove(key); // arquivo danificado
-        return null;
     }
 
     private async Task<Bitmap?> DownloadAsync(string key, string url)

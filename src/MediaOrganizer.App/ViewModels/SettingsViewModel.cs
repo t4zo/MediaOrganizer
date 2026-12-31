@@ -393,47 +393,39 @@ public sealed partial class SettingsViewModel(
         }
     }
 
-    /// <summary>Dar certo não aparece; falhar precisa aparecer, porque ninguém clicou em Salvar para conferir.</summary>
     private void Save()
     {
         var sites = SiteValues(settings.Current);
-        try
+        var saved = settings.Update(s =>
         {
-            settings.Update(s =>
+            s.TmdbApiKey = ApiKey.Trim();
+            s.RenameSubtitles = RenameSubtitles;
+            s.IncludeSpecials = IncludeSpecials;
+            s.IgnoredFolders = SplitLines(IgnoredFolders);
+            s.JunkPatterns = SplitLines(JunkPatterns);
+            s.SubtitleLanguages = [.. Core.Subtitles.SubtitleLanguages.NormalizeList(Split(SubtitleLanguages, ';', ',', '\n', '\r'))];
+            s.SubtitleLanguageMode = (SubtitleLanguageMode)Math.Clamp(LanguageModeIndex, 0, 1);
+            s.SubtitleHearingImpaired = (HearingImpairedPreference)Math.Clamp(HearingImpairedIndex, 0, 2);
+            s.DownloadForcedSubtitles = DownloadForcedSubtitles;
+            s.CheckEmbeddedSubtitles = CheckEmbeddedSubtitles;
+            s.IncludeMachineTranslated = IncludeMachineTranslated;
+            s.HideSubtitleFiles = HideSubtitleFiles;
+            s.OpenSubtitles = new OpenSubtitlesSettings
             {
-                s.TmdbApiKey = ApiKey.Trim();
-                s.RenameSubtitles = RenameSubtitles;
-                s.IncludeSpecials = IncludeSpecials;
-                s.IgnoredFolders = SplitLines(IgnoredFolders);
-                s.JunkPatterns = SplitLines(JunkPatterns);
-                s.SubtitleLanguages = [.. Core.Subtitles.SubtitleLanguages.NormalizeList(Split(SubtitleLanguages, ';', ',', '\n', '\r'))];
-                s.SubtitleLanguageMode = (SubtitleLanguageMode)Math.Clamp(LanguageModeIndex, 0, 1);
-                s.SubtitleHearingImpaired = (HearingImpairedPreference)Math.Clamp(HearingImpairedIndex, 0, 2);
-                s.DownloadForcedSubtitles = DownloadForcedSubtitles;
-                s.CheckEmbeddedSubtitles = CheckEmbeddedSubtitles;
-                s.IncludeMachineTranslated = IncludeMachineTranslated;
-                s.HideSubtitleFiles = HideSubtitleFiles;
-                s.OpenSubtitles = new OpenSubtitlesSettings
-                {
-                    Enabled = OpenSubtitlesEnabled,
-                    ApiKey = Blank(OpenSubtitlesApiKey),
-                    Username = Blank(OpenSubtitlesUsername),
-                    Password = string.IsNullOrEmpty(OpenSubtitlesPassword) ? null : OpenSubtitlesPassword,
-                    SyncCheckLimit = (int)Math.Clamp(OpenSubtitlesSyncLimit ?? SubtitleSyncChecker.DefaultOpenSubtitlesLimit, 1, SubtitleSyncChecker.MaxOpenSubtitlesLimit),
-                };
-                s.SubDl = new SubDlSettings { Enabled = SubDlEnabled, ApiKey = Blank(SubDlApiKey) };
-                s.SubSource = new SubSourceSettings { Enabled = SubSourceEnabled, ApiKey = Blank(SubSourceApiKey) };
-                s.SubtitleOutput = (SubtitleOutput)Math.Clamp(SubtitleOutputIndex, 0, 1);
-                s.MkvMergePath = Blank(MkvMergePath);
-                s.FfmpegPath = Blank(FfmpegPath);
-                s.KeepOriginalAfterEmbed = KeepOriginalAfterEmbed;
-            });
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            shell.ShowToast($"Não foi possível gravar as configurações: {e.Message}", isError: true);
-            return;
-        }
+                Enabled = OpenSubtitlesEnabled,
+                ApiKey = Blank(OpenSubtitlesApiKey),
+                Username = Blank(OpenSubtitlesUsername),
+                Password = string.IsNullOrEmpty(OpenSubtitlesPassword) ? null : OpenSubtitlesPassword,
+                SyncCheckLimit = (int)Math.Clamp(OpenSubtitlesSyncLimit ?? SubtitleSyncChecker.DefaultOpenSubtitlesLimit, 1, SubtitleSyncChecker.MaxOpenSubtitlesLimit),
+            };
+            s.SubDl = new SubDlSettings { Enabled = SubDlEnabled, ApiKey = Blank(SubDlApiKey) };
+            s.SubSource = new SubSourceSettings { Enabled = SubSourceEnabled, ApiKey = Blank(SubSourceApiKey) };
+            s.SubtitleOutput = (SubtitleOutput)Math.Clamp(SubtitleOutputIndex, 0, 1);
+            s.MkvMergePath = Blank(MkvMergePath);
+            s.FfmpegPath = Blank(FfmpegPath);
+            s.KeepOriginalAfterEmbed = KeepOriginalAfterEmbed;
+        });
+        if (!saved) return; // o texto continua pendente, para tentar de novo
 
         if (!sites.Equals(SiteValues(settings.Current))) subtitleProviders.ResetDisabled();
         _loading = true;

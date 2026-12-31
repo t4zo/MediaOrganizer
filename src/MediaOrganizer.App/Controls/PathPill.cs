@@ -70,7 +70,6 @@ public sealed class PathPill : TemplatedControl
         _field.GotFocus += (_, _) => StartTyping();
         _field.LostFocus += (_, _) => EndEditUnlessInUse();
         _field.AddHandler(KeyDownEvent, OnFieldKeyDown, RoutingStrategies.Tunnel);
-        if (_field.ContextFlyout is { } menu) menu.Closed += (_, _) => Dispatcher.UIThread.Post(EndEditUnlessInUse);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -99,8 +98,20 @@ public sealed class PathPill : TemplatedControl
     /// <summary>O menu de contexto (colar) tira o foco do campo sem que a pessoa tenha saído dele.</summary>
     private void EndEditUnlessInUse()
     {
-        if (_field is null or { IsKeyboardFocusWithin: true } or { ContextFlyout.IsOpen: true }) return;
-        EndEdit();
+        if (_field is null or { IsKeyboardFocusWithin: true }) return;
+        if (_field.ContextFlyout is { IsOpen: true } menu)
+        {
+            // O menu é um só para todos os campos do app: ficar inscrito nele prenderia a tela na memória.
+            menu.Closed -= OnMenuClosed;
+            menu.Closed += OnMenuClosed;
+        }
+        else EndEdit();
+    }
+
+    private void OnMenuClosed(object? sender, EventArgs e)
+    {
+        if (sender is FlyoutBase menu) menu.Closed -= OnMenuClosed;
+        Dispatcher.UIThread.Post(EndEditUnlessInUse);
     }
 
     private void EndEdit()

@@ -4,6 +4,9 @@ namespace MediaOrganizer.Core.Tests;
 
 public sealed class ImageCacheTests : IDisposable
 {
+    /// <summary>Três imagens de 100 bytes, com o hash de cada uma.</summary>
+    private const long RoomForThree = 3 * (100 + 16);
+
     private readonly TempLibrary _library = new();
     private readonly string _directory;
 
@@ -23,7 +26,7 @@ public sealed class ImageCacheTests : IDisposable
     [Fact]
     public void RemovesTheLeastRecentlyUsedWhenFull()
     {
-        var cache = New(300);
+        var cache = New(RoomForThree);
         foreach (var key in new[] { "a", "b", "c" }) cache.Set(key, new byte[100]);
         Assert.NotNull(cache.Get("a"));
 
@@ -37,9 +40,9 @@ public sealed class ImageCacheTests : IDisposable
     public void CountsWhatWasAlreadyOnDisk()
     {
         var clock = new TickingClock();
-        foreach (var key in new[] { "a", "b", "c" }) new ImageCache(_directory, 300, clock).Set(key, new byte[100]);
+        foreach (var key in new[] { "a", "b", "c" }) new ImageCache(_directory, RoomForThree, clock).Set(key, new byte[100]);
 
-        var cache = new ImageCache(_directory, 300, clock);
+        var cache = new ImageCache(_directory, RoomForThree, clock);
         cache.Set("d", new byte[100]);
 
         Assert.Null(cache.Get("a"));
@@ -49,7 +52,7 @@ public sealed class ImageCacheTests : IDisposable
     [Fact]
     public void ReplacingAnImageDoesNotCountTwice()
     {
-        var cache = New(300);
+        var cache = New(RoomForThree);
         cache.Set("a", new byte[100]);
         for (var i = 0; i < 5; i++) cache.Set("b", new byte[100]);
 
@@ -69,15 +72,15 @@ public sealed class ImageCacheTests : IDisposable
     }
 
     [Fact]
-    public void RemovedImageIsGone()
+    public void DamagedImageIsDiscarded()
     {
         var cache = New();
-        cache.Set("a", [1]);
-
-        cache.Remove("a");
-        cache.Remove("nunca existiu");
+        cache.Set("a", [1, 2, 3, 4]);
+        var file = Assert.Single(Directory.GetFiles(_directory));
+        File.WriteAllBytes(file, File.ReadAllBytes(file)[..^1]);
 
         Assert.Null(cache.Get("a"));
+        Assert.Empty(Directory.GetFiles(_directory));
     }
 
     [Fact]

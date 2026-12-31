@@ -5,6 +5,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.VisualTree;
 using MediaOrganizer.App.Tests.Support;
 using MediaOrganizer.App.ViewModels;
@@ -211,14 +212,67 @@ public sealed class SettingsTests
     public Task FailureToSaveIsShown() => Ui.Run(() =>
     {
         using var app = Open();
-        File.Delete(app.Library.Data.SettingsFile);
-        Directory.CreateDirectory(app.Library.Data.SettingsFile); // no lugar do arquivo: gravar falha
+        MakeReadOnly(app);
 
         app.Get<SettingsViewModel>().IncludeSpecials = false;
 
+        AssertFailureShown(app);
+    });
+
+    [Fact]
+    public Task ThemeThatCannotBeSavedStillChanges() => Ui.Run(() =>
+    {
+        using var app = Open();
+        MakeReadOnly(app);
+
+        app.Get<SettingsViewModel>().ThemeIndex = (int)AppTheme.Dark;
+
+        AssertFailureShown(app);
+        Assert.Equal(ThemeVariant.Dark, app.Window.ActualThemeVariant);
+    });
+
+    [Fact]
+    public Task OrganizeWorksWhenSettingsCannotBeSaved() => Ui.Run(async () =>
+    {
+        using var app = Open();
+        app.Library.File("Dark/Dark.S01E01.mkv");
+        MakeReadOnly(app);
+        var organize = app.Get<OrganizeViewModel>();
+
+        organize.RenameSubtitles = !organize.RenameSubtitles;
+        AssertFailureShown(app);
+        app.Shell.Shell.Toast!.DismissCommand.Execute(null);
+
+        await organize.AnalyzeCommand.ExecuteAsync(null);
+        AssertFailureShown(app);
+        Assert.Single(organize.Folders);
+    });
+
+    [Fact]
+    public Task OnboardingWorksWhenSettingsCannotBeSaved() => Ui.Run(() =>
+    {
+        using var app = new AppHarness(settings: s => s.TmdbApiKey = null);
+        MakeReadOnly(app);
+        var onboarding = app.Get<OnboardingViewModel>();
+        onboarding.LibraryPath = app.Library.Root;
+
+        onboarding.ContinueWithoutKeyCommand.Execute(null);
+
+        AssertFailureShown(app);
+        Assert.False(app.Shell.IsOnboarding);
+    });
+
+    private static void MakeReadOnly(AppHarness app)
+    {
+        File.Delete(app.Library.Data.SettingsFile);
+        Directory.CreateDirectory(app.Library.Data.SettingsFile); // no lugar do arquivo: gravar falha
+    }
+
+    private static void AssertFailureShown(AppHarness app)
+    {
         Assert.True(app.Shell.Shell.Toast?.IsError);
         Assert.Contains("gravar as configurações", app.Shell.Shell.Toast!.Message);
-    });
+    }
 
     [Fact]
     public Task LongListsOpenInPlace() => Ui.Run(() =>

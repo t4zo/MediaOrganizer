@@ -4,6 +4,7 @@ using MediaOrganizer.App.Tests.Support;
 using MediaOrganizer.App.ViewModels;
 using MediaOrganizer.Core.Metadata;
 using MediaOrganizer.Core.State;
+using SkiaSharp;
 using static MediaOrganizer.Core.Metadata.TmdbImageSize;
 
 namespace MediaOrganizer.App.Tests;
@@ -79,15 +80,29 @@ public sealed class ImageLoaderTests : IDisposable
         Assert.NotNull(await loader.LoadAsync("/falha.jpg", W342));
     });
 
-    [Fact]
-    public Task DamagedFileIsDownloadedAgain() => Ui.Run(async () =>
+    /// <summary>Queda de energia: o arquivo fica cortado, ou com o tamanho certo e zeros no fim. O Skia abre muitos deles sem reclamar.</summary>
+    [Theory]
+    [InlineData(SKEncodedImageFormat.Jpeg, 0.05, false)]
+    [InlineData(SKEncodedImageFormat.Jpeg, 0.5, false)]
+    [InlineData(SKEncodedImageFormat.Jpeg, 0.9, false)]
+    [InlineData(SKEncodedImageFormat.Jpeg, 0.5, true)]
+    [InlineData(SKEncodedImageFormat.Png, 0.5, false)]
+    public Task DamagedFileIsDownloadedAgain(SKEncodedImageFormat format, double kept, bool zeros) => Ui.Run(async () =>
     {
-        _net.Images["w342/cortada.jpg"] = Image;
-        Disk().Set("w342/cortada.jpg", Image[..40]);
+        var image = Photo(format);
+        _net.Images["w342/a.jpg"] = image;
+        await New().LoadAsync("/a.jpg", W342);
+        var file = Assert.Single(Directory.GetFiles(Path.Combine(_library.Data.CacheDirectory, "images")));
+        var content = await File.ReadAllBytesAsync(file, TestContext.Current.CancellationToken);
+        var cut = (int)(content.Length * kept);
+        if (zeros) Array.Clear(content, cut, content.Length - cut);
+        else Array.Resize(ref content, cut);
+        await File.WriteAllBytesAsync(file, content, TestContext.Current.CancellationToken);
 
-        Assert.NotNull(await New().LoadAsync("/cortada.jpg", W342));
+        Assert.NotNull(await New().LoadAsync("/a.jpg", W342));
 
-        Assert.Equal(Image, Disk().Get("w342/cortada.jpg"));
+        Assert.Equal(2, _net.ImageRequests.Count);
+        Assert.Equal(image, Disk().Get("w342/a.jpg"));
     });
 
     [Fact]
@@ -140,6 +155,17 @@ public sealed class ImageLoaderTests : IDisposable
         app.Net.HoldImages.SetResult();
         await loading;
     });
+
+    /// <summary>Uma imagem com detalhes, para o conteúdo não caber todo no começo do arquivo.</summary>
+    private static byte[] Photo(SKEncodedImageFormat format)
+    {
+        using var bitmap = new SKBitmap(200, 300);
+        for (var y = 0; y < bitmap.Height; y++)
+            for (var x = 0; x < bitmap.Width; x++)
+                bitmap.SetPixel(x, y, new SKColor((byte)(x * y), (byte)(x + y), (byte)(x ^ y)));
+        using var data = bitmap.Encode(format, 90);
+        return data.ToArray();
+    }
 
     private ImageCache Disk() => new(Path.Combine(_library.Data.CacheDirectory, "images"), ImageCache.DefaultMaxBytes);
 

@@ -154,6 +154,28 @@ public sealed class CollectionViewTests
         Assert.Equal(name, Focused(app));
     });
 
+    [Theory]
+    [InlineData(CollectionFilter.All)]
+    [InlineData(CollectionFilter.Incomplete)]
+    public Task GoingBackAfterVisitingAnotherPageStillFindsTheCard(CollectionFilter filter) => Ui.Run(async () =>
+    {
+        using var app = await SampleLibrary.OpenCollectionAsync(60, 1);
+        var collection = app.Get<CollectionViewModel>();
+        collection.FilterIndex = (int)filter;
+        AppHarness.Pump();
+        collection.OpenCommand.Execute(collection.Series.Single(s => s.Name == "Falta 51"));
+        AppHarness.Pump();
+        app.Go(Page.History);
+        app.Go(Page.Collection);
+
+        Press(app, PhysicalKey.Escape);
+        await AppHarness.WaitAsync(() => Focused(app) == "Falta 51");
+
+        var card = Place(Card(app, "Falta 51"), app);
+        Assert.InRange(card.Top, 0, 820 - 200);
+        Assert.InRange(card.Left, 232, 1280 - 176);
+    });
+
     [Fact]
     public Task GoingBackFocusesTheLastSeriesSeen() => Ui.Run(async () =>
     {

@@ -349,7 +349,7 @@ public sealed class PosterImage : TemplatedControl
 Assert.Same(await loader.LoadAsync("/a.jpg", W342), await loader.LoadAsync("/a.jpg", W342)); // 1 pedido só
 Assert.NotNull(await otherLoaderSameDisk.LoadAsync("/a.jpg", W342));                         // sem rede, vem do disco
 Assert.Null(await loader.LoadAsync("/falha.jpg", W342)); Assert.NotNull(await loader.LoadAsync("/falha.jpg", W342)); // falha não fica guardada
-Assert.NotNull(await loader.LoadAsync("/cortada.jpg", W342));  // disco com 40 bytes do arquivo: baixa de novo e substitui
+Assert.NotNull(await loader.LoadAsync("/cortada.jpg", W342));  // arquivo do disco cortado em 5%, 50% e 90%, ou com zeros no fim (o Skia abre imagens incompletas): baixa de novo e substitui
 Assert.Null(small.Peek("/1.jpg", W342));                       // memoryLimit de 3 imagens, depois de carregar 4
 ```
 

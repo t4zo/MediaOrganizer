@@ -288,6 +288,28 @@ public sealed class SubtitlesViewTests
         await analysis;
     });
 
+    [Fact]
+    public Task F5WhileSearchingAgainDoesNotStartAnotherSearch() => Ui.Run(async () =>
+    {
+        using var app = await SampleLibrary.OpenSubtitlesAsync(new FakeSubtitleProvider("OpenSubtitles"));
+        var subtitles = app.Get<SubtitlesViewModel>();
+        var names = subtitles.Folders.Select(f => f.FolderName).ToList();
+        app.Net.HoldTmdb = new TaskCompletionSource();
+        app.Library.File("Nova/Nova.S01E01.mkv"); // as outras já estão no cache
+        var search = subtitles.RefreshAllCommand.ExecuteAsync(null);
+        await AppHarness.WaitAsync(() => subtitles.Progress > 0);
+
+        app.Window.KeyPressQwerty(PhysicalKey.F5, RawInputModifiers.None);
+        AppHarness.Pump();
+        app.Net.HoldTmdb.SetResult();
+        await search;
+        await AppHarness.WaitAsync(() => !subtitles.IsAnalyzing);
+
+        Assert.Equal([.. names.Append("Nova").Order()], subtitles.Folders.Select(f => f.FolderName).Order());
+        Assert.True(subtitles.AnalyzeCommand.CanExecute(null));
+        Assert.True(subtitles.RefreshAllCommand.CanExecute(null));
+    });
+
     /// <summary>mkvmerge que anuncia 63% e para, até ser liberado (e então falha, sem mexer nos vídeos).</summary>
     private sealed class HeldMerge : IMkvMergeRunner
     {

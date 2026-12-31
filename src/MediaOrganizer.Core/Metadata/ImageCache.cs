@@ -1,12 +1,16 @@
+using System.IO.Hashing;
+
 namespace MediaOrganizer.Core.Metadata;
 
 /// <summary>
 /// Imagens do TMDb em disco, para aparecerem na hora e sem internet. Passando do limite, saem as usadas há mais tempo
-/// (a data de modificação do arquivo é a do último uso).
+/// (a data de modificação do arquivo é a do último uso). Cada arquivo começa com o hash da imagem: cortada por uma
+/// queda de energia, ela ainda abriria, com uma parte preta.
 /// </summary>
 public sealed class ImageCache(string directory, long maxBytes, TimeProvider? time = null)
 {
     public const long DefaultMaxBytes = 200L * 1024 * 1024;
+    private const int HashBytes = 16;
 
     private readonly TimeProvider _time = time ?? TimeProvider.System;
     private readonly Lock _lock = new();
@@ -18,15 +22,24 @@ public sealed class ImageCache(string directory, long maxBytes, TimeProvider? ti
         try
         {
             if (!File.Exists(file)) return null;
-            var content = File.ReadAllBytes(file);
-            Touch(file);
-            return content;
+            var saved = File.ReadAllBytes(file);
+            if (Checked(saved) is { } content)
+            {
+                Touch(file);
+                return content;
+            }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return null;
         }
+        Remove(key); // arquivo danificado
+        return null;
     }
+
+    /// <summary>A imagem, se for a mesma que foi gravada.</summary>
+    private static byte[]? Checked(byte[] saved) =>
+        saved.Length > HashBytes && XxHash128.Hash(saved.AsSpan(HashBytes)).AsSpan().SequenceEqual(saved.AsSpan(0, HashBytes)) ? saved[HashBytes..] : null;
 
     public void Set(string key, byte[] content)
     {
@@ -39,10 +52,10 @@ public sealed class ImageCache(string directory, long maxBytes, TimeProvider? ti
                 Directory.CreateDirectory(directory);
                 _total ??= Files().Sum(f => f.Length);
                 var replaced = new FileInfo(file) is { Exists: true } old ? old.Length : 0;
-                File.WriteAllBytes(temporary, content);
+                File.WriteAllBytes(temporary, [.. XxHash128.Hash(content), .. content]);
                 Touch(temporary);
                 File.Move(temporary, file, overwrite: true);
-                _total += content.Length - replaced;
+                _total += HashBytes + content.Length - replaced;
                 if (_total > maxBytes) Trim();
             }
         }
@@ -53,7 +66,7 @@ public sealed class ImageCache(string directory, long maxBytes, TimeProvider? ti
         }
     }
 
-    public void Remove(string key)
+    private void Remove(string key)
     {
         lock (_lock)
         {

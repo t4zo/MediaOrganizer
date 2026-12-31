@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Styling;
@@ -27,6 +28,37 @@ public sealed class ShellTests
             Assert.Empty(ViewChecks.Inside(new Rect(0, 0, 232, app.Window.Bounds.Height), host));
         }
     });
+
+    /// <summary>As telas são recriadas a cada troca de página: a que saiu não pode ficar na memória.</summary>
+    [Fact]
+    public Task PagesLeftBehindAreReleased() => Ui.Run(async () =>
+    {
+        using var app = await SampleLibrary.OpenAsync();
+        var host = app.Window.FindControl<ContentControl>("PageHost")!;
+        var left = new List<(Page Page, WeakReference View)>();
+        for (var i = 0; i < 3; i++)
+        {
+            foreach (var page in Enum.GetValues<Page>()) Visit(app, host, page, left);
+        }
+        app.Go(Page.History);
+        app.Go(Page.Settings);
+
+        await AppHarness.WaitAsync(() =>
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            return Alive().Length == 0;
+        }, () => $"Continuam na memória: {string.Join(", ", Alive())}");
+
+        Page[] Alive() => [.. left.SkipLast(5).Where(l => l.View.IsAlive).Select(l => l.Page)];
+    });
+
+    [MethodImpl(MethodImplOptions.NoInlining)] // para a tela não ficar numa variável do teste
+    private static void Visit(AppHarness app, ContentControl host, Page page, List<(Page, WeakReference)> left)
+    {
+        app.Go(page);
+        left.Add((page, new WeakReference(host.GetVisualDescendants().OfType<UserControl>().First())));
+    }
 
     [Fact]
     public Task MenuFloatsAwayFromTheEdges() => Ui.Run(() =>

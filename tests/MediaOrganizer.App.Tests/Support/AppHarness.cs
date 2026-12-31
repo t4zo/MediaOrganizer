@@ -68,12 +68,12 @@ internal sealed class AppHarness : IDisposable
         Dispatcher.UIThread.RunJobs();
     }
 
-    public static async Task WaitAsync(Func<bool> condition)
+    public static async Task WaitAsync(Func<bool> condition, Func<string>? failure = null)
     {
         var clock = Stopwatch.StartNew();
         while (!condition())
         {
-            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(5), "A condição esperada não aconteceu em 5 s.");
+            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(5), failure?.Invoke() ?? "A condição esperada não aconteceu em 5 s.");
             await Task.Delay(10, TestContext.Current.CancellationToken);
             Pump();
         }

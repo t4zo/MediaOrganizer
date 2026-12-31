@@ -24,4 +24,21 @@ public sealed class SettingsTests : IDisposable
         Assert.Contains("\"theme\": \"Dark\"", File.ReadAllText(_library.Data.SettingsFile), StringComparison.Ordinal);
         Assert.Equal(AppTheme.Dark, new SettingsStore(_library.Data).Current.Theme);
     }
+
+    [Fact]
+    public void ChangeThatCouldNotBeSavedGoesWithTheNextOne()
+    {
+        var settings = new SettingsStore(_library.Data);
+        var failures = 0;
+        settings.SaveFailed += _ => failures++;
+        Directory.CreateDirectory(_library.Data.SettingsFile); // no lugar do arquivo: gravar falha
+
+        Assert.False(settings.Update(s => s.Theme = AppTheme.Dark));
+        Assert.Equal(1, failures);
+
+        Directory.Delete(_library.Data.SettingsFile);
+        Assert.True(settings.Update(s => s.IncludeSpecials = false));
+        Assert.Equal(AppTheme.Dark, new SettingsStore(_library.Data).Current.Theme);
+        Assert.Equal(1, failures);
+    }
 }
