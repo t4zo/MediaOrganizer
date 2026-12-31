@@ -21,7 +21,7 @@ public enum FolderFilter
 }
 
 /// <summary>Tela principal: analisa a biblioteca, mostra a prévia e aplica as renomeações.</summary>
-public sealed partial class OrganizeViewModel : ObservableObject
+public sealed partial class OrganizeViewModel : ObservableObject, IHasPageArt
 {
     private readonly ShellServices _shell;
     private readonly SettingsStore _settings;
@@ -38,9 +38,10 @@ public sealed partial class OrganizeViewModel : ObservableObject
     private readonly HashSet<string> _fileTitleFolders = new(StringComparer.Ordinal);
 
     private CancellationTokenSource? _analysis;
+    private bool _refreshingList;
 
     public OrganizeViewModel(ShellServices shell, SettingsStore settings, LibraryAnalyzer analyzer, RenameExecutor executor,
-        HistoryStore history, UndoService undo, MediaMatcher matcher)
+        HistoryStore history, UndoService undo, MediaMatcher matcher, ImageLoader images)
     {
         _shell = shell;
         _settings = settings;
@@ -49,6 +50,7 @@ public sealed partial class OrganizeViewModel : ObservableObject
         _history = history;
         _undo = undo;
         _matcher = matcher;
+        Art = new PageArt(images) { Layout = ArtLayout.Header };
 
         LibraryPath = settings.Current.LastLibraryPath ?? "";
         IsMovies = settings.Current.LastKind == MediaKind.Movie;
@@ -60,10 +62,12 @@ public sealed partial class OrganizeViewModel : ObservableObject
         };
     }
 
+    public PageArt Art { get; }
+
     public ObservableCollection<FolderViewModel> Folders { get; } = [];
     public ObservableCollection<FolderViewModel> VisibleFolders { get; } = [];
 
-    public IReadOnlyList<string> FilterOptions { get; } = ["Todas as pastas", "Com alterações", "Para revisar", "Concluídas"];
+    public IReadOnlyList<string> FilterOptions { get; } = ["Todas", "Com alterações", "Para revisar", "Concluídas"];
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AnalyzeCommand), nameof(ForceAnalyzeCommand))]
@@ -156,6 +160,8 @@ public sealed partial class OrganizeViewModel : ObservableObject
     }
 
     partial void OnLibraryPathChanged(string value) => ClearResults();
+
+    partial void OnSelectedFolderChanged(FolderViewModel? value) => ShowArt();
 
     partial void OnFilterIndexChanged(int value) => RefreshVisibleFolders();
 
@@ -326,6 +332,7 @@ public sealed partial class OrganizeViewModel : ObservableObject
         {
             _analysis = null;
             IsAnalyzing = false;
+            ShowArt();
             NotifyTotals();
         }
     }
@@ -467,6 +474,7 @@ public sealed partial class OrganizeViewModel : ObservableObject
             folder.IsBusy = false;
             OnSelectionChanged();
             RefreshVisibleFolders();
+            ShowArt(); // a obra da pasta selecionada pode ter mudado
         }
     }
 
@@ -492,9 +500,17 @@ public sealed partial class OrganizeViewModel : ObservableObject
     private void RefreshVisibleFolders()
     {
         var selected = SelectedFolder;
+        _refreshingList = true; // esvaziar a lista tira a seleção por um instante; a arte não deve piscar
         VisibleFolders.Clear();
         foreach (var folder in Folders.Where(Matches)) VisibleFolders.Add(folder);
         SelectedFolder = selected is not null && VisibleFolders.Contains(selected) ? selected : VisibleFolders.FirstOrDefault();
+        _refreshingList = false;
+        if (SelectedFolder != selected) ShowArt();
+    }
+
+    private void ShowArt()
+    {
+        if (!_refreshingList) _ = Art.ShowAsync(SelectedFolder?.Plan.Art?.BackdropPath);
     }
 
     private bool Matches(FolderViewModel folder)

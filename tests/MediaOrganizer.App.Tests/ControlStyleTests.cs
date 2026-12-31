@@ -55,6 +55,19 @@ public sealed class ControlStyleTests
         window.Close();
     });
 
+    /// <summary>No vidro, um botão desligado só fica apagado: um fundo próprio pareceria outra peça.</summary>
+    [Fact]
+    public Task DisabledButtonOnGlassKeepsTheGlass() => Ui.Run(() =>
+    {
+        var button = new Button { Content = "Cancelar", Classes = { "subtle" }, IsEnabled = false };
+        var window = Show(new Controls.GlassPanel { Content = button });
+
+        var background = button.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.ContentPresenter>().First().Background;
+
+        Assert.Equal(0, (background as ISolidColorBrush)?.Color.A ?? 0);
+        window.Close();
+    });
+
     private static Window Show(Control content)
     {
         Application.Current!.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light;

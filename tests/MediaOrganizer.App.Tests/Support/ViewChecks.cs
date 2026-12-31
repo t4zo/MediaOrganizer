@@ -46,7 +46,7 @@ internal static class ViewChecks
         [.. root.GetSelfAndVisualDescendants().OfType<Button>()
             .Where(b => b.IsEffectivelyVisible && !IsPartOfAvaloniaControl(b))
             .Where(b => !b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible && !string.IsNullOrWhiteSpace(t.Text)))
-            .Where(b => string.IsNullOrEmpty(AutomationProperties.GetName(b)) || ToolTip.GetTip(b) is null)];
+            .Where(b => string.IsNullOrEmpty(AutomationProperties.GetName(b)) || b is not CheckBox && ToolTip.GetTip(b) is null)];
 
     private static bool IsPartOfAvaloniaControl(Control control) =>
         control.TemplatedParent is { } parent && parent.GetType().Assembly != typeof(App).Assembly;

@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:MediaOrganizer.App.Controls">
 
   <!-- Tipografia -->
   <Style Selector="TextBlock.h1">
@@ -125,6 +126,25 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Padding" Value="12,0" />
   </Style>
+  <Style Selector="Button.link">
+    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="ToggleButton.subtle:checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+  </Style>
+  <Style Selector="ToggleButton.subtle">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="CornerRadius" Value="20" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="PathIcon.chevron.open">
+    <Setter Property="RenderTransform" Value="rotate(90deg)" />
+  </Style>
   <Style Selector="Button.icon, ToggleButton.icon">
     <Setter Property="Width" Value="40" />
     <Setter Property="Height" Value="40" />
@@ -149,6 +169,7 @@
     <Setter Property="MinHeight" Value="32" />
     <Setter Property="CornerRadius" Value="10" />
     <Setter Property="Padding" Value="10,0" />
+    <Setter Property="Background" Value="Transparent" /> <!-- parece texto até passar o mouse ou receber o foco -->
   </Style>
   <Style Selector="NumericUpDown /template/ TextBox">
     <Setter Property="Background" Value="Transparent" />
@@ -251,6 +272,14 @@
     <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
   </Style>
 
+  <!-- Linha da prévia: nome atual em cima, nome novo embaixo -->
+  <Style Selector="Border.fileRow">
+    <Setter Property="MinHeight" Value="66" />
+    <Setter Property="Padding" Value="18,6" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SeparatorBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+  </Style>
+
   <!-- Outros controles -->
   <Style Selector="CheckBox">
     <Setter Property="CornerRadius" Value="6" />
@@ -280,6 +309,46 @@
   </Style>
   <Style Selector="Expander">
     <Setter Property="CornerRadius" Value="16" />
+  </Style>
+
+  <!-- Texto à esquerda da chave, na mesma linha -->
+  <Style Selector="ToggleSwitch.inline /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Grid.Row" Value="1" />
+    <Setter Property="Margin" Value="0,0,52,0" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ToggleSwitch.inline /template/ Grid > Grid:not(#SwitchAreaGrid)">
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="Margin" Value="0,0,-12,0" />
+  </Style>
+
+  <!-- Dentro do vidro, o fundo é o próprio vidro -->
+  <Style Selector="controls|GlassPanel TextBox, controls|GlassPanel ComboBox, controls|GlassPanel TabStrip.segmented">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+
+  <Style Selector="controls|GlassPanel Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+
+  <!-- Páginas com arte -->
+  <Style Selector="controls|MediaPage:compact TextBlock.heroTitle">
+    <Setter Property="FontSize" Value="40" />
+    <Setter Property="LetterSpacing" Value="-1.4" />
+  </Style>
+  <Style Selector="controls|MediaPage:compact Button.collapsible">
+    <Setter Property="Width" Value="40" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="controls|MediaPage:compact Button.collapsible TextBlock">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="controls|MediaPage Border.notice">
+    <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+    <Setter Property="CornerRadius" Value="22" />
+    <Setter Property="Padding" Value="18,14" />
+    <Setter Property="Margin" Value="0,0,0,14" />
   </Style>
 
   <!-- Foco do teclado: dois contornos, para aparecer sobre qualquer cor. Ficam dentro do controle porque o Avalonia

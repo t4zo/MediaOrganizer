@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Metadata;
 using Avalonia.Controls.Primitives;
+using Avalonia.VisualTree;
 
 namespace MediaOrganizer.App.Controls;
 
@@ -25,8 +26,39 @@ public sealed class MediaPage : TemplatedControl
 
     public static readonly StyledProperty<bool> HasResultsProperty = AvaloniaProperty.Register<MediaPage, bool>(nameof(HasResults));
 
+    /// <summary>
+    /// Para o painel de linhas de um cartão que pode ir até o fim da página: quando as linhas chegam à barra inferior,
+    /// deixa uma folga depois da última; e ao trazer uma linha à vista (com o teclado, por exemplo) não a deixa atrás
+    /// da barra.
+    /// </summary>
+    public static readonly AttachedProperty<bool> HasEndRoomProperty = AvaloniaProperty.RegisterAttached<MediaPage, Panel, bool>("HasEndRoom");
+
+    /// <summary>A barra (62), a folga dela até a base (14) e um respiro (14).</summary>
+    private const double BarRoom = 62 + 14 + 14;
+
+    /// <summary>A folga das linhas soma o que o cartão passa da janela.</summary>
+    private const double EndRoom = BarRoom + 22;
+
     /// <summary>Largura da página numa janela de 1.100 px (o menu ocupa 232).</summary>
     private const double CompactBelow = 868;
+
+    static MediaPage() => HasEndRoomProperty.Changed.AddClassHandler<Panel>((panel, e) =>
+    {
+        if (e.NewValue is not true) return;
+        panel.LayoutUpdated += (_, _) => UpdateEndRoom(panel);
+        panel.AddHandler(RequestBringIntoViewEvent, (_, request) =>
+            request.TargetRect = request.TargetRect.WithHeight(request.TargetRect.Height + panel.Margin.Bottom));
+    });
+
+    private static void UpdateEndRoom(Panel panel)
+    {
+        if (!panel.IsEffectivelyVisible || panel.FindAncestorOfType<MediaPage>() is not { } page ||
+            panel.FindAncestorOfType<ScrollViewer>()?.TranslatePoint(default, page) is not { } top) return;
+        // Sem contar a própria folga: assim ligar ou desligar não muda a conta.
+        var rows = panel.DesiredSize.Height - panel.Margin.Bottom;
+        var room = top.Y + rows > page.Bounds.Height - BarRoom ? EndRoom : 0;
+        if (panel.Margin.Bottom != room) panel.Margin = new Thickness(panel.Margin.Left, panel.Margin.Top, panel.Margin.Right, room);
+    }
 
     /// <summary>Título da página e ações principais.</summary>
     public object? Toolbar
@@ -99,6 +131,10 @@ public sealed class MediaPage : TemplatedControl
         get => GetValue(HasResultsProperty);
         set => SetValue(HasResultsProperty, value);
     }
+
+    public static bool GetHasEndRoom(Panel panel) => panel.GetValue(HasEndRoomProperty);
+
+    public static void SetHasEndRoom(Panel panel, bool value) => panel.SetValue(HasEndRoomProperty, value);
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {

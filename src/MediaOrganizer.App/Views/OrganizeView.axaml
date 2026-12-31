@@ -6,211 +6,263 @@
              x:Class="MediaOrganizer.App.Views.OrganizeView"
              x:DataType="vm:OrganizeViewModel">
 
-  <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="24,20,24,20">
+  <controls:MediaPage HasResults="{Binding HasResults}">
 
-    <!-- Cabeçalho: biblioteca e ação principal -->
-    <StackPanel Spacing="12" Margin="0,0,0,14">
-      <DockPanel>
-        <TabStrip Classes="segmented" DockPanel.Dock="Right" SelectedIndex="{Binding KindIndex}" IsEnabled="{Binding !IsBusy}">
-          <TabStripItem>
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <PathIcon Data="{x:Static app:Icons.Tv}" />
-              <TextBlock Text="Séries" />
-            </StackPanel>
-          </TabStripItem>
-          <TabStripItem>
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <PathIcon Data="{x:Static app:Icons.Movie}" />
-              <TextBlock Text="Filmes" />
-            </StackPanel>
-          </TabStripItem>
-        </TabStrip>
-        <StackPanel VerticalAlignment="Center">
-          <TextBlock Classes="h1" Text="Organizar biblioteca" />
-          <TextBlock Classes="muted" Text="Padroniza os nomes como “Série S01E01 - Nome do Episódio”, com títulos oficiais do TMDb." />
-        </StackPanel>
-      </DockPanel>
-
-      <Border Classes="card" Padding="12">
-        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="10">
-          <PathIcon Data="{x:Static app:Icons.Folder}" Classes="muted" Margin="4,0" />
-          <TextBox Grid.Column="1" Text="{Binding LibraryPath}" PlaceholderText="Pasta da biblioteca (ex.: E:\Series)" IsEnabled="{Binding !IsBusy}" />
-          <Button Grid.Column="2" Content="Escolher..." Command="{Binding ChooseFolderCommand}" IsEnabled="{Binding !IsBusy}" />
-          <CheckBox Grid.Column="3" Content="Renomear legendas" IsChecked="{Binding RenameSubtitles}" IsEnabled="{Binding !IsBusy}" Margin="6,0" />
-          <Button Grid.Column="4" Classes="accent" Command="{Binding AnalyzeCommand}" IsVisible="{Binding !IsAnalyzing}"
-                  IsEnabled="{Binding !IsApplying}" HotKey="F5" ToolTip.Tip="Analisar (F5)" MinWidth="110">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <PathIcon Data="{x:Static app:Icons.Search}" />
-              <TextBlock Text="Analisar" />
-            </StackPanel>
-          </Button>
-          <Button Grid.Column="4" Command="{Binding CancelAnalysisCommand}" IsVisible="{Binding IsAnalyzing}" Content="Cancelar" MinWidth="110" />
-          <Button Grid.Column="5" Classes="subtle" Command="{Binding ForceAnalyzeCommand}" IsEnabled="{Binding !IsBusy}"
+    <controls:MediaPage.Toolbar>
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+        <TextBlock Classes="h1" Text="Organizar" VerticalAlignment="Center" />
+        <controls:GlassPanel Grid.Column="1" Margin="0,0,4,0">
+          <TabStrip Classes="segmented" SelectedIndex="{Binding KindIndex}" IsEnabled="{Binding !IsBusy}">
+            <TabStripItem>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="{x:Static app:Icons.Tv}" />
+                <TextBlock Text="Séries" />
+              </StackPanel>
+            </TabStripItem>
+            <TabStripItem>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="{x:Static app:Icons.Movie}" />
+                <TextBlock Text="Filmes" />
+              </StackPanel>
+            </TabStripItem>
+          </TabStrip>
+        </controls:GlassPanel>
+        <controls:GlassPanel Grid.Column="2">
+          <Panel>
+            <Button Classes="subtle" Command="{Binding AnalyzeCommand}" IsVisible="{Binding !IsAnalyzing}" IsEnabled="{Binding !IsApplying}"
+                    HotKey="F5" ToolTip.Tip="Analisar (F5)" Padding="16,0" FontWeight="SemiBold">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="{x:Static app:Icons.Search}" />
+                <TextBlock Text="Analisar" />
+              </StackPanel>
+            </Button>
+            <Button Classes="subtle" Command="{Binding CancelAnalysisCommand}" IsVisible="{Binding IsAnalyzing}" Content="Cancelar"
+                    Padding="16,0" FontWeight="SemiBold" />
+          </Panel>
+        </controls:GlassPanel>
+        <controls:GlassPanel Grid.Column="3">
+          <Button Classes="subtle icon" Command="{Binding ForceAnalyzeCommand}" IsEnabled="{Binding !IsBusy}"
+                  AutomationProperties.Name="Reanalisar tudo"
                   ToolTip.Tip="Reanalisar tudo, inclusive pastas que não mudaram desde o último processamento">
             <PathIcon Data="{x:Static app:Icons.Refresh}" />
           </Button>
-        </Grid>
-      </Border>
-    </StackPanel>
+        </controls:GlassPanel>
+      </Grid>
+    </controls:MediaPage.Toolbar>
 
-    <!-- Avisos gerais -->
-    <StackPanel Grid.Row="1">
-      <Border Classes="banner success" IsVisible="{Binding NothingChanged}" Margin="0,0,0,14">
-        <StackPanel Orientation="Horizontal" Spacing="10">
-          <PathIcon Data="{x:Static app:Icons.Check}" Classes="success" />
-          <TextBlock TextWrapping="Wrap" VerticalAlignment="Center"
-                     Text="Nada foi alterado desde o último processamento. Nenhum arquivo entrou ou saiu das pastas — não há nada a fazer." />
-        </StackPanel>
-      </Border>
-      <Border Classes="banner success" IsVisible="{Binding AllInStandard}" Margin="0,0,0,14">
-        <StackPanel Orientation="Horizontal" Spacing="10">
-          <PathIcon Data="{x:Static app:Icons.Check}" Classes="success" />
-          <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Text="Tudo certo! Todos os arquivos já estão no padrão." />
-        </StackPanel>
-      </Border>
-      <Border Classes="banner warning" IsVisible="{Binding ShowUnavailable}" Margin="0,0,0,14">
-        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-          <PathIcon Data="{x:Static app:Icons.Alert}" Classes="warning" />
-          <TextBlock Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding UnavailableText}" />
-          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-            <Button Classes="accent" Content="Usar títulos dos arquivos" Command="{Binding UseFileTitlesCommand}" IsEnabled="{Binding !IsBusy}" />
-            <Button Content="Tentar de novo" Command="{Binding AnalyzeCommand}" IsEnabled="{Binding !IsBusy}" />
-          </StackPanel>
-        </Grid>
-      </Border>
-      <Border Classes="banner" IsVisible="{Binding ShowFileTitles}" Margin="0,0,0,14">
-        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-          <PathIcon Data="{x:Static app:Icons.Info}" />
-          <TextBlock Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding FileTitlesText}" />
-          <Button Grid.Column="2" Content="{Binding RetryTmdbText}" Command="{Binding RetryTmdbCommand}" IsEnabled="{Binding !IsBusy}" VerticalAlignment="Center" />
-        </Grid>
-      </Border>
-    </StackPanel>
+    <controls:MediaPage.LibraryBar>
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+        <controls:PathPill HorizontalAlignment="Left" Text="{Binding LibraryPath}" PlaceholderText="Pasta da biblioteca (ex.: E:\Series)"
+                           ChooseCommand="{Binding ChooseFolderCommand}" IsEnabled="{Binding !IsBusy}" />
+        <ToggleSwitch Grid.Column="1" Classes="inline" Content="Renomear legendas" FontWeight="SemiBold" VerticalAlignment="Center"
+                      IsChecked="{Binding RenameSubtitles}" IsEnabled="{Binding !IsBusy}" />
+      </Grid>
+    </controls:MediaPage.LibraryBar>
 
-    <!-- Progresso -->
-    <StackPanel Grid.Row="2" Spacing="6" IsVisible="{Binding IsBusy}" Margin="0,0,0,14">
-      <ProgressBar Value="{Binding Progress}" Maximum="100" Height="4" MinHeight="4" />
-      <TextBlock Classes="caption" Text="{Binding ProgressText}" />
-    </StackPanel>
+    <controls:MediaPage.ListTools>
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <controls:GlassPanel>
+          <TextBox Text="{Binding SearchText}" PlaceholderText="Buscar" AutomationProperties.Name="Buscar pasta">
+            <TextBox.InnerLeftContent>
+              <PathIcon Data="{x:Static app:Icons.Search}" Margin="14,0,0,0" />
+            </TextBox.InnerLeftContent>
+          </TextBox>
+        </controls:GlassPanel>
+        <controls:GlassPanel Grid.Column="1">
+          <ComboBox ItemsSource="{Binding FilterOptions}" SelectedIndex="{Binding FilterIndex}" MaxWidth="124"
+                    AutomationProperties.Name="Mostrar pastas" />
+        </controls:GlassPanel>
+      </Grid>
+    </controls:MediaPage.ListTools>
 
-    <!-- Estado vazio -->
-    <Border Grid.Row="3" Classes="card" IsVisible="{Binding !HasResults}">
-      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" MaxWidth="440" IsVisible="{Binding !IsAnalyzing}">
-        <PathIcon Data="{x:Static app:Icons.Tv}" Width="56" Height="56" Classes="accent" HorizontalAlignment="Center" />
-        <TextBlock Classes="h2" Text="Pronto para organizar" HorizontalAlignment="Center" />
-        <TextBlock Classes="muted" TextWrapping="Wrap" TextAlignment="Center"
-                   Text="Escolha a pasta da biblioteca e clique em Analisar. Nada é renomeado até você revisar a prévia e clicar em “Aplicar”." />
-      </StackPanel>
-    </Border>
-
-    <!-- Resultados -->
-    <Grid Grid.Row="3" ColumnDefinitions="340,*" ColumnSpacing="14" IsVisible="{Binding HasResults}">
-
-      <!-- Lista de pastas -->
-      <Border Classes="card" Padding="10">
+    <controls:MediaPage.List>
+      <Border Classes="card" Padding="6" ClipToBounds="True">
         <DockPanel>
-          <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="4,2,4,8">
-            <TextBox Text="{Binding SearchText}" PlaceholderText="Filtrar por nome..." />
-            <ComboBox ItemsSource="{Binding FilterOptions}" SelectedIndex="{Binding FilterIndex}" HorizontalAlignment="Stretch" />
-            <WrapPanel ItemSpacing="6" LineSpacing="6">
-              <Border Classes="badge changes"><TextBlock Text="{Binding ChangesCount, StringFormat='{}{0} com alterações'}" /></Border>
-              <Border Classes="badge review" IsVisible="{Binding HasReview}"><TextBlock Text="{Binding ReviewCount, StringFormat='{}{0} para revisar'}" /></Border>
-              <Border Classes="badge done"><TextBlock Text="{Binding DoneCount, StringFormat='{}{0} concluídas'}" /></Border>
-              <Border Classes="badge problem" IsVisible="{Binding HasProblems}"><TextBlock Text="{Binding ProblemCount, StringFormat='{}{0} com problema'}" /></Border>
+          <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="10,8,10,10">
+            <StackPanel Spacing="6" IsVisible="{Binding IsBusy}">
+              <ProgressBar Value="{Binding Progress}" Maximum="100" Height="4" MinHeight="4" />
+              <TextBlock Classes="caption muted" Text="{Binding ProgressText}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <WrapPanel ItemSpacing="10" LineSpacing="2">
+              <TextBlock Classes="status changes" Text="{Binding ChangesCount, StringFormat='{}{0} com alterações'}" />
+              <TextBlock Classes="status review" IsVisible="{Binding HasReview}" Text="{Binding ReviewCount, StringFormat='{}{0} para revisar'}" />
+              <TextBlock Classes="status done" Text="{Binding DoneCount, StringFormat='{}{0} concluídas'}" />
+              <TextBlock Classes="status problem" IsVisible="{Binding HasProblems}" Text="{Binding ProblemCount, StringFormat='{}{0} com problema'}" />
             </WrapPanel>
           </StackPanel>
 
           <ListBox Classes="folders" ItemsSource="{Binding VisibleFolders}" SelectedItem="{Binding SelectedFolder}">
+            <ListBox.ItemsPanel>
+              <ItemsPanelTemplate>
+                <VirtualizingStackPanel controls:MediaPage.HasEndRoom="True" />
+              </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:FolderViewModel">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                  <controls:PosterImage Width="36" Height="54" CornerRadius="4" Path="{Binding PosterPath}" Icon="{x:Static app:Icons.Tv}" />
-                  <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Name}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding MatchTitle}" Classes="caption" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasMatch}" />
-                    <Border Classes="badge" Classes.changes="{Binding IsChanges}" Classes.review="{Binding IsReview}"
-                            Classes.done="{Binding IsDone}" Classes.problem="{Binding IsProblem}">
-                      <TextBlock Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
-                    </Border>
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" ToolTip.Tip="{Binding Name}">
+                  <controls:PosterImage Width="40" Height="60" CornerRadius="7" Path="{Binding PosterPath}" Icon="{x:Static app:Icons.Tv}" />
+                  <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Classes="h3" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="status" Classes.review="{Binding IsReview}" Classes.problem="{Binding IsProblem}"
+                               Text="{Binding StatusText}" TextWrapping="Wrap" MaxLines="2" />
                   </StackPanel>
+                  <Panel Grid.Column="2" VerticalAlignment="Center">
+                    <PathIcon Data="{x:Static app:Icons.Edit}" Classes="accent" IsVisible="{Binding IsChanges}" />
+                    <PathIcon Data="{x:Static app:Icons.Alert}" Classes="warning" IsVisible="{Binding IsReview}" />
+                    <PathIcon Data="{x:Static app:Icons.Check}" Classes="success" IsVisible="{Binding IsDone}" />
+                    <PathIcon Data="{x:Static app:Icons.Error}" Classes="danger" IsVisible="{Binding IsProblem}" />
+                  </Panel>
                 </Grid>
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
         </DockPanel>
       </Border>
+    </controls:MediaPage.List>
 
-      <!-- Detalhes da pasta selecionada -->
-      <Border Grid.Column="1" Classes="card" Padding="0">
+    <controls:MediaPage.Hero>
+      <Panel>
+        <StackPanel x:DataType="vm:FolderViewModel" DataContext="{Binding SelectedFolder}" Spacing="4"
+                    IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <TextBlock Classes="heroTitle" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
+          <TextBlock Text="{Binding Subtitle}" ToolTip.Tip="{Binding Path}" FontSize="15" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+      </Panel>
+    </controls:MediaPage.Hero>
+
+    <controls:MediaPage.HeroActions>
+      <Panel>
+        <StackPanel x:DataType="vm:FolderViewModel" DataContext="{Binding SelectedFolder}" Orientation="Horizontal" Spacing="8"
+                    IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <controls:GlassPanel>
+            <Button Classes="subtle collapsible" Command="{Binding ChangeMatchCommand}" Padding="16,0" FontWeight="SemiBold"
+                    AutomationProperties.Name="Alterar correspondência" ToolTip.Tip="Alterar correspondência no TMDb">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="{x:Static app:Icons.Edit}" />
+                <TextBlock Text="Alterar" />
+              </StackPanel>
+            </Button>
+          </controls:GlassPanel>
+          <controls:GlassPanel IsVisible="{Binding HasMatch}">
+            <Button Classes="subtle icon" Command="{Binding OpenTmdbCommand}" AutomationProperties.Name="Abrir no TMDb" ToolTip.Tip="Abrir no site do TMDb">
+              <PathIcon Data="{x:Static app:Icons.External}" />
+            </Button>
+          </controls:GlassPanel>
+          <controls:GlassPanel>
+            <Button Classes="subtle icon" Command="{Binding OpenFolderCommand}" AutomationProperties.Name="Abrir pasta" ToolTip.Tip="Abrir pasta">
+              <PathIcon Data="{x:Static app:Icons.Folder}" />
+            </Button>
+          </controls:GlassPanel>
+          <controls:GlassPanel>
+            <Button Classes="subtle icon" Command="{Binding ReanalyzeCommand}" AutomationProperties.Name="Reanalisar esta pasta"
+                    ToolTip.Tip="Reanalisar esta pasta">
+              <PathIcon Data="{x:Static app:Icons.Refresh}" />
+            </Button>
+          </controls:GlassPanel>
+        </StackPanel>
+      </Panel>
+    </controls:MediaPage.HeroActions>
+
+    <controls:MediaPage.Notices>
+      <StackPanel>
+        <Border Classes="notice" IsVisible="{Binding NothingChanged}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+            <PathIcon Data="{x:Static app:Icons.Check}" Classes="success" />
+            <TextBlock Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center"
+                       Text="Nada foi alterado desde o último processamento. Nenhum arquivo entrou ou saiu das pastas — não há nada a fazer." />
+          </Grid>
+        </Border>
+        <Border Classes="notice" IsVisible="{Binding AllInStandard}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+            <PathIcon Data="{x:Static app:Icons.Check}" Classes="success" />
+            <TextBlock Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center" Text="Tudo certo! Todos os arquivos já estão no padrão." />
+          </Grid>
+        </Border>
+        <Border Classes="notice" IsVisible="{Binding ShowUnavailable}">
+          <StackPanel Spacing="10">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+              <PathIcon Data="{x:Static app:Icons.Alert}" Classes="warning" />
+              <TextBlock Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding UnavailableText}" />
+            </Grid>
+            <WrapPanel ItemSpacing="8" LineSpacing="8" Margin="26,0,0,0">
+              <Button Classes="accent" Content="Usar títulos dos arquivos" Command="{Binding UseFileTitlesCommand}" IsEnabled="{Binding !IsBusy}" />
+              <Button Content="Tentar de novo" MinHeight="44" CornerRadius="22" Command="{Binding AnalyzeCommand}" IsEnabled="{Binding !IsBusy}" />
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+        <Border Classes="notice" IsVisible="{Binding ShowFileTitles}">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+            <PathIcon Data="{x:Static app:Icons.Info}" />
+            <TextBlock Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding FileTitlesText}" />
+            <Button Grid.Column="2" Content="{Binding RetryTmdbText}" Command="{Binding RetryTmdbCommand}" IsEnabled="{Binding !IsBusy}" VerticalAlignment="Center" />
+          </Grid>
+        </Border>
+      </StackPanel>
+    </controls:MediaPage.Notices>
+
+    <controls:MediaPage.Body>
+      <Border Classes="card" Padding="0" ClipToBounds="True">
         <Panel>
-          <TextBlock Classes="muted" Text="Selecione uma pasta à esquerda." HorizontalAlignment="Center" VerticalAlignment="Center"
+          <TextBlock Classes="muted" Text="Selecione uma pasta à esquerda." HorizontalAlignment="Center" Margin="18,32"
                      IsVisible="{Binding SelectedFolder, Converter={x:Static ObjectConverters.IsNull}}" />
-          <DockPanel DataContext="{Binding SelectedFolder}" IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <DockPanel x:DataType="vm:FolderViewModel">
+          <DockPanel x:DataType="vm:FolderViewModel" DataContext="{Binding SelectedFolder}"
+                     IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
 
-              <!-- Cabeçalho da pasta -->
-              <Border DockPanel.Dock="Top" Padding="18,16" BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,0,0,1">
-                <StackPanel Spacing="12">
-                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                    <controls:PosterImage Width="60" Height="90" CornerRadius="6" Path="{Binding PosterPath}" Icon="{x:Static app:Icons.Tv}" />
-                    <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                      <TextBlock Classes="h2" Text="{Binding MatchTitle, FallbackValue=''}" IsVisible="{Binding HasMatch}" TextWrapping="Wrap" />
-                      <TextBlock Classes="h2" Text="{Binding Name}" IsVisible="{Binding !HasMatch}" TextWrapping="Wrap" />
-                      <TextBlock Classes="caption" Text="{Binding MatchOriginal, StringFormat='Título original: {0}'}"
-                                 IsVisible="{Binding MatchOriginal, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                      <TextBlock Classes="caption" Text="{Binding Path, StringFormat='Pasta: {0}'}" TextTrimming="CharacterEllipsis" />
-                      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="3" MinHeight="3" Margin="0,4,0,0" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
-                      <Button Classes="subtle" Command="{Binding ChangeMatchCommand}" ToolTip.Tip="Alterar correspondência no TMDb">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                          <PathIcon Data="{x:Static app:Icons.Edit}" />
-                          <TextBlock Text="Alterar correspondência" />
-                        </StackPanel>
-                      </Button>
-                      <Button Classes="subtle" Command="{Binding OpenTmdbCommand}" IsVisible="{Binding HasMatch}" ToolTip.Tip="Abrir no site do TMDb">
-                        <PathIcon Data="{x:Static app:Icons.External}" />
-                      </Button>
-                      <Button Classes="subtle" Command="{Binding OpenFolderCommand}" ToolTip.Tip="Abrir pasta">
-                        <PathIcon Data="{x:Static app:Icons.Folder}" />
-                      </Button>
-                      <Button Classes="subtle" Command="{Binding ReanalyzeCommand}" ToolTip.Tip="Reanalisar esta pasta">
-                        <PathIcon Data="{x:Static app:Icons.Refresh}" />
-                      </Button>
-                    </StackPanel>
+            <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="3" MinHeight="3" CornerRadius="0" />
+
+            <!-- Avisos da pasta -->
+            <StackPanel DockPanel.Dock="Top" Margin="14,0">
+              <Border Classes="banner" IsVisible="{Binding LowConfidence}" Margin="0,14,0,0">
+                <StackPanel Spacing="10">
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <PathIcon Data="{x:Static app:Icons.Alert}" Classes="warning" />
+                    <TextBlock Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center"
+                               Text="Não temos certeza de que esta é a obra certa. Confira o título acima antes de aplicar." />
                   </Grid>
-
-                  <Border Classes="banner warning" IsVisible="{Binding LowConfidence}">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                      <PathIcon Data="{x:Static app:Icons.Alert}" Classes="warning" />
-                      <TextBlock Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center"
-                                 Text="Não temos certeza de que esta é a obra certa. Confira o título acima antes de aplicar." />
-                      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-                        <Button Classes="accent" Content="Sim, está certo" Command="{Binding ConfirmMatchCommand}" />
-                        <Button Content="Escolher outra" Command="{Binding ChangeMatchCommand}" />
-                      </StackPanel>
-                    </Grid>
-                  </Border>
-
-                  <Border Classes="banner" IsVisible="{Binding HasMessage}"
-                          Classes.success="{Binding IsDone}" Classes.danger="{Binding IsProblem}">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                      <PathIcon Data="{x:Static app:Icons.Info}" />
-                      <TextBlock Grid.Column="1" Text="{Binding Message}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                    </Grid>
-                  </Border>
+                  <WrapPanel ItemSpacing="8" LineSpacing="8" Margin="26,0,0,0">
+                    <Button Classes="accent" Content="Sim, está certo" Command="{Binding ConfirmMatchCommand}" />
+                    <Button Content="Escolher outra" MinHeight="44" CornerRadius="22" Command="{Binding ChangeMatchCommand}" />
+                  </WrapPanel>
                 </StackPanel>
               </Border>
+              <Border Classes="banner" IsVisible="{Binding HasMessage}" Margin="0,14,0,0">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                  <PathIcon Data="{x:Static app:Icons.Info}" Classes.success="{Binding IsDone}" Classes.danger="{Binding IsProblem}" />
+                  <TextBlock Grid.Column="1" Text="{Binding Message}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </Grid>
+              </Border>
+              <TextBlock Classes="caption muted" Margin="4,14,4,0" TextWrapping="Wrap" Text="{Binding MatchOriginal, StringFormat='Título original: {0}'}"
+                         IsVisible="{Binding MatchOriginal, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </StackPanel>
 
+            <!-- Marcar todos, lixo e filtro -->
+            <Border DockPanel.Dock="Top" MinHeight="50" Padding="6,5,18,5" BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,0,0,1">
+              <DockPanel>
+                <ToggleSwitch DockPanel.Dock="Right" Classes="inline" Content="Mostrar já no padrão" VerticalAlignment="Center"
+                              ToolTip.Tip="Mostrar também os arquivos que já estão no padrão"
+                              IsChecked="{Binding $parent[UserControl].((vm:OrganizeViewModel)DataContext).ShowUnchangedFiles}" />
+                <WrapPanel VerticalAlignment="Center">
+                  <Panel IsVisible="{Binding HasChanges}">
+                    <Button Classes="subtle link" Content="Selecionar todos" Command="{Binding SelectAllCommand}" CommandParameter="{x:True}"
+                            IsVisible="{Binding !AllSelected}" />
+                    <Button Classes="subtle link" Content="Desmarcar todos" Command="{Binding SelectAllCommand}" CommandParameter="{x:False}"
+                            IsVisible="{Binding AllSelected}" />
+                  </Panel>
+                  <ToggleButton Classes="subtle" IsChecked="{Binding IsJunkOpen}" IsVisible="{Binding HasJunk}" ToolTip.Tip="Arquivos de lixo e pastas vazias">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <PathIcon Data="{x:Static app:Icons.Delete}" />
+                      <TextBlock Text="{Binding JunkText}" />
+                      <PathIcon Data="{x:Static app:Icons.ChevronRight}" Classes="chevron" Classes.open="{Binding IsJunkOpen}" Width="10" Height="10" />
+                    </StackPanel>
+                  </ToggleButton>
+                </WrapPanel>
+              </DockPanel>
+            </Border>
+
+            <Panel>
               <!-- Lixo de release -->
-              <Expander DockPanel.Dock="Bottom" IsVisible="{Binding HasJunk}" Margin="12" HorizontalAlignment="Stretch">
-                <Expander.Header>
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <PathIcon Data="{x:Static app:Icons.Delete}" Classes="muted" />
-                    <TextBlock Text="{Binding Junk.Count, StringFormat='Arquivos de lixo e pastas vazias ({0})'}" />
-                  </StackPanel>
-                </Expander.Header>
-                <StackPanel Spacing="8">
+              <ScrollViewer IsVisible="{Binding IsJunkOpen}">
+                <StackPanel Spacing="8" Margin="18,12,18,0" controls:MediaPage.HasEndRoom="True">
                   <ItemsControl ItemsSource="{Binding Junk}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="vm:JunkItemViewModel">
@@ -218,87 +270,96 @@
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
-                  <Button Classes="danger" Command="{Binding TrashJunkCommand}" HorizontalAlignment="Left">
+                  <Button Classes="danger" Command="{Binding TrashJunkCommand}" HorizontalAlignment="Left" Margin="0,0,0,18">
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                      <PathIcon Data="{x:Static app:Icons.Delete}" Foreground="White" />
+                      <PathIcon Data="{x:Static app:Icons.Delete}" />
                       <TextBlock Text="Mover selecionados para a Lixeira" />
                     </StackPanel>
                   </Button>
                 </StackPanel>
-              </Expander>
-
-              <!-- Barra de ferramentas da prévia -->
-              <DockPanel DockPanel.Dock="Top" Margin="18,10,18,4">
-                <CheckBox DockPanel.Dock="Right" Content="Mostrar arquivos já no padrão"
-                          IsChecked="{Binding $parent[UserControl].((vm:OrganizeViewModel)DataContext).ShowUnchangedFiles}" />
-                <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding HasChanges}">
-                  <Button Classes="subtle" Content="Selecionar todos" Command="{Binding SelectAllCommand}" CommandParameter="{x:True}" />
-                  <Button Classes="subtle" Content="Nenhum" Command="{Binding SelectAllCommand}" CommandParameter="{x:False}" />
-                </StackPanel>
-              </DockPanel>
-
-              <TextBlock DockPanel.Dock="Top" Classes="muted" Margin="18,24" HorizontalAlignment="Center" TextWrapping="Wrap"
-                         IsVisible="{Binding !HasVisibleItems}"
-                         Text="Nenhuma alteração pendente nesta pasta. Marque “Mostrar arquivos já no padrão” para ver todos os arquivos." />
-
-              <!-- Prévia: nome atual → novo nome -->
-              <ScrollViewer Padding="10,0,10,10">
-                <ItemsControl ItemsSource="{Binding VisibleItems}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:ItemViewModel">
-                      <Border Classes="row" Classes.dimmed="{Binding !IsChange}">
-                        <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10">
-                          <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect}" VerticalAlignment="Top" Margin="0,4,0,0" />
-                          <Panel Grid.Column="1" VerticalAlignment="Top" Margin="0,9,0,0">
-                            <PathIcon Data="{x:Static app:Icons.Video}" Classes="muted" IsVisible="{Binding IsVideo}" />
-                            <PathIcon Data="{x:Static app:Icons.Subtitle}" Classes="muted" IsVisible="{Binding IsSubtitle}" />
-                            <PathIcon Data="{x:Static app:Icons.Folder}" Classes="muted" IsVisible="{Binding IsFolder}" />
-                          </Panel>
-                          <StackPanel Grid.Column="2" Spacing="4">
-                            <SelectableTextBlock Text="{Binding CurrentName}" Classes="muted" TextWrapping="Wrap" />
-                            <TextBlock Classes="caption" Text="{Binding Location, StringFormat='em {0}'}"
-                                       IsVisible="{Binding Location, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding !IsUnchanged}">
-                              <PathIcon Data="{x:Static app:Icons.Arrow}" Classes="accent" Width="14" Height="14" />
-                              <TextBox Grid.Column="1" Classes="newname" Text="{Binding NewName}" />
-                            </Grid>
-                            <TextBlock Classes="caption" Text="{Binding Message}" TextWrapping="Wrap"
-                                       IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                       Foreground="{DynamicResource WarningBrush}" />
-                          </StackPanel>
-                          <Panel Grid.Column="3" VerticalAlignment="Top" Margin="0,8,0,0" ToolTip.Tip="{Binding StatusText}">
-                            <PathIcon Data="{x:Static app:Icons.Check}" Classes="success" IsVisible="{Binding IsUnchanged}" />
-                            <PathIcon Data="{x:Static app:Icons.Arrow}" Classes="accent" IsVisible="{Binding IsOk}" />
-                            <PathIcon Data="{x:Static app:Icons.Alert}" Classes="warning" IsVisible="{Binding IsWarning}" />
-                            <PathIcon Data="{x:Static app:Icons.Error}" Classes="danger" IsVisible="{Binding IsConflict}" />
-                          </Panel>
-                        </Grid>
-                      </Border>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
               </ScrollViewer>
-            </DockPanel>
+
+              <!-- Prévia: nome atual em cima, nome novo embaixo -->
+              <Panel IsVisible="{Binding !IsJunkOpen}">
+                <TextBlock Classes="muted" Margin="18,32" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"
+                           IsVisible="{Binding !HasVisibleItems}"
+                           Text="Nenhuma alteração pendente nesta pasta. Ligue “Mostrar já no padrão” para ver todos os arquivos." />
+                <ScrollViewer IsVisible="{Binding HasVisibleItems}">
+                  <ItemsControl ItemsSource="{Binding VisibleItems}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <VirtualizingStackPanel controls:MediaPage.HasEndRoom="True" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:ItemViewModel">
+                        <Border Classes="fileRow" Classes.dimmed="{Binding !IsChange}">
+                          <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="14">
+                            <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect}" AutomationProperties.Name="{Binding CurrentName}"
+                                      MinWidth="0" VerticalAlignment="Center" />
+                            <Panel Grid.Column="1" VerticalAlignment="Center">
+                              <PathIcon Data="{x:Static app:Icons.Video}" Classes="muted" IsVisible="{Binding IsVideo}" />
+                              <PathIcon Data="{x:Static app:Icons.Subtitle}" Classes="muted" IsVisible="{Binding IsSubtitle}" />
+                              <PathIcon Data="{x:Static app:Icons.Folder}" Classes="muted" IsVisible="{Binding IsFolder}" />
+                            </Panel>
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <SelectableTextBlock Classes="muted" Text="{Binding CurrentName}" FontSize="13" TextWrapping="Wrap" />
+                                <TextBlock Grid.Column="1" Classes="caption muted" Text="{Binding Location, StringFormat='em {0}'}"
+                                           IsVisible="{Binding Location, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                              </Grid>
+                              <TextBox Classes="newname" Text="{Binding NewName}" IsVisible="{Binding !IsUnchanged}" Margin="-10,2,0,0"
+                                       AutomationProperties.Name="Nome novo" />
+                              <TextBlock Classes="caption warning" Text="{Binding Message}" TextWrapping="Wrap"
+                                         IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            </StackPanel>
+                            <Panel Grid.Column="3" VerticalAlignment="Center" ToolTip.Tip="{Binding StatusText}">
+                              <PathIcon Data="{x:Static app:Icons.Check}" Classes="success" IsVisible="{Binding IsUnchanged}" />
+                              <PathIcon Data="{x:Static app:Icons.Alert}" Classes="warning" IsVisible="{Binding IsWarning}" />
+                              <PathIcon Data="{x:Static app:Icons.Error}" Classes="danger" IsVisible="{Binding IsConflict}" />
+                            </Panel>
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+              </Panel>
+            </Panel>
           </DockPanel>
         </Panel>
       </Border>
-    </Grid>
+    </controls:MediaPage.Body>
 
-    <!-- Rodapé: resumo e aplicar -->
-    <Border Grid.Row="4" Classes="card" Padding="14,10" IsVisible="{Binding HasResults}" Margin="0,14,0,0">
-      <DockPanel>
-        <Button DockPanel.Dock="Right" Classes="accent" Command="{Binding ApplyCommand}" Padding="18,8" HotKey="Ctrl+Enter"
-                ToolTip.Tip="Aplicar renomeações (Ctrl+Enter)">
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <PathIcon Data="{x:Static app:Icons.Check}" Foreground="White" />
-            <TextBlock Text="Aplicar renomeações" FontWeight="SemiBold" />
-          </StackPanel>
-        </Button>
-        <StackPanel VerticalAlignment="Center" Spacing="2">
-          <TextBlock Text="{Binding Summary}" FontWeight="Medium" />
-          <TextBlock Classes="caption" Text="Pastas com correspondência incerta ficam de fora até você confirmar. Tudo pode ser desfeito pelo Histórico." />
+    <controls:MediaPage.BottomBar>
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+        <StackPanel VerticalAlignment="Center" Spacing="1">
+          <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock Classes="caption" TextWrapping="Wrap" MaxLines="2" LineHeight="15"
+                     Text="Pastas com correspondência incerta ficam de fora até você confirmar. Tudo pode ser desfeito pelo Histórico." />
         </StackPanel>
-      </DockPanel>
-    </Border>
-  </Grid>
+        <Button Grid.Column="1" Classes="accent" Content="Aplicar renomeações" Command="{Binding ApplyCommand}" HotKey="Ctrl+Enter"
+                VerticalAlignment="Center" ToolTip.Tip="Aplicar renomeações (Ctrl+Enter)" />
+      </Grid>
+    </controls:MediaPage.BottomBar>
+
+    <controls:MediaPage.Empty>
+      <Border Classes="card">
+        <Panel>
+          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" MaxWidth="440" IsVisible="{Binding !IsBusy}">
+            <PathIcon Data="{x:Static app:Icons.Tv}" Width="56" Height="56" Classes="accent" HorizontalAlignment="Center" />
+            <TextBlock Classes="h2" Text="Pronto para organizar" HorizontalAlignment="Center" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" TextAlignment="Center"
+                       Text="Padroniza os nomes como “Série S01E01 - Nome do Episódio”, com títulos oficiais do TMDb." />
+            <TextBlock Classes="muted" TextWrapping="Wrap" TextAlignment="Center"
+                       Text="Escolha a pasta da biblioteca e clique em Analisar. Nada é renomeado até você revisar a prévia e clicar em “Aplicar”." />
+          </StackPanel>
+          <StackPanel VerticalAlignment="Center" Spacing="10" MaxWidth="440" IsVisible="{Binding IsBusy}">
+            <ProgressBar Value="{Binding Progress}" Maximum="100" Height="6" MinHeight="6" />
+            <TextBlock Classes="muted" Text="{Binding ProgressText}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Panel>
+      </Border>
+    </controls:MediaPage.Empty>
+  </controls:MediaPage>
 </UserControl>

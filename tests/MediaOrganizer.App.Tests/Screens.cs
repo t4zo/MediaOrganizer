@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Styling;
 using MediaOrganizer.App.Tests.Support;
+using MediaOrganizer.App.ViewModels;
 using MediaOrganizer.Core.State;
 using Page = MediaOrganizer.App.Services.Page;
 
@@ -30,6 +31,55 @@ public sealed class Screens
         app.Shot($"historico-{theme}");
         app.Go(Page.Settings);
         app.Shot($"configuracoes-{theme}");
+    });
+
+    [Theory(Explicit = true)]
+    [InlineData("claro")]
+    [InlineData("escuro")]
+    public Task Organize(string theme) => Ui.Run(async () =>
+    {
+        var appTheme = theme == "escuro" ? AppTheme.Dark : AppTheme.Light;
+        foreach (var (size, width, height) in new[] { ("g", 1280, 820), ("p", 980, 620) })
+        {
+            using var app = new AppHarness(a =>
+            {
+                SampleLibrary.Arrange(a);
+                a.Library.File("Conflito/Dark.S01E01.720p.mkv");
+                a.Library.File("Conflito/Dark.S01E01.1080p.mkv");
+                a.Library.File("Longa.Serie.Com.Nome.De.Release.Enorme.2017.S01.1080p.WEB-DL.DDP5.1.Atmos.H.264-GRUPO/ep S01E01.mkv");
+                for (var i = 1; i <= 30; i++) a.Library.File($"Muitos/Muitos.S01E{i:00}.1080p.WEB.mkv");
+                a.Tmdb.Search("Conflito", "en-US", (70523, "Dark", "Dark", "de"))
+                    .Search("Muitos", "en-US", (7, "Muitos", "Muitos episódios", "pt")).ShowWithSeasons(7, "Muitos", "pt", 1)
+                    .SeasonWithDates(7, 1, "pt", [.. Enumerable.Range(1, 30).Select(i => (i, $"Episódio {i}", (string?)"2020-01-01"))]);
+                a.Net.Images["w1280/severance-fundo.png"] = AppHarness.SolidImage(1280, 720, Avalonia.Media.Colors.White);
+            }, width, height, appTheme);
+            var organize = app.Get<OrganizeViewModel>();
+            async Task ShotAsync(string name)
+            {
+                await Task.Delay(350, TestContext.Current.CancellationToken);
+                app.Shot($"org-{name}-{size}-{theme}");
+            }
+
+            await ShotAsync("vazio");
+            app.Net.HoldTmdb = new TaskCompletionSource();
+            var analysis = organize.AnalyzeCommand.ExecuteAsync(null);
+            await ShotAsync("analisando");
+            app.Net.HoldTmdb.SetResult();
+            app.Net.HoldTmdb = null;
+            await analysis;
+            foreach (var name in new[] { "Dark", "Conflito", "Muitos", "Severance", "Longa.Serie.Com.Nome.De.Release.Enorme.2017.S01.1080p.WEB-DL.DDP5.1.Atmos.H.264-GRUPO" })
+            {
+                organize.SelectedFolder = organize.Folders.Single(f => f.Name == name);
+                await ShotAsync(name[..4].ToLowerInvariant());
+            }
+            organize.SelectedFolder = organize.Folders.Single(f => f.Name == "Dark");
+            organize.SelectedFolder.IsJunkOpen = true;
+            await ShotAsync("lixo");
+            app.Tmdb.Offline = true;
+            app.Library.File("Nova/Nova.S01E01.mkv");
+            await organize.AnalyzeCommand.ExecuteAsync(null);
+            await ShotAsync("semtmdb");
+        }
     });
 
     /// <summary>Todos os controles e estados numa folha só.</summary>

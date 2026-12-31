@@ -16,9 +16,16 @@ internal sealed class FakeNet(FakeTmdb tmdb) : HttpMessageHandler
     /// <summary>Segura as respostas de imagem até ser completado.</summary>
     public TaskCompletionSource? HoldImages { get; set; }
 
+    /// <summary>Segura as respostas do TMDb até ser completado, para ver a tela no meio de uma análise.</summary>
+    public TaskCompletionSource? HoldTmdb { get; set; }
+
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        if (request.RequestUri!.Host != "image.tmdb.org") return await _tmdb.SendAsync(request, cancellationToken);
+        if (request.RequestUri!.Host != "image.tmdb.org")
+        {
+            if (HoldTmdb is { } wait) await wait.Task.WaitAsync(cancellationToken);
+            return await _tmdb.SendAsync(request, cancellationToken);
+        }
 
         var key = request.RequestUri.AbsolutePath[ImagePrefix.Length..];
         lock (ImageRequests) ImageRequests.Add(key);
