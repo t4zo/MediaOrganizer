@@ -1,7 +1,10 @@
 using System.Text;
 using MediaOrganizer.App.Services;
 using MediaOrganizer.App.ViewModels;
+using MediaOrganizer.Core;
+using MediaOrganizer.Core.Execution;
 using MediaOrganizer.Core.Metadata;
+using MediaOrganizer.Core.Scanning;
 using MediaOrganizer.Core.State;
 using MediaOrganizer.Core.Subtitles;
 using Microsoft.Extensions.DependencyInjection;
@@ -128,6 +131,50 @@ internal static class SampleLibrary
     }
 
     /// <summary>Uma "foto" com claro, escuro e formas grandes, para julgar o véu e o desfoque.</summary>
+    /// <summary>Lotes no Histórico: com originais guardados, só renomeação (um com erro), já desfeito e filmes.</summary>
+    public static void SaveHistory(AppHarness app)
+    {
+        var history = app.Get<HistoryStore>();
+        void Save(int daysAgo, MediaKind kind, string description, bool undone, params JournalOperation[] operations) => history.Save(new RenameJournal
+        {
+            Id = $"lote-{daysAgo}",
+            CreatedAt = new DateTimeOffset(2026, 12, 20 - daysAgo, 21, 30, 0, TimeSpan.Zero),
+            LibraryPath = app.Library.Root,
+            Kind = kind,
+            Description = description,
+            UndoneAt = undone ? new DateTimeOffset(2026, 12, 21, 9, 0, 0, TimeSpan.Zero) : null,
+            Operations = [.. operations],
+        });
+
+        Save(0, MediaKind.Series, "Legendas: Dark", undone: false,
+            new JournalOperation { Kind = OperationKind.Embed, From = app.Library.File(".originais/Dark S01E01.mkv", 1024), To = "Dark S01E01.mkv", Note = "pt-BR, en", State = OperationState.Done },
+            new JournalOperation { Kind = OperationKind.Create, From = "OpenSubtitles", To = "Dark S01E02.pt-BR.srt", State = OperationState.Done });
+        Save(1, MediaKind.Series, "Dark, Severance e mais 3 pastas", undone: false,
+            [.. Enumerable.Range(1, 12).Select(i => new JournalOperation
+            {
+                From = $"Dark.S01E{i:00}.1080p.WEB-DL.DDP5.1.Atmos.H.264-GRUPO.mkv",
+                To = $"Dark S01E{i:00} - Um título de episódio comprido o bastante para quebrar a linha na janela pequena.mkv",
+                State = i == 12 ? OperationState.Failed : OperationState.Done,
+                Error = i == 12 ? "o arquivo está em uso" : null,
+            })]);
+        Save(2, MediaKind.Series, "Chernobyl", undone: true, new JournalOperation { From = "a.mkv", To = "b.mkv", State = OperationState.Undone });
+        Save(3, MediaKind.Movie, "Blade Runner 2049", undone: false, new JournalOperation { From = "a.mkv", To = "b.mkv", State = OperationState.Done });
+    }
+
+    /// <summary>Abre a escolha manual de uma série com vinte resultados.</summary>
+    public static async Task<MatchDialogViewModel> OpenMatchAsync(AppHarness app)
+    {
+        var poster = Art(app, "correspondencia", 200).PosterPath;
+        app.Tmdb.Route("search/tv?query=Dark%20Matter&", $$"""{"results":[{{string.Join(',', Enumerable.Range(1, 20).Select(i =>
+            $$"""{"id":{{i}},"name":"Dark Matter {{i}}","original_name":"{{(i == 2 ? "Matéria Escura, um título original comprido" : $"Dark Matter {i}")}}","original_language":"en","first_air_date":"2015-06-12","popularity":50,"poster_path":"{{poster}}","overview":"Seis pessoas acordam numa nave abandonada sem lembrar quem são nem como chegaram ali, e precisam descobrir quem apagou a memória de todas elas antes que seja tarde."}"""))}}]}""");
+        var folder = new LibraryFolder(MediaKind.Series, app.Library.Root, app.Library.Root, "Dark Matter", IsLooseFile: false, [], [], [], []);
+        var current = new MediaCandidate(MediaKind.Series, 3, "Dark Matter 3", "Dark Matter 3", "en", 2015, null, null, null, 0);
+        var dialog = new MatchDialogViewModel(folder, app.Get<MediaMatcher>(), current);
+        _ = app.Get<ShellServices>().ShowDialogAsync(dialog);
+        await AppHarness.WaitAsync(() => dialog.Results.Count == 20);
+        return dialog;
+    }
+
     internal static byte[] Draw(int width, int height, float hue)
     {
         using var bitmap = new SKBitmap(width, height);

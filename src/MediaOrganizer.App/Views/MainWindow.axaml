@@ -12,7 +12,6 @@
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource AppBackgroundBrush}">
 
-
   <Panel>
     <!-- Imagem decorativa: a única coisa que passa por trás do menu -->
     <controls:ArtBackdrop VerticalAlignment="Top" Source="{Binding PageArt.Backdrop, FallbackValue={x:Null}}"
@@ -55,26 +54,27 @@
 
     <!-- Diálogo sobreposto -->
     <Border Background="{DynamicResource OverlayBrush}" IsVisible="{Binding Shell.Dialog, Converter={x:Static ObjectConverters.IsNotNull}}">
-      <Border Classes="card" Padding="24" MaxWidth="760" MaxHeight="680" Margin="40"
+      <Border x:Name="DialogCard" Classes="card" Padding="24" MaxWidth="760" MaxHeight="680" Margin="40"
               HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="{DynamicResource PopupShadow}">
         <ContentControl Content="{Binding Shell.Dialog}" />
       </Border>
     </Border>
 
-    <!-- Notificação (toast) -->
-    <Border IsVisible="{Binding Shell.Toast, Converter={x:Static ObjectConverters.IsNotNull}}"
-            Classes="card" Padding="14,10" Margin="0,0,0,96" MaxWidth="640"
-            HorizontalAlignment="Center" VerticalAlignment="Bottom" BoxShadow="{DynamicResource PopupShadow}">
+    <!-- Notificação (toast): no meio da página, sem cobrir o menu nem a barra inferior (a margem acompanha a altura dela) -->
+    <Border x:Name="ToastCard" IsVisible="{Binding Shell.Toast, Converter={x:Static ObjectConverters.IsNotNull}}"
+            Classes="card" Padding="18,10,10,10" Margin="256,0,24,96" MaxWidth="640"
+            HorizontalAlignment="Center" VerticalAlignment="Bottom" BoxShadow="{DynamicResource PopupShadow}"
+            BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="1">
       <Panel DataContext="{Binding Shell.Toast}">
-      <StackPanel x:DataType="vm:ToastViewModel" Orientation="Horizontal" Spacing="12">
-        <PathIcon Data="{x:Static app:Icons.Check}" Classes="success" IsVisible="{Binding !IsError}" VerticalAlignment="Center" />
-        <PathIcon Data="{x:Static app:Icons.Error}" Classes="danger" IsVisible="{Binding IsError}" VerticalAlignment="Center" />
-        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" MaxWidth="440" VerticalAlignment="Center" />
-        <Button Content="{Binding ActionText}" Command="{Binding RunActionCommand}" IsVisible="{Binding HasAction}" Classes="accent" />
-        <Button Classes="subtle" Command="{Binding DismissCommand}" ToolTip.Tip="Fechar">
-          <PathIcon Data="{x:Static app:Icons.Close}" Width="12" Height="12" />
-        </Button>
-      </StackPanel>
+        <Grid x:DataType="vm:ToastViewModel" ColumnDefinitions="Auto,*,Auto,Auto">
+          <PathIcon Data="{x:Static app:Icons.Check}" Classes="success" IsVisible="{Binding !IsError}" VerticalAlignment="Center" />
+          <PathIcon Data="{x:Static app:Icons.Error}" Classes="danger" IsVisible="{Binding IsError}" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Text="{Binding Message}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,0" />
+          <Button Grid.Column="2" Content="{Binding ActionText}" Command="{Binding RunActionCommand}" IsVisible="{Binding HasAction}" Classes="accent" Margin="0,0,4,0" />
+          <Button Grid.Column="3" Classes="subtle icon" Command="{Binding DismissCommand}" ToolTip.Tip="Fechar" AutomationProperties.Name="Fechar">
+            <PathIcon Data="{x:Static app:Icons.Close}" Width="12" Height="12" />
+          </Button>
+        </Grid>
       </Panel>
     </Border>
   </Panel>

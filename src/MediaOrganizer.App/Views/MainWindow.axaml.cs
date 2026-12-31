@@ -1,12 +1,29 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.VisualTree;
+using MediaOrganizer.App.Controls;
 using MediaOrganizer.App.ViewModels;
 
 namespace MediaOrganizer.App.Views;
 
 public sealed partial class MainWindow : Window
 {
-    public MainWindow() => InitializeComponent();
+    /// <summary>Altura da notificação quando a barra inferior tem a altura normal, e nas páginas sem ela.</summary>
+    private const double ToastRoom = 96;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        ToastCard.LayoutUpdated += (_, _) => KeepToastAboveTheBottomBar();
+    }
+
+    private void KeepToastAboveTheBottomBar()
+    {
+        if (!ToastCard.IsVisible) return;
+        var room = Math.Max(ToastRoom, PageHost.FindDescendantOfType<MediaPage>()?.BarRoom ?? 0);
+        if (ToastCard.Margin.Bottom != room) ToastCard.Margin = new Thickness(ToastCard.Margin.Left, 0, ToastCard.Margin.Right, room);
+    }
 
     protected override void OnClosing(WindowClosingEventArgs e)
     {

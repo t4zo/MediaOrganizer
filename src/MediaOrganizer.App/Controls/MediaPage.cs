@@ -38,7 +38,7 @@ public sealed class MediaPage : TemplatedControl
     private const double CardOverflow = 22;
 
     /// <summary>A barra inferior (cresce com o conteúdo), a folga dela até a base (14) e um respiro (14).</summary>
-    private double BarRoom => _bottomBar is { IsEffectivelyVisible: true } bar ? bar.Bounds.Height + 14 + 14 : 0;
+    internal double BarRoom => _bottomBar is { IsEffectivelyVisible: true } bar ? bar.Bounds.Height + 14 + 14 : 0;
 
     private GlassPanel? _bottomBar;
 

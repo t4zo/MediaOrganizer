@@ -7,6 +7,7 @@ using Avalonia.Layout;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using MediaOrganizer.App.Controls;
+using MediaOrganizer.App.Services;
 using MediaOrganizer.App.Tests.Support;
 using MediaOrganizer.App.ViewModels;
 using MediaOrganizer.App.Views;
@@ -241,6 +242,50 @@ public sealed class Screens
         await ShotAsync("vazio");
         await subtitles.AnalyzeCommand.ExecuteAsync(null);
         await ShotAsync("aviso");
+    });
+
+    [Theory(Explicit = true)]
+    [InlineData("claro", "g", 1280, 820)]
+    [InlineData("claro", "p", 980, 620)]
+    [InlineData("escuro", "g", 1280, 820)]
+    [InlineData("escuro", "p", 980, 620)]
+    public Task Others(string theme, string size, int width, int height) => Ui.Run(async () =>
+    {
+        var appTheme = theme == "escuro" ? AppTheme.Dark : AppTheme.Light;
+        string Name(string state) => $"out-{state}-{size}-{theme}";
+
+        using (var app = OtherViewsTests.OpenOnboarding(width, height, appTheme))
+        {
+            app.Shot(Name("inicio"));
+            var onboarding = (OnboardingViewModel)app.Shell.CurrentPage!;
+            onboarding.ApiKey = "chave errada";
+            app.Tmdb.Failure = System.Net.HttpStatusCode.Unauthorized;
+            await onboarding.TestKeyCommand.ExecuteAsync(null);
+            app.Shot(Name("inicio-recusada"));
+        }
+        using (var app = OtherViewsTests.OpenHistory(width, height, appTheme))
+        {
+            app.Get<HistoryViewModel>().Batches[1].IsExpanded = true;
+            app.Shot(Name("historico"));
+            var shell = app.Get<ShellServices>();
+            app.Get<HistoryViewModel>().Batches[0].RemoveBackupsCommand.Execute(null);
+            app.Shot(Name("confirmar"));
+            shell.Dialog!.Cancel();
+            app.Get<HistoryViewModel>().Batches[0].UndoCommand.Execute(null);
+            app.Shot(Name("desfazer"));
+            shell.Dialog!.Cancel();
+            await SampleLibrary.OpenMatchAsync(app);
+            await Task.Delay(350, TestContext.Current.CancellationToken);
+            app.Shot(Name("correspondencia"));
+            shell.Dialog!.Cancel();
+        }
+        using (var app = await SampleLibrary.OpenSubtitlesAsync(new FakeSubtitleProvider("OpenSubtitles") { RemainingDownloads = 18 }, width, height, appTheme))
+        {
+            app.Get<ShellServices>().ShowToast("Desfeito com 3 erro(s). Primeiro erro: não foi possível mover o arquivo porque ele está aberto em outro programa.",
+                isError: true, actionText: "Tentar de novo", action: () => Task.CompletedTask);
+            await Task.Delay(350, TestContext.Current.CancellationToken);
+            app.Shot(Name("notificacao"));
+        }
     });
 
     [Theory(Explicit = true)]
