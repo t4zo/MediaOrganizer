@@ -93,9 +93,6 @@
       <StaticResource x:Key="ToolTipBackground" ResourceKey="CardBrush" />
       <StaticResource x:Key="ToolTipBorderBrush" ResourceKey="SeparatorBrush" />
       <StaticResource x:Key="ToolTipForeground" ResourceKey="TextBrush" />
-      <StaticResource x:Key="ExpanderHeaderBackground" ResourceKey="FillBrush" />
-      <StaticResource x:Key="ExpanderHeaderBackgroundPointerOver" ResourceKey="ListSelectionBrush" />
-      <StaticResource x:Key="ExpanderHeaderBackgroundPressed" ResourceKey="ListSelectionBrush" />
       <StaticResource x:Key="ToggleSwitchFillOff" ResourceKey="ListSelectionBrush" />
       <StaticResource x:Key="ToggleSwitchFillOffPointerOver" ResourceKey="ListSelectionBrush" />
       <StaticResource x:Key="ToggleSwitchFillOffPressed" ResourceKey="ListSelectionBrush" />
@@ -109,11 +106,6 @@
       <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="Transparent" />
       <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="Transparent" />
       <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled" Color="Transparent" />
-      <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="Transparent" />
-      <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPointerOver" Color="Transparent" />
-      <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPressed" Color="Transparent" />
-      <SolidColorBrush x:Key="ExpanderContentBackground" Color="Transparent" />
-      <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="Transparent" />
       <SolidColorBrush x:Key="ToggleSwitchStrokeOff" Color="Transparent" />
       <SolidColorBrush x:Key="ToggleSwitchStrokeOffPointerOver" Color="Transparent" />
       <SolidColorBrush x:Key="ToggleSwitchStrokeOffPressed" Color="Transparent" />
@@ -210,9 +202,6 @@
       <StaticResource x:Key="ToolTipBackground" ResourceKey="CardBrush" />
       <StaticResource x:Key="ToolTipBorderBrush" ResourceKey="SeparatorBrush" />
       <StaticResource x:Key="ToolTipForeground" ResourceKey="TextBrush" />
-      <StaticResource x:Key="ExpanderHeaderBackground" ResourceKey="FillBrush" />
-      <StaticResource x:Key="ExpanderHeaderBackgroundPointerOver" ResourceKey="ListSelectionBrush" />
-      <StaticResource x:Key="ExpanderHeaderBackgroundPressed" ResourceKey="ListSelectionBrush" />
       <StaticResource x:Key="ToggleSwitchFillOff" ResourceKey="ListSelectionBrush" />
       <StaticResource x:Key="ToggleSwitchFillOffPointerOver" ResourceKey="ListSelectionBrush" />
       <StaticResource x:Key="ToggleSwitchFillOffPressed" ResourceKey="ListSelectionBrush" />
@@ -226,11 +215,6 @@
       <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="Transparent" />
       <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="Transparent" />
       <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled" Color="Transparent" />
-      <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="Transparent" />
-      <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPointerOver" Color="Transparent" />
-      <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPressed" Color="Transparent" />
-      <SolidColorBrush x:Key="ExpanderContentBackground" Color="Transparent" />
-      <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="Transparent" />
       <SolidColorBrush x:Key="ToggleSwitchStrokeOff" Color="Transparent" />
       <SolidColorBrush x:Key="ToggleSwitchStrokeOffPointerOver" Color="Transparent" />
       <SolidColorBrush x:Key="ToggleSwitchStrokeOffPressed" Color="Transparent" />

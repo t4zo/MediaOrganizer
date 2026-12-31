@@ -60,7 +60,7 @@ public sealed partial class SubtitleFolderViewModel : ObservableObject
     };
 
     /// <summary>"Faltam 8 pt-BR · 3 en", sem separar o número do idioma ao quebrar a linha.</summary>
-    public string MissingText => "Faltam " + string.Join(" · ", Plan.MissingByLanguage.Select(m => $"{m.Count}\u00A0{m.Language}"));
+    public string MissingText => (Plan.MissingCount == 1 ? "Falta " : "Faltam ") + string.Join(" · ", Plan.MissingByLanguage.Select(m => $"{m.Count}\u00A0{m.Language}"));
 
     public string FoundText => Plan.MissingCount == 0 ? "" : string.Create(CultureInfo.CurrentCulture, $"{Plan.FoundCount} de {Plan.MissingCount} encontradas");
 

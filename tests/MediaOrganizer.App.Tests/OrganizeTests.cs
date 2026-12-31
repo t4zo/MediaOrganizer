@@ -109,6 +109,27 @@ public sealed class OrganizeTests
         Assert.Equal(app.Library.Root, app.Get<OrganizeViewModel>().LibraryPath);
     });
 
+    [Theory]
+    [InlineData("Dark", 1280, 56, 56)]
+    [InlineData("House of the Dragon", 1280, 34, 55)]
+    [InlineData("Dark", 980, 40, 40)]
+    [InlineData("Better Call Saul", 980, 24, 39)]
+    public Task TitleShrinksInsteadOfBeingCut(string name, int width, double smallest, double largest) => Ui.Run(async () =>
+    {
+        using var app = new AppHarness(a =>
+        {
+            a.Library.File($"{name}/{name}.S01E01.mkv");
+            a.Tmdb.Search(name, "en-US", (1, name, name, "en")).ShowWithSeasons(1, name, "en", 1).SeasonWithDates(1, 1, "en-US", (1, "Um", "2020-01-01"));
+        }, width, width == 980 ? 620 : 820);
+        await app.Get<OrganizeViewModel>().AnalyzeCommand.ExecuteAsync(null);
+        AppHarness.Pump();
+
+        var title = ((Control)Page(app).Hero!).GetVisualDescendants().OfType<HeroTitle>().Single();
+        Assert.Equal(name, title.Text);
+        Assert.False(title.TextLayout.TextLines[0].HasCollapsed, $"cortado com {title.FontSize} px em {title.Bounds.Width} px");
+        Assert.InRange(title.FontSize, smallest, largest);
+    });
+
     [Fact]
     public Task LongNameStaysOnOneLine() => Ui.Run(async () =>
     {
@@ -118,7 +139,7 @@ public sealed class OrganizeTests
         AppHarness.Pump();
 
         var page = Page(app);
-        var title = ((Control)page.Hero!).GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("heroTitle"));
+        var title = ((Control)page.Hero!).GetVisualDescendants().OfType<HeroTitle>().Single();
         Assert.Equal(name, title.Text);
         Assert.True(title.Bounds.Height < 60);
         Assert.True(title.TextLayout.TextLines[0].HasCollapsed);

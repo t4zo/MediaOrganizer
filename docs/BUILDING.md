@@ -28,9 +28,20 @@ cd MediaOrganizer
 dotnet restore
 dotnet build
 dotnet test --project tests/MediaOrganizer.Core.Tests
+dotnet test --project tests/MediaOrganizer.App.Tests
 ```
 
-Os testes não acessam a internet: o TMDb é simulado. Eles cobrem o parser (com os casos de [`docs/test-cases.json`](test-cases.json)), legendas, conflitos, fingerprint, aplicar/desfazer e filmes, usando bibliotecas temporárias em disco.
+Os testes não acessam a internet: o TMDb é simulado. Os do Core cobrem o parser (com os casos de [`docs/test-cases.json`](test-cases.json)), legendas, conflitos, fingerprint, aplicar/desfazer e filmes, usando bibliotecas temporárias em disco. Os da App abrem as telas de verdade sem mostrar janela e conferem comandos, posições e contraste.
+
+Dois grupos de testes da App só rodam a pedido:
+
+```bash
+# fotos de todas as telas e estados em artifacts/telas/ (fora do git), para conferir a olho
+dotnet test --project tests/MediaOrganizer.App.Tests --filter-method "*Screens.*" --explicit only
+
+# recria as imagens de docs/images/ (Windows PowerShell: $env:DOCS_IMAGES = "1"; dotnet test …)
+DOCS_IMAGES=1 dotnet test --project tests/MediaOrganizer.App.Tests --filter-method "*DocsImages.*"
+```
 
 ## 3. Rodar em modo de desenvolvimento
 

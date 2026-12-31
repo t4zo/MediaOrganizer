@@ -278,6 +278,16 @@ public sealed class CollectionViewTests
     });
 
     [Fact]
+    public Task OneMissingEpisodeIsSingular() => Ui.Run(async () =>
+    {
+        using var app = await SampleLibrary.OpenCollectionAsync(1, 0, arrange: a => a.Library.File("Falta 01/Falta 01 S01E02.mkv"));
+
+        var series = Assert.Single(app.Get<CollectionViewModel>().Series);
+        Assert.Equal("Falta 1", series.StatusText);
+        Assert.Equal("Falta 1", Assert.Single(series.AllSeasons).StateText);
+    });
+
+    [Fact]
     public Task CardsSayWhatIsMissing() => Ui.Run(async () =>
     {
         using var app = await SampleLibrary.OpenAsync();

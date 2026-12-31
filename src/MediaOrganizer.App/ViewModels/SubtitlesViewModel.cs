@@ -157,8 +157,6 @@ public sealed partial class SubtitlesViewModel : ObservableObject, IHasPageArt
         set => IsMovies = value == 1;
     }
 
-    public bool HasNotices => Notices.Count > 0;
-
     public int SelectedCount => Folders.Sum(f => f.SelectedCount);
     public int MissingFolderCount => Folders.Count(f => f.IsMissing);
     public int CompleteCount => Folders.Count(f => f.IsComplete);
@@ -508,7 +506,6 @@ public sealed partial class SubtitlesViewModel : ObservableObject, IHasPageArt
     {
         Notices.Clear();
         foreach (var notice in _providers.Notices()) Notices.Add(notice);
-        OnPropertyChanged(nameof(HasNotices));
         OnPropertyChanged(nameof(QuotaText));
         OnPropertyChanged(nameof(HasQuota));
     }

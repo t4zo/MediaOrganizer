@@ -57,10 +57,12 @@ public sealed partial class SeriesReportViewModel : ObservableObject
     {
         CollectionStatus.Complete when Report.Aired == 0 => "Aguardando estreia",
         CollectionStatus.Complete => "Completa",
-        CollectionStatus.Incomplete => $"Faltam {Report.MissingCount}",
+        CollectionStatus.Incomplete => MissingText(Report.MissingCount),
         CollectionStatus.NoMatch => "Sem correspondência",
         _ => "Erro",
     };
+
+    internal static string MissingText(int count) => count == 1 ? "Falta 1" : $"Faltam {count}";
 
     /// <summary>A situação no cartão: nas completas, o tamanho da série diz mais que "Completa".</summary>
     public string CardText => !IsComplete ? StatusText : Report.Aired switch
@@ -121,7 +123,7 @@ public sealed class SeasonReportViewModel(SeasonReport season)
         Season.Aired == 0 ? "Aguardando estreia"
         : Season.IsNotStarted ? "Não iniciada"
         : Season.IsComplete ? "Completa"
-        : $"Faltam {Season.Missing.Count}";
+        : SeriesReportViewModel.MissingText(Season.Missing.Count);
 }
 
 /// <summary>Uma linha de episódio: número, título, data de exibição e situação.</summary>

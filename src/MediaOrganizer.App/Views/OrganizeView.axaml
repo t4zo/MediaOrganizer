@@ -124,7 +124,7 @@
       <Panel>
         <StackPanel x:DataType="vm:FolderViewModel" DataContext="{Binding SelectedFolder}" Spacing="4"
                     IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
-          <TextBlock Classes="heroTitle" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
+          <controls:HeroTitle Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
           <TextBlock Text="{Binding Subtitle}" ToolTip.Tip="{Binding Path}" FontSize="15" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
         </StackPanel>
       </Panel>

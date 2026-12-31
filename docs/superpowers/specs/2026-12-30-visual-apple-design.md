@@ -1,6 +1,6 @@
 # Novo visual do MediaOrganizer (estilo Apple, com vidro)
 
-Estado: **aprovado em 30/12/2026**. Nada foi implementado ainda.
+Estado: **aprovado em 30/12/2026 e implementado em 31/12/2026**. O uso está no [README](../../../README.md); as regras e os arquivos gravados, em [SPEC.md](../../SPEC.md).
 
 Mockups: [quadro "Mockups do MediaOrganizer"](https://claude.ai/artifact/MzWZTcbh9RUNxNqe7in9NV), página "Versão 4, final". O quadro é privado; as imagens abaixo são cópias dele. Pôsteres e fundos são desenhos provisórios: no app, eles vêm do TMDb.
 
@@ -150,7 +150,7 @@ O plano dessas pastas continua sem correspondência (`Match` nulo), para não mu
 - **Nenhum conteúdo passa por baixo do menu** (pedido do usuário): pôsteres, listas, textos e botões ficam sempre à direita dele, inclusive ao rolar para o lado. Atrás do vidro só há imagem decorativa: a arte de fundo no Organizar, na série aberta e nas Legendas, e o reflexo na Coleção (seção 6).
 - Itens do menu com 40 px. O texto de atribuição ao TMDb continua no rodapé do menu.
 - Nas boas-vindas não há menu, como hoje.
-- **Janela pequena (P):** o mínimo continua 980×620. Abaixo de 1.100 px de largura, a lista de pastas cai de 300 para 240 px, "Alterar" vira só ícone e o título sobre a arte cai para 40 px. Títulos longos ocupam uma linha, com reticências e dica.
+- **Janela pequena (P):** o mínimo continua 980×620. Abaixo de 1.100 px de largura, a lista de pastas cai de 300 para 240 px, "Alterar" vira só ícone e o título sobre a arte cai para 40 px. Títulos longos ocupam uma linha. Em Organizar e Legendas eles diminuem até 60% do tamanho para caber; se ainda não couberem, e na série aberta, terminam em reticências, com o nome inteiro na dica.
 
 ### Organizar
 

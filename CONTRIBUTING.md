@@ -9,14 +9,16 @@ Siga [docs/BUILDING.md](docs/BUILDING.md) para instalar o .NET 10 e compilar. Re
 ```bash
 dotnet build
 dotnet test --project tests/MediaOrganizer.Core.Tests
+dotnet test --project tests/MediaOrganizer.App.Tests
 dotnet run --project src/MediaOrganizer.App
 ```
 
 ## Estrutura
 
 - `src/MediaOrganizer.Core` — todas as regras (parser, TMDb, planejamento, execução). **Sem dependência de UI.**
-- `src/MediaOrganizer.App` — interface Avalonia em MVVM (`Views/*.axaml` + `ViewModels/`).
+- `src/MediaOrganizer.App` — interface Avalonia em MVVM (`Views/*.axaml` + `ViewModels/`); peças reutilizáveis em `Controls/`, cores e medidas em `Styles/`.
 - `tests/MediaOrganizer.Core.Tests` — testes xUnit; o TMDb é simulado (`FakeTmdb`).
+- `tests/MediaOrganizer.App.Tests` — testes das telas de verdade, sem abrir janela (`AppHarness`).
 - `docs/` — documentação e `test-cases.json`.
 
 Detalhes em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

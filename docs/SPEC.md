@@ -278,10 +278,17 @@ Lixo é enviado à Lixeira do sistema (Windows: Shell `SHFileOperation` com `FOF
 {
   "version": 1,
   "folders": {
-    "Series/Series/Dark": { "hash": "9f1c…", "tmdbId": 70523, "processedAt": "2026-10-19T23:51:02-03:00" }
+    "Series/Series/Dark": {
+      "hash": "9f1c…",
+      "tmdbId": 70523,
+      "processedAt": "2026-10-19T23:51:02-03:00",
+      "posterPath": "/capa.jpg",
+      "backdropPath": "/fundo.jpg"
+    }
   }
 }
 ```
+`posterPath` e `backdropPath` são os caminhos de imagem devolvidos pelo TMDb (`null` se a obra não tiver), para mostrar a capa e o fundo de uma pasta `AlreadyProcessed` sem consultar o TMDb. São gravados junto com o fingerprint. Um registro novo da mesma obra (mesmo `tmdbId`) feito sem conhecer as imagens mantém as que já estavam guardadas; se a obra mudou, elas são descartadas. Registros antigos não têm os campos: nesse caso, usa a resposta do TMDb que estiver no cache, se houver.
 
 ---
 
@@ -303,9 +310,11 @@ Somente para séries. Usa a mesma varredura (1.1–1.3) e as **correspondências
    | não (futuro ou sem data) | sim | `PresentNotAired` — "Na pasta (ainda não exibido)" | não |
 
    Arquivos de episódios que o TMDb não lista são desconsiderados.
-6. Temporadas sem nenhum episódio oficial são omitidas. Na interface, a primeira temporada regular começa expandida e as demais (e os especiais) recolhidas.
+6. Temporadas sem nenhum episódio oficial são omitidas.
 7. Status da série: `Incomplete` se alguma temporada **regular** (≠ 0) tiver faltando; senão `Complete`. Os especiais aparecem à parte e não entram no progresso (`presentes / exibidos` das temporadas regulares).
 8. "Atualizar" refaz as chamadas ignorando o cache (a resposta nova substitui a cacheada).
+
+**Na interface**: as séries aparecem como capas em duas prateleiras, em ordem alfabética: "Para completar" (`Incomplete`, `NoMatch` e `Error`) e "Completas". Com um filtro ou uma busca, vira uma grade só. Clicar numa capa abre a série, com as temporadas lado a lado (ou numa lista, quando não cabem) e a tabela de episódios da temporada escolhida; a primeira temporada regular começa escolhida e os especiais ficam por último. `Esc` volta para as capas. `F5` verifica a coleção; com uma série aberta, atualiza só ela, ignorando o cache.
 
 **Exportação** (somente faltando das temporadas regulares, séries em ordem alfabética):
 - CSV com `;`, UTF-8 com BOM, cabeçalho `Série;Temporada;Episódio;Título;Exibido em`; data `yyyy-MM-dd`; campos com `;`, `"` ou quebra de linha entre aspas (aspas duplicadas).
@@ -375,6 +384,7 @@ Pasta `data/`, resolvida nesta ordem:
   "skipTmdbKey": false,
   "lastLibraryPath": "E:\\Series",
   "lastKind": "Series",
+  "theme": "System",
   "renameSubtitles": true,
   "includeSpecials": true,
   "ignoredFolders": ["Extras", "Featurettes", "…"],
@@ -395,6 +405,6 @@ Pasta `data/`, resolvida nesta ordem:
   "matches": { "Series/Dark": 70523, "Series/Round 6": 93405 }
 }
 ```
-`skipTmdbKey` = o usuário escolheu "Continuar sem chave"; as boas-vindas não aparecem de novo. Toda gravação é atômica (escreve `arquivo.tmp` e substitui). Configurações sem os campos de legenda (v1.1) recebem os padrões acima. Chaves e a senha do OpenSubtitles ficam em texto puro, como a chave do TMDb.
+`skipTmdbKey` = o usuário escolheu "Continuar sem chave"; as boas-vindas não aparecem de novo. `theme` = `System` (acompanha o computador; padrão, também quando o campo não existe), `Light` ou `Dark`. A tela Configurações não tem botão Salvar: escolhas são gravadas na hora e textos, ao sair do campo, da tela ou do app. O tema muda na hora; o resto vale a partir da próxima análise. Toda gravação é atômica (escreve `arquivo.tmp` e substitui). Configurações sem os campos de legenda (v1.1) recebem os padrões acima. Chaves e a senha do OpenSubtitles ficam em texto puro, como a chave do TMDb.
 
-`cache/` guarda as respostas do TMDb (7 dias; vencidas, só servem ao modo offline) e, em `cache/subtitles/`, as buscas nos sites de legenda (1 dia; a chave do site nunca entra na chave do cache).
+`cache/` guarda as respostas do TMDb (7 dias; vencidas, só servem ao modo offline) e, em `cache/subtitles/`, as buscas nos sites de legenda (1 dia; a chave do site nunca entra na chave do cache). Em `cache/images/` ficam as capas e os fundos baixados de `https://image.tmdb.org/t/p/<tamanho><caminho>` (`w154` nas listas, `w342` na Coleção, `w1280` nos fundos), até 200 MB; passando disso, saem as imagens usadas há mais tempo. Imagem é decoração: qualquer falha ao baixar deixa um desenho neutro no lugar, sem erro para o usuário.

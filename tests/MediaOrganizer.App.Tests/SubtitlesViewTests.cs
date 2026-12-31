@@ -219,6 +219,16 @@ public sealed class SubtitlesViewTests
     });
 
     [Fact]
+    public Task OneMissingSubtitleIsSingular() => Ui.Run(async () =>
+    {
+        using var app = await SampleLibrary.OpenSubtitlesAsync(new FakeSubtitleProvider("OpenSubtitles"), arrange: a => a.Library.File("Severance/Severance.S01E01.en.srt"));
+        var folders = app.Get<SubtitlesViewModel>().Folders;
+
+        Assert.Equal("Falta 1\u00A0pt-BR", folders.Single(f => f.FolderName == "Severance").StatusText);
+        Assert.StartsWith("Faltam ", folders.Single(f => f.FolderName == "Dark").StatusText, StringComparison.Ordinal);
+    });
+
+    [Fact]
     public Task SelectAllSwitchesToUnselectAll() => Ui.Run(async () =>
     {
         using var app = await SampleLibrary.OpenSubtitlesAsync(new FakeSubtitleProvider("OpenSubtitles"));

@@ -17,10 +17,10 @@
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
   <!-- Títulos sobre a arte: uma linha só; o texto inteiro fica na dica -->
-  <Style Selector="TextBlock.heroTitle">
-    <Setter Property="FontSize" Value="56" />
+  <Style Selector="controls|HeroTitle">
+    <Setter Property="MaxFontSize" Value="56" />
     <Setter Property="FontWeight" Value="Bold" />
-    <Setter Property="LetterSpacing" Value="-2" />
+    <Setter Property="Tracking" Value="-0.0357" />
     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
   </Style>
   <Style Selector="TextBlock.seriesTitle">
@@ -41,21 +41,21 @@
   </Style>
 
   <!-- Estado de uma pasta, série ou arquivo: só texto colorido, sem fundo -->
-  <Style Selector="TextBlock.status, Border.badge > TextBlock">
+  <Style Selector="TextBlock.status">
     <Setter Property="FontSize" Value="13" />
     <Setter Property="FontWeight" Value="Medium" />
     <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
   </Style>
-  <Style Selector="TextBlock.status.changes, Border.badge.changes > TextBlock">
+  <Style Selector="TextBlock.status.changes">
     <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
   </Style>
-  <Style Selector="TextBlock.status.review, Border.badge.review > TextBlock">
+  <Style Selector="TextBlock.status.review">
     <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
   </Style>
-  <Style Selector="TextBlock.status.done, Border.badge.done > TextBlock">
+  <Style Selector="TextBlock.status.done">
     <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
   </Style>
-  <Style Selector="TextBlock.status.problem, Border.badge.problem > TextBlock">
+  <Style Selector="TextBlock.status.problem">
     <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
   </Style>
 
@@ -265,18 +265,8 @@
     <Setter Property="MinHeight" Value="72" />
   </Style>
   <!-- Sobre a seleção, só a cor principal tem contraste; o ícone ao lado mantém a cor do estado -->
-  <Style Selector="ListBoxItem:selected TextBlock.caption, ListBoxItem:selected TextBlock.muted, ListBoxItem:selected TextBlock.status, ListBoxItem:selected Border.badge > TextBlock">
+  <Style Selector="ListBoxItem:selected TextBlock.caption, ListBoxItem:selected TextBlock.muted, ListBoxItem:selected TextBlock.status">
     <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-  </Style>
-
-  <!-- Linha de arquivo -->
-  <Style Selector="Border.row">
-    <Setter Property="Padding" Value="12,8" />
-    <Setter Property="CornerRadius" Value="14" />
-    <Setter Property="Background" Value="Transparent" />
-  </Style>
-  <Style Selector="Border.row.dimmed TextBlock">
-    <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
   </Style>
 
   <!-- Linha da prévia: nome atual em cima, nome novo embaixo -->
@@ -314,9 +304,6 @@
     <Setter Property="Background" Value="{DynamicResource FillBrush}" />
     <Setter Property="CornerRadius" Value="3" />
   </Style>
-  <Style Selector="Expander">
-    <Setter Property="CornerRadius" Value="16" />
-  </Style>
 
   <!-- Texto à esquerda da chave, na mesma linha -->
   <Style Selector="ToggleSwitch.inline /template/ ContentPresenter#PART_ContentPresenter">
@@ -340,9 +327,8 @@
   </Style>
 
   <!-- Páginas com arte -->
-  <Style Selector="controls|MediaPage:compact TextBlock.heroTitle">
-    <Setter Property="FontSize" Value="40" />
-    <Setter Property="LetterSpacing" Value="-1.4" />
+  <Style Selector="controls|MediaPage:compact controls|HeroTitle">
+    <Setter Property="MaxFontSize" Value="40" />
   </Style>
   <Style Selector="controls|MediaPage:compact Button.collapsible">
     <Setter Property="Width" Value="40" />
@@ -369,7 +355,7 @@
       </FocusAdornerTemplate>
     </Setter>
   </Style>
-  <Style Selector="ListBoxItem, Expander">
+  <Style Selector="ListBoxItem">
     <Setter Property="FocusAdorner">
       <FocusAdornerTemplate>
         <Border BorderThickness="2" CornerRadius="14" BorderBrush="{DynamicResource AccentTextBrush}">

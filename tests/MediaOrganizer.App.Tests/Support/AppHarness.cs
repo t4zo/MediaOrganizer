@@ -83,12 +83,17 @@ internal sealed class AppHarness : IDisposable
     /// <summary>Guarda a tela em <c>artifacts/telas/</c> (fora do git) para conferência visual.</summary>
     public void Shot(string name) => Shot(Window, name);
 
-    public static void Shot(Avalonia.Controls.TopLevel window, string name)
+    public static void Shot(Avalonia.Controls.TopLevel window, string name) =>
+        Save(window, Path.Combine(Directory.CreateDirectory(RepoRoot.Combine("artifacts", "telas")).FullName, name + ".png"));
+
+    /// <summary>Guarda a tela num arquivo PNG.</summary>
+    public void Save(string path) => Save(Window, path);
+
+    private static void Save(Avalonia.Controls.TopLevel window, string path)
     {
         Pump();
-        var directory = Directory.CreateDirectory(RepoRoot.Combine("artifacts", "telas")).FullName;
         using var frame = window.CaptureRenderedFrame()!;
-        frame.Save(Path.Combine(directory, name + ".png"), new PngBitmapEncoderOptions());
+        frame.Save(path, new PngBitmapEncoderOptions());
     }
 
     public static byte[] SolidImage(int width, int height, Color color)
