@@ -12,9 +12,6 @@
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource AppBackgroundBrush}">
 
-  <Window.KeyBindings>
-    <KeyBinding Gesture="Escape" Command="{Binding CloseDialogCommand}" />
-  </Window.KeyBindings>
 
   <Panel>
     <!-- Imagem decorativa: a única coisa que passa por trás do menu -->

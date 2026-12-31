@@ -15,6 +15,7 @@ public sealed partial class SeriesReportViewModel : ObservableObject
         _owner = owner;
         Report = report;
         (Seasons, Specials) = BuildSeasons(report);
+        SelectedSeason = Season(null);
     }
 
     /// <summary>A primeira temporada começa expandida; as demais e os especiais, recolhidos.</summary>
@@ -25,11 +26,24 @@ public sealed partial class SeriesReportViewModel : ObservableObject
         return (seasons, specials);
     }
 
+    /// <summary>A temporada pedida ou, sem ela, a primeira.</summary>
+    private SeasonReportViewModel? Season(int? number) =>
+        AllSeasons.FirstOrDefault(s => s.Season.Season == number) ?? (AllSeasons is [var first, ..] ? first : null);
+
     public SeriesReport Report { get; private set; }
 
     public IReadOnlyList<SeasonReportViewModel> Seasons { get; private set; }
     public SeasonReportViewModel? Specials { get; private set; }
     public bool HasSpecials => Specials is not null;
+
+    /// <summary>As temporadas regulares e, por último, os especiais.</summary>
+    public IReadOnlyList<SeasonReportViewModel> AllSeasons => Specials is null ? Seasons : [.. Seasons, Specials];
+
+    [ObservableProperty]
+    public partial SeasonReportViewModel? SelectedSeason { get; set; }
+
+    /// <summary>Acima de seis temporadas o seletor não cabe na largura e vira uma lista suspensa.</summary>
+    public bool UseSeasonList => Seasons.Count > 6;
 
     public string Name => Report.Show?.PreferredTitle ?? Report.Folder.Name;
     public string FolderName => Report.Folder.Name;
@@ -51,6 +65,14 @@ public sealed partial class SeriesReportViewModel : ObservableObject
     };
 
     public string ProgressText => Report.Aired == 0 ? "Nenhum episódio exibido" : $"{Report.Present}/{Report.Aired} episódios";
+    public string PresentText => $"{Report.Present} de {Report.Aired}";
+    public string TotalsText => Report.Show is not { } show ? "" : string.Join(", ", new[]
+    {
+        show.Year?.ToString(CultureInfo.InvariantCulture),
+        Seasons.Count == 1 ? "1 temporada" : $"{Seasons.Count} temporadas",
+        Report.Aired == 1 ? "1 episódio" : $"{Report.Aired} episódios",
+    }.OfType<string>());
+
     public double ProgressPercent => Report.Aired == 0 ? 0 : Report.Present * 100.0 / Report.Aired;
 
     public string? PosterPath => Report.Show?.PosterPath;
@@ -61,7 +83,9 @@ public sealed partial class SeriesReportViewModel : ObservableObject
     internal void Replace(SeriesReport report)
     {
         Report = report;
+        var season = SelectedSeason?.Season.Season;
         (Seasons, Specials) = BuildSeasons(report);
+        SelectedSeason = Season(season);
         OnPropertyChanged(string.Empty);
     }
 

@@ -81,7 +81,7 @@
             </WrapPanel>
           </StackPanel>
 
-          <ListBox Classes="folders" ItemsSource="{Binding VisibleSeries}" SelectedItem="{Binding SelectedSeries}">
+          <ListBox Classes="folders" ItemsSource="{Binding VisibleSeries}" SelectedItem="{Binding OpenSeries, Mode=OneWay}" SelectionChanged="OnSelectionChanged">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:SeriesReportViewModel">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
@@ -107,8 +107,8 @@
       <Border Grid.Column="1" Classes="card" Padding="0">
         <Panel>
           <TextBlock Classes="muted" Text="Selecione uma série à esquerda." HorizontalAlignment="Center" VerticalAlignment="Center"
-                     IsVisible="{Binding SelectedSeries, Converter={x:Static ObjectConverters.IsNull}}" />
-          <DockPanel DataContext="{Binding SelectedSeries}" IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
+                     IsVisible="{Binding OpenSeries, Converter={x:Static ObjectConverters.IsNull}}" />
+          <DockPanel DataContext="{Binding OpenSeries}" IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
             <DockPanel x:DataType="vm:SeriesReportViewModel">
 
               <Border DockPanel.Dock="Top" Padding="18,16" BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,0,0,1">

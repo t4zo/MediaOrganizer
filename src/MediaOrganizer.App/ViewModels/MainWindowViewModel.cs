@@ -69,7 +69,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         };
     }
 
-    /// <summary>Esc fecha o diálogo aberto.</summary>
+    /// <summary>Esc fecha o diálogo aberto; sem diálogo, volta da vista aberta na página.</summary>
     [RelayCommand]
-    private void CloseDialog() => Shell.Dialog?.Cancel();
+    private void CloseDialog()
+    {
+        if (Shell.Dialog is { } dialog) dialog.Cancel();
+        else (CurrentPage as IHandlesBack)?.TryGoBack();
+    }
 }

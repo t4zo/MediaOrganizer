@@ -95,6 +95,21 @@ public sealed class OrganizeTests
     });
 
     [Fact]
+    public Task EscGivesUpTheTypedPath() => Ui.Run(() =>
+    {
+        using var app = new AppHarness();
+        var pill = app.Window.GetVisualDescendants().OfType<PathPill>().Single(p => p.IsEffectivelyVisible);
+
+        pill.BeginEdit();
+        app.Window.KeyTextInput("/outra");
+        app.Window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        AppHarness.Pump();
+
+        Assert.False(pill.IsEditing);
+        Assert.Equal(app.Library.Root, app.Get<OrganizeViewModel>().LibraryPath);
+    });
+
+    [Fact]
     public Task LongNameStaysOnOneLine() => Ui.Run(async () =>
     {
         var name = string.Concat(Enumerable.Repeat("Nome.De.Release.", 6))[..90];
