@@ -2,230 +2,369 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:MediaOrganizer.App.ViewModels"
              xmlns:app="using:MediaOrganizer.App"
+             xmlns:controls="using:MediaOrganizer.App.Controls"
              x:Class="MediaOrganizer.App.Views.SettingsView"
              x:DataType="vm:SettingsViewModel">
 
+  <UserControl.Styles>
+    <!-- O fundo aparece entre as linhas (cada uma tem o próprio) e vira o separador, também quando uma linha some -->
+    <Style Selector="Border.group">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.group > StackPanel">
+      <Setter Property="Spacing" Value="1" />
+      <Setter Property="Background" Value="{DynamicResource SeparatorBrush}" />
+    </Style>
+    <Style Selector="TextBlock.h3, TextBlock.footer">
+      <Setter Property="Margin" Value="18,0" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style Selector="controls|SettingRow ComboBox, controls|SettingRow NumericUpDown, controls|SettingRow TextBox.quiet">
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="CornerRadius" Value="18" />
+    </Style>
+    <Style Selector="controls|SettingRow ToggleSwitch">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Margin" Value="0,0,8,0" />
+    </Style>
+    <!-- Parece texto até passar o mouse ou receber o foco -->
+    <Style Selector="TextBox.quiet">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="TextAlignment" Value="Right" />
+    </Style>
+    <Style Selector="Button.small">
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="CornerRadius" Value="18" />
+      <Setter Property="Padding" Value="16,0" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="controls|SettingRow Button.icon, controls|SettingRow ToggleButton.icon">
+      <Setter Property="Width" Value="36" />
+      <Setter Property="Height" Value="36" />
+      <Setter Property="MinHeight" Value="36" />
+    </Style>
+
+    <Style Selector="controls|SettingRow Button.icon PathIcon, controls|SettingRow ToggleButton.icon PathIcon">
+      <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+    </Style>
+
+    <!-- Linha inteira clicável -->
+    <Style Selector="Button.line, ToggleButton.line">
+      <Setter Property="MinHeight" Value="50" />
+      <Setter Property="Padding" Value="18,0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="FontWeight" Value="Normal" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="RenderTransform" Value="{x:Null}" />
+    </Style>
+    <Style Selector="ToggleButton.line:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+
+    <!-- Miniaturas dos temas -->
+    <Style Selector="TabStrip.themes">
+      <Setter Property="ItemsPanel">
+        <ItemsPanelTemplate><UniformGrid Rows="1" ColumnSpacing="12" /></ItemsPanelTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="TabStrip.themes TabStripItem" x:DataType="vm:ThemeOption">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" Background="Transparent" />
+        </ControlTemplate>
+      </Setter>
+      <Setter Property="FocusAdorner">
+        <FocusAdornerTemplate>
+          <Border BorderThickness="2" CornerRadius="17" BorderBrush="{DynamicResource AccentTextBrush}" />
+        </FocusAdornerTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="TabStrip.themes TabStripItem Border.frame">
+      <Setter Property="BorderThickness" Value="3" />
+      <Setter Property="CornerRadius" Value="17" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="TabStrip.themes TabStripItem:selected Border.frame">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentTextBrush}" />
+    </Style>
+    <Style Selector="TabStrip.themes TabStripItem Ellipse.dot">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="TabStrip.themes TabStripItem:selected Ellipse.dot">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="TabStrip.themes TabStripItem:selected Ellipse.ring">
+      <Setter Property="Stroke" Value="{DynamicResource AccentTextBrush}" />
+    </Style>
+  </UserControl.Styles>
+
   <ScrollViewer>
-    <StackPanel Margin="24,20" Spacing="16" MaxWidth="820" HorizontalAlignment="Left">
+    <StackPanel Margin="24,18,24,28" Spacing="22" Width="640" HorizontalAlignment="Center">
       <StackPanel Spacing="4">
         <TextBlock Classes="h1" Text="Configurações" />
         <TextBlock Classes="muted" Text="As alterações valem a partir da próxima análise." />
       </StackPanel>
 
-      <Border Classes="card">
-        <StackPanel Spacing="10">
-          <TextBlock Classes="h3" Text="TMDb" />
-          <TextBlock Classes="muted" TextWrapping="Wrap"
-                     Text="Cole a “Chave da API” (v3) ou o “Token de leitura” (v4) da sua conta no TMDb. Sem chave, a tela Organizar usa os títulos dos nomes dos arquivos." />
-          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-            <TextBox Text="{Binding ApiKey}" PasswordChar="•" RevealPassword="{Binding #Reveal.IsChecked}" PlaceholderText="API key do TMDb" />
-            <ToggleButton x:Name="Reveal" Grid.Column="1" ToolTip.Tip="Mostrar/ocultar">
-              <PathIcon Data="{x:Static app:Icons.Key}" />
+      <StackPanel Spacing="8">
+        <TextBlock Classes="h3" Text="Aparência" />
+        <Border Classes="card" Padding="15,15,15,14">
+          <!-- Itens fixos, não por vínculo: ao receber itens depois, o TabStrip escolheria o primeiro e isso seria gravado -->
+          <TabStrip Classes="themes" ItemsSource="{x:Static vm:SettingsViewModel.ThemeOptions}" SelectedIndex="{Binding ThemeIndex}" AutomationProperties.Name="Tema">
+            <TabStrip.ItemTemplate>
+              <DataTemplate x:DataType="vm:ThemeOption">
+                <StackPanel Spacing="8">
+                  <Border Classes="frame">
+                    <Panel Height="104">
+                      <controls:ThemePreview Variants="{Binding Variants}" />
+                      <Border CornerRadius="14" BorderThickness="1" BorderBrush="{DynamicResource SeparatorBrush}" />
+                    </Panel>
+                  </Border>
+                  <StackPanel Orientation="Horizontal" Spacing="7" HorizontalAlignment="Center">
+                    <Panel Width="16" Height="16">
+                      <Ellipse Classes="ring" StrokeThickness="1.5" Stroke="{DynamicResource MutedTextBrush}" />
+                      <Ellipse Classes="dot" Width="8" Height="8" Fill="{DynamicResource AccentTextBrush}" />
+                    </Panel>
+                    <TextBlock Text="{Binding Name}" />
+                  </StackPanel>
+                </StackPanel>
+              </DataTemplate>
+            </TabStrip.ItemTemplate>
+          </TabStrip>
+        </Border>
+        <TextBlock Classes="caption footer" Text="“Sistema” acompanha o tema do computador." />
+      </StackPanel>
+
+      <StackPanel Spacing="8">
+        <TextBlock Classes="h3" Text="TMDb" />
+        <Border Classes="card group">
+          <StackPanel>
+            <controls:SettingRow Label="Chave da API">
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                <TextBox Classes="quiet" Text="{Binding ApiKey}" PasswordChar="•" RevealPassword="{Binding #Reveal.IsChecked}"
+                         PlaceholderText="API key do TMDb" AutomationProperties.Name="API key do TMDb" />
+                <ToggleButton x:Name="Reveal" Classes="subtle icon" Grid.Column="1" ToolTip.Tip="Mostrar/ocultar" AutomationProperties.Name="Mostrar a chave">
+                  <PathIcon Data="{x:Static app:Icons.Eye}" />
+                </ToggleButton>
+                <Button Grid.Column="2" Classes="small" Content="Testar" Command="{Binding TestKeyCommand}" />
+              </Grid>
+            </controls:SettingRow>
+            <Button Classes="line" Command="{Binding OpenTmdbCommand}" Foreground="{DynamicResource AccentTextBrush}">
+              <DockPanel>
+                <PathIcon DockPanel.Dock="Right" Classes="muted" Data="{x:Static app:Icons.External}" />
+                <TextBlock Text="Obter uma chave no site do TMDb" />
+              </DockPanel>
+            </Button>
+          </StackPanel>
+        </Border>
+        <TextBlock Classes="status footer" Classes.done="{Binding KeyValid}" Classes.problem="{Binding KeyRefused}" Text="{Binding KeyStatus}"
+                   IsVisible="{Binding KeyStatus, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <TextBlock Classes="caption footer" Text="Cole a “Chave da API” (v3) ou o “Token de leitura” (v4) da sua conta no TMDb. Sem chave, a tela Organizar usa os títulos dos nomes dos arquivos." />
+      </StackPanel>
+
+      <StackPanel Spacing="8">
+        <TextBlock Classes="h3" Text="Análise" />
+        <Border Classes="card group">
+          <StackPanel>
+            <controls:SettingRow>
+              <ToggleSwitch Classes="inline" Content="Renomear legendas junto com os vídeos" IsChecked="{Binding RenameSubtitles}" />
+            </controls:SettingRow>
+            <controls:SettingRow
+                              Description="Varre as pastas “Specials” e “Season 00” e usa os títulos da temporada 0 do TMDb. Especiais sem número são sugeridos pelo título e começam desmarcados.">
+              <ToggleSwitch Classes="inline" Content="Incluir episódios especiais (temporada 0)" IsChecked="{Binding IncludeSpecials}" />
+            </controls:SettingRow>
+            <ToggleButton x:Name="ShowFolders" Classes="line">
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                <TextBlock Text="Pastas ignoradas (uma por linha)" />
+                <TextBlock Grid.Column="1" Classes="muted" Text="{Binding IgnoredFoldersText}" />
+                <PathIcon Grid.Column="2" Width="18" Height="18" Data="{x:Static app:Icons.ChevronRight}" Classes="chevron muted" Classes.open="{Binding #ShowFolders.IsChecked}" />
+              </Grid>
             </ToggleButton>
-            <Button Grid.Column="2" Content="Testar" Command="{Binding TestKeyCommand}" />
-          </Grid>
-          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding KeyStatus, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <PathIcon Data="{x:Static app:Icons.Check}" Classes="success" IsVisible="{Binding KeyValid}" />
-            <TextBlock Text="{Binding KeyStatus}" />
+            <controls:SettingRow Padding="18,10,18,6" IsVisible="{Binding #ShowFolders.IsChecked}" Description="Extras, making-of, audiobooks... nunca são renomeados.">
+              <TextBox Text="{Binding IgnoredFolders}" AcceptsReturn="True" TextWrapping="NoWrap" Height="180" AutomationProperties.Name="Pastas ignoradas (uma por linha)" />
+            </controls:SettingRow>
+            <ToggleButton x:Name="ShowPatterns" Classes="line">
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                <TextBlock Text="Arquivos de lixo (padrões com * e ?)" />
+                <TextBlock Grid.Column="1" Classes="muted" Text="{Binding JunkPatternsText}" />
+                <PathIcon Grid.Column="2" Width="18" Height="18" Data="{x:Static app:Icons.ChevronRight}" Classes="chevron muted" Classes.open="{Binding #ShowPatterns.IsChecked}" />
+              </Grid>
+            </ToggleButton>
+            <controls:SettingRow Padding="18,10,18,6" IsVisible="{Binding #ShowPatterns.IsChecked}" Description="Listados para envio à Lixeira. Nada é apagado sem confirmação.">
+              <TextBox Text="{Binding JunkPatterns}" AcceptsReturn="True" TextWrapping="NoWrap" Height="180" AutomationProperties.Name="Arquivos de lixo (padrões com * e ?)" />
+            </controls:SettingRow>
           </StackPanel>
-          <Button Classes="subtle" Command="{Binding OpenTmdbCommand}" HorizontalAlignment="Left">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <PathIcon Data="{x:Static app:Icons.External}" />
-              <TextBlock Text="Obter uma chave no site do TMDb" />
-            </StackPanel>
-          </Button>
-        </StackPanel>
-      </Border>
+        </Border>
+      </StackPanel>
 
-      <Border Classes="card">
-        <StackPanel Spacing="12">
-          <TextBlock Classes="h3" Text="Análise" />
-          <CheckBox Content="Renomear legendas junto com os vídeos" IsChecked="{Binding RenameSubtitles}" />
-          <StackPanel Spacing="2">
-            <CheckBox Content="Incluir episódios especiais (temporada 0)" IsChecked="{Binding IncludeSpecials}" />
-            <TextBlock Classes="caption" Margin="28,0,0,0" TextWrapping="Wrap"
-                       Text="Varre as pastas “Specials” e “Season 00” e usa os títulos da temporada 0 do TMDb. Especiais sem número são sugeridos pelo título e começam desmarcados." />
+      <StackPanel Spacing="8">
+        <TextBlock Classes="h3" Text="Legendas" />
+        <Border Classes="card group">
+          <StackPanel>
+            <controls:SettingRow Label="Idiomas (em ordem de prioridade)"
+                                 Description="Códigos separados por vírgula: pt-BR, en, es, fr...">
+              <Grid ColumnDefinitions="*" ColumnSpacing="4">
+                <TextBox Classes="quiet" Text="{Binding SubtitleLanguages}" PlaceholderText="pt-BR, en" AutomationProperties.Name="pt-BR, en" />
+              </Grid>
+            </controls:SettingRow>
+            <controls:SettingRow Label="Quando faltar mais de um idioma">
+              <ComboBox ItemsSource="{Binding LanguageModeOptions}" SelectedIndex="{Binding LanguageModeIndex}" HorizontalAlignment="Right" AutomationProperties.Name="Quando faltar mais de um idioma" />
+            </controls:SettingRow>
+            <controls:SettingRow Label="Legendas para surdos (SDH)">
+              <ComboBox ItemsSource="{Binding HearingImpairedOptions}" SelectedIndex="{Binding HearingImpairedIndex}" HorizontalAlignment="Right" AutomationProperties.Name="Legendas para surdos (SDH)" />
+            </controls:SettingRow>
+            <controls:SettingRow>
+              <ToggleSwitch Classes="inline" Content="Também baixar legendas forçadas (só as falas em outro idioma)" IsChecked="{Binding DownloadForcedSubtitles}" />
+            </controls:SettingRow>
+            <controls:SettingRow>
+              <ToggleSwitch Classes="inline" Content="Considerar as legendas embutidas no MKV como “já tem”" IsChecked="{Binding CheckEmbeddedSubtitles}" />
+            </controls:SettingRow>
+            <controls:SettingRow>
+              <ToggleSwitch Classes="inline" Content="Incluir legendas de tradução automática ou por IA" IsChecked="{Binding IncludeMachineTranslated}" />
+            </controls:SettingRow>
+            <controls:SettingRow Description="{Binding HideFilesText}">
+              <ToggleSwitch Classes="inline" Content="Ocultar os arquivos de legenda na pasta do vídeo" IsChecked="{Binding HideSubtitleFiles}" IsEnabled="{Binding CanHideFiles}" />
+            </controls:SettingRow>
           </StackPanel>
-          <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
-            <StackPanel Spacing="6">
-              <TextBlock Text="Pastas ignoradas (uma por linha)" FontWeight="Medium" />
-              <TextBlock Classes="caption" TextWrapping="Wrap" Text="Extras, making-of, audiobooks... nunca são renomeados." />
-              <TextBox Text="{Binding IgnoredFolders}" AcceptsReturn="True" TextWrapping="NoWrap" Height="180" />
-            </StackPanel>
-            <StackPanel Grid.Column="1" Spacing="6">
-              <TextBlock Text="Arquivos de lixo (padrões com * e ?)" FontWeight="Medium" />
-              <TextBlock Classes="caption" TextWrapping="Wrap" Text="Listados para envio à Lixeira. Nada é apagado sem confirmação." />
-              <TextBox Text="{Binding JunkPatterns}" AcceptsReturn="True" TextWrapping="NoWrap" Height="180" />
-            </StackPanel>
-          </Grid>
-          <Button Classes="accent" Content="Salvar configurações" Command="{Binding SaveCommand}" HorizontalAlignment="Left" />
-        </StackPanel>
-      </Border>
+        </Border>
+        <TextBlock Classes="caption footer" Text="Usado pela tela Legendas. Buscar não gasta a cota dos sites; só os downloads contam." />
+      </StackPanel>
 
-      <Border Classes="card">
-        <StackPanel Spacing="12">
-          <TextBlock Classes="h3" Text="Legendas" />
-          <TextBlock Classes="muted" TextWrapping="Wrap"
-                     Text="Usado pela tela Legendas. Buscar não gasta a cota dos sites; só os downloads contam." />
-
-          <Grid ColumnDefinitions="*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto" RowSpacing="10">
-            <StackPanel Spacing="6">
-              <TextBlock Text="Idiomas (em ordem de prioridade)" FontWeight="Medium" />
-              <TextBox Text="{Binding SubtitleLanguages}" PlaceholderText="pt-BR, en" />
-              <TextBlock Classes="caption" TextWrapping="Wrap" Text="Códigos separados por vírgula: pt-BR, en, es, fr..." />
-            </StackPanel>
-            <StackPanel Grid.Column="1" Spacing="6">
-              <TextBlock Text="Quando faltar mais de um idioma" FontWeight="Medium" />
-              <ComboBox ItemsSource="{Binding LanguageModeOptions}" SelectedIndex="{Binding LanguageModeIndex}" HorizontalAlignment="Stretch" />
-            </StackPanel>
-            <StackPanel Grid.Row="1" Spacing="6">
-              <TextBlock Text="Legendas para surdos (SDH)" FontWeight="Medium" />
-              <ComboBox ItemsSource="{Binding HearingImpairedOptions}" SelectedIndex="{Binding HearingImpairedIndex}" HorizontalAlignment="Stretch" />
-            </StackPanel>
-          </Grid>
-
-          <CheckBox Content="Também baixar legendas forçadas (só as falas em outro idioma)" IsChecked="{Binding DownloadForcedSubtitles}" />
-          <CheckBox Content="Considerar as legendas embutidas no MKV como “já tem”" IsChecked="{Binding CheckEmbeddedSubtitles}" />
-          <CheckBox Content="Incluir legendas de tradução automática ou por IA" IsChecked="{Binding IncludeMachineTranslated}" />
-          <StackPanel Spacing="2">
-            <CheckBox Content="Ocultar os arquivos de legenda na pasta do vídeo" IsChecked="{Binding HideSubtitleFiles}" IsEnabled="{Binding CanHideFiles}" />
-            <TextBlock Classes="caption" Margin="28,0,0,0" TextWrapping="Wrap" IsVisible="{Binding CanHideFiles}"
-                       Text="O nome não muda, então os players continuam encontrando a legenda. Para vê-las: “Itens ocultos” no Explorer ou Cmd+Shift+. no Finder." />
-            <TextBlock Classes="caption" Margin="28,0,0,0" TextWrapping="Wrap" IsVisible="{Binding !CanHideFiles}"
-                       Text="No Linux não há como ocultar um arquivo sem renomeá-lo (o ponto no início faria os players não acharem a legenda)." />
+      <StackPanel Spacing="8">
+        <TextBlock Classes="h3" Text="Embutir e sincronizar" />
+        <Border Classes="card group">
+          <StackPanel>
+            <controls:SettingRow Label="Ao baixar"
+                                 Description="Embutir gera um MKV novo com as legendas como faixas (precisa de espaço livre igual ao tamanho do vídeo). MP4 e AVI continuam com o arquivo ao lado.">
+              <ComboBox ItemsSource="{Binding SubtitleOutputOptions}" SelectedIndex="{Binding SubtitleOutputIndex}" HorizontalAlignment="Right" AutomationProperties.Name="Ao baixar" />
+            </controls:SettingRow>
+            <controls:SettingRow Label="mkvmerge" Status="{Binding MkvMergeStatus}">
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                <TextBox Classes="quiet" Text="{Binding MkvMergePath}" PlaceholderText="Caminho do mkvmerge (vazio = procurar automaticamente)" AutomationProperties.Name="Caminho do mkvmerge (vazio = procurar automaticamente)" />
+                <Button Grid.Column="1" Classes="subtle icon" Command="{Binding OpenMkvToolNixCommand}" ToolTip.Tip="Baixar o MKVToolNix" AutomationProperties.Name="Baixar o MKVToolNix">
+                  <PathIcon Data="{x:Static app:Icons.External}" />
+                </Button>
+                <Button Grid.Column="2" Classes="small" Content="Testar" Command="{Binding TestMkvMergeCommand}" />
+              </Grid>
+            </controls:SettingRow>
+            <controls:SettingRow
+                              Description="O original fica em “.mediaorganizer/originals” na pasta da série, até você remover pelo Histórico. Desligado, ele vai para a Lixeira e desfazer remove as faixas com um novo processamento.">
+              <ToggleSwitch Classes="inline" Content="Guardar o vídeo original ao embutir (para desfazer na hora)" IsChecked="{Binding KeepOriginalAfterEmbed}" />
+            </controls:SettingRow>
+            <controls:SettingRow Label="ffmpeg" Status="{Binding FfmpegStatus}"
+                                 Description="Sincronia pelo áudio: quando o vídeo não tem nenhuma legenda de texto, “Verificar sincronia” compara as opções com as falas detectadas no áudio. Para isso precisa do ffmpeg.">
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                <TextBox Classes="quiet" Text="{Binding FfmpegPath}" PlaceholderText="Caminho do ffmpeg (vazio = procurar no PATH)" AutomationProperties.Name="Caminho do ffmpeg (vazio = procurar no PATH)" />
+                <Button Grid.Column="1" Classes="subtle icon" Command="{Binding OpenFfmpegCommand}" ToolTip.Tip="Baixar o ffmpeg" AutomationProperties.Name="Baixar o ffmpeg">
+                  <PathIcon Data="{x:Static app:Icons.External}" />
+                </Button>
+                <Button Grid.Column="2" Classes="small" Content="Testar" Command="{Binding TestFfmpegCommand}" />
+              </Grid>
+            </controls:SettingRow>
           </StackPanel>
+        </Border>
+      </StackPanel>
 
-          <Separator />
-
-          <StackPanel Spacing="8">
-            <TextBlock Text="Ao baixar" FontWeight="SemiBold" />
-            <ComboBox ItemsSource="{Binding SubtitleOutputOptions}" SelectedIndex="{Binding SubtitleOutputIndex}" HorizontalAlignment="Stretch" />
-            <TextBlock Classes="caption" TextWrapping="Wrap"
-                       Text="Embutir gera um MKV novo com as legendas como faixas (precisa de espaço livre igual ao tamanho do vídeo). MP4 e AVI continuam com o arquivo ao lado." />
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-              <TextBox Text="{Binding MkvMergePath}" PlaceholderText="Caminho do mkvmerge (vazio = procurar automaticamente)" />
-              <Button Grid.Column="1" Classes="subtle" Command="{Binding OpenMkvToolNixCommand}" ToolTip.Tip="Baixar o MKVToolNix">
-                <PathIcon Data="{x:Static app:Icons.External}" />
-              </Button>
-              <Button Grid.Column="2" Content="Testar" Command="{Binding TestMkvMergeCommand}" />
-            </Grid>
-            <TextBlock Classes="caption" Text="{Binding MkvMergeStatus}" TextWrapping="Wrap"
-                       IsVisible="{Binding MkvMergeStatus, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            <StackPanel Spacing="2">
-              <CheckBox Content="Guardar o vídeo original ao embutir (para desfazer na hora)" IsChecked="{Binding KeepOriginalAfterEmbed}" />
-              <TextBlock Classes="caption" Margin="28,0,0,0" TextWrapping="Wrap"
-                         Text="O original fica em “.mediaorganizer/originals” na pasta da série, até você remover pelo Histórico. Desligado, ele vai para a Lixeira e desfazer remove as faixas com um novo processamento." />
-            </StackPanel>
+      <StackPanel Spacing="8">
+        <TextBlock Classes="h3" Text="Sites de legendas" />
+        <Border Classes="card group" Margin="0,0,0,6">
+          <StackPanel>
+            <controls:SettingRow
+                              Description="Melhor acervo em pt-BR e busca pelo hash do arquivo (sincronia garantida). Sem login, a cota diária é pequena; com uma conta gratuita, ela aumenta.">
+              <ToggleSwitch Classes="inline" Content="OpenSubtitles.com" IsChecked="{Binding OpenSubtitlesEnabled}" FontWeight="SemiBold" />
+            </controls:SettingRow>
+            <controls:SettingRow Label="Chave da API" Status="{Binding OpenSubtitlesStatus}">
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                <TextBox Classes="quiet" Text="{Binding OpenSubtitlesApiKey}" PasswordChar="•" PlaceholderText="Chave da API (Api-Key)" AutomationProperties.Name="Chave da API (Api-Key)" />
+                <Button Grid.Column="1" Classes="subtle icon" Command="{Binding OpenOpenSubtitlesCommand}" ToolTip.Tip="Criar uma chave no site do OpenSubtitles" AutomationProperties.Name="Criar uma chave no site do OpenSubtitles">
+                  <PathIcon Data="{x:Static app:Icons.External}" />
+                </Button>
+                <Button Grid.Column="2" Classes="small" Content="Testar" Command="{Binding TestOpenSubtitlesCommand}" />
+              </Grid>
+            </controls:SettingRow>
+            <controls:SettingRow Label="Usuário">
+              <Grid ColumnDefinitions="*" ColumnSpacing="4">
+                <TextBox Classes="quiet" Text="{Binding OpenSubtitlesUsername}" PlaceholderText="Usuário (opcional)" AutomationProperties.Name="Usuário (opcional)" />
+              </Grid>
+            </controls:SettingRow>
+            <controls:SettingRow Label="Senha"
+                                 Description="A senha fica salva em texto puro em settings.json (na pasta de dados), como a chave do TMDb.">
+              <Grid ColumnDefinitions="*" ColumnSpacing="4">
+                <TextBox Classes="quiet" Text="{Binding OpenSubtitlesPassword}" PasswordChar="•" PlaceholderText="Senha (opcional)" AutomationProperties.Name="Senha (opcional)" />
+              </Grid>
+            </controls:SettingRow>
+            <controls:SettingRow Label="Opções verificadas por clique em “Verificar sincronia”"
+                                 Description="Cada opção verificada é um download da cota diária do OpenSubtitles (a legenda fica em cache, então baixá-la depois não gasta de novo). O limite vale só para o OpenSubtitles: as opções do SubDL e do SubSource são todas verificadas de uma vez. Para conferir mais, use “Verificar mais”. Padrão: 5.">
+              <NumericUpDown Value="{Binding OpenSubtitlesSyncLimit}" Minimum="1" Maximum="{Binding MaxSyncLimit}" Increment="1" FormatString="0"
+                             Width="130" HorizontalAlignment="Right" AutomationProperties.Name="Opções verificadas por clique" />
+            </controls:SettingRow>
           </StackPanel>
-
-          <Separator />
-
-          <StackPanel Spacing="8">
-            <TextBlock Text="Sincronia pelo áudio" FontWeight="SemiBold" />
-            <TextBlock Classes="caption" TextWrapping="Wrap"
-                       Text="Quando o vídeo não tem nenhuma legenda de texto, “Verificar sincronia” compara as opções com as falas detectadas no áudio. Para isso precisa do ffmpeg." />
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-              <TextBox Text="{Binding FfmpegPath}" PlaceholderText="Caminho do ffmpeg (vazio = procurar no PATH)" />
-              <Button Grid.Column="1" Classes="subtle" Command="{Binding OpenFfmpegCommand}" ToolTip.Tip="Baixar o ffmpeg">
-                <PathIcon Data="{x:Static app:Icons.External}" />
-              </Button>
-              <Button Grid.Column="2" Content="Testar" Command="{Binding TestFfmpegCommand}" />
-            </Grid>
-            <TextBlock Classes="caption" Text="{Binding FfmpegStatus}" TextWrapping="Wrap"
-                       IsVisible="{Binding FfmpegStatus, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </Border>
+        <Border Classes="card group" Margin="0,0,0,6">
+          <StackPanel>
+            <controls:SettingRow
+                              Description="Consultado quando o OpenSubtitles não tem a legenda ou a cota dele acabou. Traz também pacotes de temporada.">
+              <ToggleSwitch Classes="inline" Content="SubDL" IsChecked="{Binding SubDlEnabled}" FontWeight="SemiBold" />
+            </controls:SettingRow>
+            <controls:SettingRow Label="Chave da API" Status="{Binding SubDlStatus}">
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                <TextBox Classes="quiet" Text="{Binding SubDlApiKey}" PasswordChar="•" PlaceholderText="Chave da API do SubDL" AutomationProperties.Name="Chave da API do SubDL" />
+                <Button Grid.Column="1" Classes="subtle icon" Command="{Binding OpenSubDlCommand}" ToolTip.Tip="Criar uma chave no site do SubDL" AutomationProperties.Name="Criar uma chave no site do SubDL">
+                  <PathIcon Data="{x:Static app:Icons.External}" />
+                </Button>
+                <Button Grid.Column="2" Classes="small" Content="Testar" Command="{Binding TestSubDlCommand}" />
+              </Grid>
+            </controls:SettingRow>
           </StackPanel>
-
-          <Separator />
-
-          <StackPanel Spacing="8">
-            <DockPanel>
-              <CheckBox DockPanel.Dock="Right" Content="Ativado" IsChecked="{Binding OpenSubtitlesEnabled}" />
-              <TextBlock Text="OpenSubtitles.com" FontWeight="SemiBold" VerticalAlignment="Center" />
-            </DockPanel>
-            <TextBlock Classes="caption" TextWrapping="Wrap"
-                       Text="Melhor acervo em pt-BR e busca pelo hash do arquivo (sincronia garantida). Sem login, a cota diária é pequena; com uma conta gratuita, ela aumenta." />
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-              <TextBox Text="{Binding OpenSubtitlesApiKey}" PasswordChar="•" PlaceholderText="Chave da API (Api-Key)" />
-              <Button Grid.Column="1" Classes="subtle" Command="{Binding OpenOpenSubtitlesCommand}" ToolTip.Tip="Criar uma chave no site do OpenSubtitles">
-                <PathIcon Data="{x:Static app:Icons.External}" />
-              </Button>
-            </Grid>
-            <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="8">
-              <TextBox Text="{Binding OpenSubtitlesUsername}" PlaceholderText="Usuário (opcional)" />
-              <TextBox Grid.Column="1" Text="{Binding OpenSubtitlesPassword}" PasswordChar="•" PlaceholderText="Senha (opcional)" />
-              <Button Grid.Column="2" Content="Testar" Command="{Binding TestOpenSubtitlesCommand}" />
-            </Grid>
-            <TextBlock Classes="caption" Text="{Binding OpenSubtitlesStatus}" TextWrapping="Wrap"
-                       IsVisible="{Binding OpenSubtitlesStatus, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            <TextBlock Classes="caption" TextWrapping="Wrap"
-                       Text="A senha fica salva em texto puro em settings.json (na pasta de dados), como a chave do TMDb." />
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,4,0,0">
-              <TextBlock Text="Opções verificadas por clique em “Verificar sincronia”" VerticalAlignment="Center" TextWrapping="Wrap" />
-              <NumericUpDown Grid.Column="1" Value="{Binding OpenSubtitlesSyncLimit}" Minimum="1" Maximum="{Binding MaxSyncLimit}"
-                             Increment="1" FormatString="0" MinWidth="120" />
-            </Grid>
-            <TextBlock Classes="caption" TextWrapping="Wrap"
-                       Text="Cada opção verificada é um download da cota diária do OpenSubtitles (a legenda fica em cache, então baixá-la depois não gasta de novo). O limite vale só para o OpenSubtitles: as opções do SubDL e do SubSource são todas verificadas de uma vez. Para conferir mais, use “Verificar mais”. Padrão: 5." />
+        </Border>
+        <Border Classes="card group" Margin="0,0,0,6">
+          <StackPanel>
+            <controls:SettingRow
+                              Description="Terceira opção, consultada só para o que os outros sites não têm. A chave é criada no seu perfil do site.">
+              <ToggleSwitch Classes="inline" Content="SubSource" IsChecked="{Binding SubSourceEnabled}" FontWeight="SemiBold" />
+            </controls:SettingRow>
+            <controls:SettingRow Label="Chave da API" Status="{Binding SubSourceStatus}">
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                <TextBox Classes="quiet" Text="{Binding SubSourceApiKey}" PasswordChar="•" PlaceholderText="Chave da API do SubSource" AutomationProperties.Name="Chave da API do SubSource" />
+                <Button Grid.Column="1" Classes="subtle icon" Command="{Binding OpenSubSourceCommand}" ToolTip.Tip="Abrir o site do SubSource" AutomationProperties.Name="Abrir o site do SubSource">
+                  <PathIcon Data="{x:Static app:Icons.External}" />
+                </Button>
+                <Button Grid.Column="2" Classes="small" Content="Testar" Command="{Binding TestSubSourceCommand}" />
+              </Grid>
+            </controls:SettingRow>
           </StackPanel>
+        </Border>
+      </StackPanel>
 
-          <Separator />
-
-          <StackPanel Spacing="8">
-            <DockPanel>
-              <CheckBox DockPanel.Dock="Right" Content="Ativado" IsChecked="{Binding SubDlEnabled}" />
-              <TextBlock Text="SubDL" FontWeight="SemiBold" VerticalAlignment="Center" />
-            </DockPanel>
-            <TextBlock Classes="caption" TextWrapping="Wrap"
-                       Text="Consultado quando o OpenSubtitles não tem a legenda ou a cota dele acabou. Traz também pacotes de temporada." />
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-              <TextBox Text="{Binding SubDlApiKey}" PasswordChar="•" PlaceholderText="Chave da API do SubDL" />
-              <Button Grid.Column="1" Classes="subtle" Command="{Binding OpenSubDlCommand}" ToolTip.Tip="Criar uma chave no site do SubDL">
-                <PathIcon Data="{x:Static app:Icons.External}" />
-              </Button>
-              <Button Grid.Column="2" Content="Testar" Command="{Binding TestSubDlCommand}" />
-            </Grid>
-            <TextBlock Classes="caption" Text="{Binding SubDlStatus}" TextWrapping="Wrap"
-                       IsVisible="{Binding SubDlStatus, Converter={x:Static ObjectConverters.IsNotNull}}" />
-          </StackPanel>
-
-          <Separator />
-
-          <StackPanel Spacing="8">
-            <DockPanel>
-              <CheckBox DockPanel.Dock="Right" Content="Ativado" IsChecked="{Binding SubSourceEnabled}" />
-              <TextBlock Text="SubSource" FontWeight="SemiBold" VerticalAlignment="Center" />
-            </DockPanel>
-            <TextBlock Classes="caption" TextWrapping="Wrap"
-                       Text="Terceira opção, consultada só para o que os outros sites não têm. A chave é criada no seu perfil do site." />
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-              <TextBox Text="{Binding SubSourceApiKey}" PasswordChar="•" PlaceholderText="Chave da API do SubSource" />
-              <Button Grid.Column="1" Classes="subtle" Command="{Binding OpenSubSourceCommand}" ToolTip.Tip="Abrir o site do SubSource">
-                <PathIcon Data="{x:Static app:Icons.External}" />
-              </Button>
-              <Button Grid.Column="2" Content="Testar" Command="{Binding TestSubSourceCommand}" />
-            </Grid>
-            <TextBlock Classes="caption" Text="{Binding SubSourceStatus}" TextWrapping="Wrap"
-                       IsVisible="{Binding SubSourceStatus, Converter={x:Static ObjectConverters.IsNotNull}}" />
-          </StackPanel>
-
-          <Button Classes="accent" Content="Salvar configurações" Command="{Binding SaveCommand}" HorizontalAlignment="Left" />
-        </StackPanel>
-      </Border>
-
-      <Border Classes="card">
-        <StackPanel Spacing="10">
-          <TextBlock Classes="h3" Text="Dados do aplicativo" />
-          <TextBlock Classes="muted" TextWrapping="Wrap"
-                     Text="Configurações, histórico, cache e registro de pastas processadas ficam nesta pasta (portátil entre Windows, macOS e Linux)." />
-          <SelectableTextBlock Text="{Binding DataFolder}" FontFamily="monospace" />
-          <WrapPanel ItemSpacing="8" LineSpacing="8">
-            <Button Content="Abrir pasta de dados" Command="{Binding OpenDataFolderCommand}" />
-            <Button Content="Limpar cache do TMDb" Command="{Binding ClearCacheCommand}" />
-            <Button Command="{Binding ClearProcessedCommand}"
+      <StackPanel Spacing="8">
+        <TextBlock Classes="h3" Text="Dados do aplicativo" />
+        <Border Classes="card group">
+          <StackPanel>
+            <controls:SettingRow Label="Pasta de dados" Description="Configurações, histórico, cache e registro de pastas processadas ficam nesta pasta (portátil entre Windows, macOS e Linux).">
+              <SelectableTextBlock Classes="muted" Text="{Binding DataFolder}" Margin="0,0,8,0" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap" />
+            </controls:SettingRow>
+            <Button Classes="line" Command="{Binding OpenDataFolderCommand}" Foreground="{DynamicResource AccentTextBrush}"
+                    Content="Abrir pasta de dados" />
+            <Button Classes="line" Command="{Binding ClearCacheCommand}" Foreground="{DynamicResource AccentTextBrush}"
+                    Content="Limpar cache do TMDb" />
+            <Button Classes="line" Command="{Binding ClearProcessedCommand}" Foreground="{DynamicResource AccentTextBrush}"
                     Content="{Binding ProcessedCount, StringFormat='Esquecer pastas processadas ({0})'}" />
-          </WrapPanel>
-        </StackPanel>
-      </Border>
+          </StackPanel>
+        </Border>
+      </StackPanel>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

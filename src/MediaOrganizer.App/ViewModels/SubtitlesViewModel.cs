@@ -20,7 +20,7 @@ public enum SubtitleFilter
 }
 
 /// <summary>Tela Legendas: busca as legendas que faltam e baixa as selecionadas, com prévia e desfazer.</summary>
-public sealed partial class SubtitlesViewModel : ObservableObject
+public sealed partial class SubtitlesViewModel : ObservableObject, IHasPageArt
 {
     private readonly ShellServices _shell;
     private readonly SettingsStore _settings;
@@ -29,14 +29,14 @@ public sealed partial class SubtitlesViewModel : ObservableObject
     private readonly SubtitleDownloader _downloader;
     private readonly SubtitleProviderSet _providers;
     private readonly MediaMatcher _matcher;
-    private readonly PosterLoader _posters;
     private readonly UndoService _undo;
     private readonly SubtitleEmbedder _embedder;
     private readonly SubtitleSyncChecker _syncChecker;
+    private bool _refreshingList;
 
     public SubtitlesViewModel(ShellServices shell, SettingsStore settings, LibraryAnalyzer library, SubtitleAnalyzer analyzer,
-        SubtitleDownloader downloader, SubtitleProviderSet providers, MediaMatcher matcher, PosterLoader posters, UndoService undo,
-        SubtitleEmbedder embedder, SubtitleSyncChecker syncChecker)
+        SubtitleDownloader downloader, SubtitleProviderSet providers, MediaMatcher matcher, UndoService undo,
+        SubtitleEmbedder embedder, SubtitleSyncChecker syncChecker, ImageLoader images)
     {
         _shell = shell;
         _settings = settings;
@@ -45,10 +45,10 @@ public sealed partial class SubtitlesViewModel : ObservableObject
         _downloader = downloader;
         _providers = providers;
         _matcher = matcher;
-        _posters = posters;
         _undo = undo;
         _embedder = embedder;
         _syncChecker = syncChecker;
+        Art = new PageArt(images) { Layout = ArtLayout.Header };
         OutputIndex = (int)settings.Current.SubtitleOutput;
 
         LibraryPath = settings.Current.LastLibraryPath ?? "";
@@ -59,6 +59,8 @@ public sealed partial class SubtitlesViewModel : ObservableObject
             if (HasResults && !IsBusy) AnalyzeCommand.Execute(null);
         };
     }
+
+    public PageArt Art { get; }
 
     public ObservableCollection<SubtitleFolderViewModel> Folders { get; } = [];
     public ObservableCollection<SubtitleFolderViewModel> VisibleFolders { get; } = [];
@@ -96,6 +98,7 @@ public sealed partial class SubtitlesViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsBusy))]
+    [NotifyCanExecuteChangedFor(nameof(AnalyzeCommand), nameof(RefreshAllCommand))]
     public partial bool IsAnalyzing { get; private set; }
 
     [ObservableProperty]
@@ -155,8 +158,6 @@ public sealed partial class SubtitlesViewModel : ObservableObject
         set => IsMovies = value == 1;
     }
 
-    public bool HasNotices => Notices.Count > 0;
-
     public int SelectedCount => Folders.Sum(f => f.SelectedCount);
     public int MissingFolderCount => Folders.Count(f => f.IsMissing);
     public int CompleteCount => Folders.Count(f => f.IsComplete);
@@ -180,6 +181,13 @@ public sealed partial class SubtitlesViewModel : ObservableObject
     }
 
     public bool HasQuota => QuotaText is not null;
+
+    partial void OnSelectedFolderChanged(SubtitleFolderViewModel? value) => ShowArt();
+
+    private void ShowArt()
+    {
+        if (!_refreshingList) _ = Art.ShowAsync(SelectedFolder?.Plan.Match?.Art.BackdropPath);
+    }
 
     partial void OnIsMoviesChanged(bool value)
     {
@@ -213,7 +221,7 @@ public sealed partial class SubtitlesViewModel : ObservableObject
         if (await _shell.PickFolderAsync(title, LibraryPath) is { } path) LibraryPath = path;
     }
 
-    private bool CanAnalyze() => Directory.Exists(LibraryPath);
+    private bool CanAnalyze() => !IsAnalyzing && Directory.Exists(LibraryPath);
 
     [RelayCommand(CanExecute = nameof(CanAnalyze), IncludeCancelCommand = true)]
     private Task AnalyzeAsync(CancellationToken ct) => RunAsync(refresh: false, ct);
@@ -251,7 +259,6 @@ public sealed partial class SubtitlesViewModel : ObservableObject
             {
                 var vm = new SubtitleFolderViewModel(plan, this);
                 Insert(vm);
-                _ = vm.LoadPosterAsync(_posters);
                 done++;
                 Progress = done * 100.0 / folders.Count;
                 ProgressText = $"Procurando legendas {done} de {folders.Count} — {plan.Folder.Name}";
@@ -409,7 +416,7 @@ public sealed partial class SubtitlesViewModel : ObservableObject
 
     internal async Task IdentifyAsync(SubtitleFolderViewModel folder)
     {
-        var dialog = new MatchDialogViewModel(folder.Plan.Folder, _matcher, _posters, folder.Plan.Match);
+        var dialog = new MatchDialogViewModel(folder.Plan.Folder, _matcher, folder.Plan.Match);
         if (await _shell.ShowDialogAsync(dialog) is not { } chosen) return;
 
         _settings.SetMatch(folder.Plan.Folder.MatchKey, chosen.Id);
@@ -426,7 +433,6 @@ public sealed partial class SubtitlesViewModel : ObservableObject
                 ? _library.Scan(plan.RootPath, plan.Kind).FirstOrDefault(f => f.IsLooseFile && f.Name == plan.Name) ?? plan
                 : _library.CreateScanner().ScanFolder(plan.Kind, plan.RootPath, plan.Path);
             folder.Replace(await _analyzer.AnalyzeFolderAsync(current, refresh, CancellationToken.None));
-            await folder.LoadPosterAsync(_posters);
         }
         catch (TmdbAuthenticationException e)
         {
@@ -441,6 +447,7 @@ public sealed partial class SubtitlesViewModel : ObservableObject
             folder.IsBusy = false;
             NotifyTotals();
             RefreshVisible();
+            ShowArt(); // o título da pasta selecionada pode ter mudado
         }
     }
 
@@ -500,7 +507,6 @@ public sealed partial class SubtitlesViewModel : ObservableObject
     {
         Notices.Clear();
         foreach (var notice in _providers.Notices()) Notices.Add(notice);
-        OnPropertyChanged(nameof(HasNotices));
         OnPropertyChanged(nameof(QuotaText));
         OnPropertyChanged(nameof(HasQuota));
     }
@@ -520,9 +526,12 @@ public sealed partial class SubtitlesViewModel : ObservableObject
     private void RefreshVisible()
     {
         var selected = SelectedFolder;
+        _refreshingList = true; // esvaziar a lista tira a seleção por um instante; a arte não deve piscar
         VisibleFolders.Clear();
         foreach (var folder in Folders.Where(Matches)) VisibleFolders.Add(folder);
         SelectedFolder = selected is not null && VisibleFolders.Contains(selected) ? selected : VisibleFolders.FirstOrDefault();
+        _refreshingList = false;
+        if (SelectedFolder != selected) ShowArt();
     }
 
     private bool Matches(SubtitleFolderViewModel folder)

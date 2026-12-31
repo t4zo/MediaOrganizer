@@ -27,7 +27,10 @@ public sealed partial class OnboardingViewModel(ShellServices shell, SettingsSto
     public partial string? KeyStatus { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(KeyAccepted))]
     public partial bool? KeyValid { get; private set; }
+
+    public bool KeyAccepted => KeyValid == true;
 
     [ObservableProperty]
     public partial bool IsTesting { get; private set; }

@@ -21,7 +21,7 @@ public enum FolderFilter
 }
 
 /// <summary>Tela principal: analisa a biblioteca, mostra a prévia e aplica as renomeações.</summary>
-public sealed partial class OrganizeViewModel : ObservableObject
+public sealed partial class OrganizeViewModel : ObservableObject, IHasPageArt
 {
     private readonly ShellServices _shell;
     private readonly SettingsStore _settings;
@@ -30,7 +30,6 @@ public sealed partial class OrganizeViewModel : ObservableObject
     private readonly HistoryStore _history;
     private readonly UndoService _undo;
     private readonly MediaMatcher _matcher;
-    private readonly PosterLoader _posters;
 
     /// <summary>
     /// Chaves das pastas em que o usuário aceitou os títulos dos arquivos porque o TMDb não respondeu. Vale também para as
@@ -39,9 +38,10 @@ public sealed partial class OrganizeViewModel : ObservableObject
     private readonly HashSet<string> _fileTitleFolders = new(StringComparer.Ordinal);
 
     private CancellationTokenSource? _analysis;
+    private bool _refreshingList;
 
     public OrganizeViewModel(ShellServices shell, SettingsStore settings, LibraryAnalyzer analyzer, RenameExecutor executor,
-        HistoryStore history, UndoService undo, MediaMatcher matcher, PosterLoader posters)
+        HistoryStore history, UndoService undo, MediaMatcher matcher, ImageLoader images)
     {
         _shell = shell;
         _settings = settings;
@@ -50,7 +50,7 @@ public sealed partial class OrganizeViewModel : ObservableObject
         _history = history;
         _undo = undo;
         _matcher = matcher;
-        _posters = posters;
+        Art = new PageArt(images) { Layout = ArtLayout.Header };
 
         LibraryPath = settings.Current.LastLibraryPath ?? "";
         IsMovies = settings.Current.LastKind == MediaKind.Movie;
@@ -62,10 +62,12 @@ public sealed partial class OrganizeViewModel : ObservableObject
         };
     }
 
+    public PageArt Art { get; }
+
     public ObservableCollection<FolderViewModel> Folders { get; } = [];
     public ObservableCollection<FolderViewModel> VisibleFolders { get; } = [];
 
-    public IReadOnlyList<string> FilterOptions { get; } = ["Todas as pastas", "Com alterações", "Para revisar", "Concluídas"];
+    public IReadOnlyList<string> FilterOptions { get; } = ["Todas", "Com alterações", "Para revisar", "Concluídas"];
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AnalyzeCommand), nameof(ForceAnalyzeCommand))]
@@ -159,6 +161,8 @@ public sealed partial class OrganizeViewModel : ObservableObject
 
     partial void OnLibraryPathChanged(string value) => ClearResults();
 
+    partial void OnSelectedFolderChanged(FolderViewModel? value) => ShowArt();
+
     partial void OnFilterIndexChanged(int value) => RefreshVisibleFolders();
 
     partial void OnSearchTextChanged(string value) => RefreshVisibleFolders();
@@ -168,7 +172,10 @@ public sealed partial class OrganizeViewModel : ObservableObject
         foreach (var folder in Folders) folder.ApplyFilter();
     }
 
-    partial void OnRenameSubtitlesChanged(bool value) => _settings.Update(s => s.RenameSubtitles = value);
+    partial void OnRenameSubtitlesChanged(bool value)
+    {
+        if (value != _settings.Current.RenameSubtitles) _settings.Update(s => s.RenameSubtitles = value);
+    }
 
     [RelayCommand]
     private async Task ChooseFolderAsync()
@@ -215,7 +222,6 @@ public sealed partial class OrganizeViewModel : ObservableObject
             {
                 var folder = scanned[plan.Folder];
                 folder.Replace(plan);
-                _ = folder.LoadPosterAsync(_posters);
                 ReportProgress(++done, scanned.Count, plan);
             }
         }
@@ -232,9 +238,10 @@ public sealed partial class OrganizeViewModel : ObservableObject
         else _shell.Navigate(Page.Settings);
     }
 
-    /// <summary>Ao voltar para a tela: a chave do TMDb pode ter mudado nas Configurações.</summary>
+    /// <summary>Ao voltar para a tela: a chave do TMDb e a opção de renomear legendas podem ter mudado nas Configurações.</summary>
     public OrganizeViewModel Refreshed()
     {
+        RenameSubtitles = _settings.Current.RenameSubtitles;
         OnPropertyChanged(nameof(RetryTmdbText));
         return this;
     }
@@ -266,7 +273,6 @@ public sealed partial class OrganizeViewModel : ObservableObject
         {
             var folder = new FolderViewModel(plan, this);
             InsertSorted(folder);
-            _ = folder.LoadPosterAsync(_posters);
             ReportProgress(++done, folders.Count, plan);
         }
 
@@ -330,6 +336,7 @@ public sealed partial class OrganizeViewModel : ObservableObject
         {
             _analysis = null;
             IsAnalyzing = false;
+            ShowArt();
             NotifyTotals();
         }
     }
@@ -345,7 +352,7 @@ public sealed partial class OrganizeViewModel : ObservableObject
 
         if (!await _shell.ConfirmAsync("Aplicar renomeações?",
                 $"{items.Count} arquivo(s) em {folders.Count} pasta(s) serão renomeados.\nVocê pode desfazer depois pelo botão \"Desfazer\" ou pelo Histórico.",
-                "Renomear") || IsBusy) // o F5 também funciona com o diálogo aberto
+                "Renomear") || IsBusy) // uma análise pode ter começado enquanto o diálogo estava aberto
             return;
 
         IsApplying = true;
@@ -393,7 +400,7 @@ public sealed partial class OrganizeViewModel : ObservableObject
 
     internal async Task ChangeMatchAsync(FolderViewModel folder)
     {
-        var dialog = new MatchDialogViewModel(folder.Plan.Folder, _matcher, _posters, folder.Plan.Match);
+        var dialog = new MatchDialogViewModel(folder.Plan.Folder, _matcher, folder.Plan.Match);
         if (await _shell.ShowDialogAsync(dialog) is not { } chosen) return;
         await RunFolderAsync(folder, chosen, force: true);
     }
@@ -461,7 +468,6 @@ public sealed partial class OrganizeViewModel : ObservableObject
         {
             var options = new AnalyzeOptions(RenameSubtitles, force, Offline: !HasTmdbKey && chosen is null);
             folder.Replace(await _analyzer.AnalyzeFolderAsync(Rescan(folder.Plan.Folder), options, chosen, CancellationToken.None));
-            await folder.LoadPosterAsync(_posters);
         }
         catch (TmdbAuthenticationException e)
         {
@@ -472,6 +478,7 @@ public sealed partial class OrganizeViewModel : ObservableObject
             folder.IsBusy = false;
             OnSelectionChanged();
             RefreshVisibleFolders();
+            ShowArt(); // a obra da pasta selecionada pode ter mudado
         }
     }
 
@@ -497,9 +504,17 @@ public sealed partial class OrganizeViewModel : ObservableObject
     private void RefreshVisibleFolders()
     {
         var selected = SelectedFolder;
+        _refreshingList = true; // esvaziar a lista tira a seleção por um instante; a arte não deve piscar
         VisibleFolders.Clear();
         foreach (var folder in Folders.Where(Matches)) VisibleFolders.Add(folder);
         SelectedFolder = selected is not null && VisibleFolders.Contains(selected) ? selected : VisibleFolders.FirstOrDefault();
+        _refreshingList = false;
+        if (SelectedFolder != selected) ShowArt();
+    }
+
+    private void ShowArt()
+    {
+        if (!_refreshingList) _ = Art.ShowAsync(SelectedFolder?.Plan.Art?.BackdropPath);
     }
 
     private bool Matches(FolderViewModel folder)

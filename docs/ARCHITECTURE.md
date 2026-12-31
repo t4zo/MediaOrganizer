@@ -4,7 +4,7 @@
 
 ```
 ┌──────────────────────── MediaOrganizer.App (Avalonia, MVVM) ────────────────────────┐
-│ Views (.axaml)  ──binding──▶  ViewModels  ──▶  Services (Shell, Undo, PosterLoader) │
+│ Views (.axaml)  ──binding──▶  ViewModels  ──▶  Services (Shell, Undo, ImageLoader)  │
 └───────────────────────────────────────┬──────────────────────────────────────────────┘
                                         │ usa apenas a API pública do Core
 ┌──────────────────────────── MediaOrganizer.Core (sem UI) ───────────────────────────┐
@@ -16,7 +16,7 @@
 │   ├─ Scanning:  LibraryScanner, JunkDetector, FolderFingerprint                      │
 │   ├─ Parsing:   ReleaseNameParser                                                    │
 │   ├─ Metadata:  TmdbClient, MetadataCache, MediaMatcher, LanguagePolicy,             │
-│   │             EpisodeTitles                                                        │
+│   │             EpisodeTitles, TmdbImages, ImageCache                                │
 │   ├─ Naming:    FileNameSanitizer, NameFormatter                                     │
 │   ├─ Planning:  RenamePlanner, FileNamePlanner, SubtitleMatcher, ConflictDetector    │
 │   ├─ Execution: RenameExecutor, HistoryStore, RecycleBin                             │
@@ -95,6 +95,10 @@ Scan ──▶ correspondência memorizada? ──não──▶ busca do Organiz
 | Decisão | Motivo |
 | --- | --- |
 | Avalonia UI 12 | Um único código nativo para Windows, macOS e Linux, com XAML e bindings compilados. |
+| Avalonia 12.2 ou mais novo (`BackdropEffect`) | É a versão que trouxe o desfoque do que está atrás de um controle, usado no vidro. Antes disso seria preciso uma biblioteca à parte. |
+| Vidro num único componente (`GlassPanel`) | O desfoque pesa e pode mudar entre versões do Avalonia: só o `GlassPanel` o usa (um teste confere), e com alto contraste ele fica sólido. Trocar por outra biblioteca mexe num arquivo só. |
+| Cores e medidas em `Styles/Tokens.axaml`, um conjunto por tema | As telas não têm cor escrita à mão (um teste confere), então claro e escuro mudam juntos. Controles sobre a arte usam sempre o conjunto escuro, para ler bem sobre qualquer imagem. |
+| Diálogos numa camada só (`ModalLayer`) | Com um diálogo aberto, o foco entra nele, `Tab` não sai e os atalhos da página não valem; ao fechar, o foco volta. Um diálogo novo só marca por onde começa (`ModalLayer.TakesFocus`): o primeiro campo ou, se ele apaga algo, "Cancelar". |
 | MVVM com CommunityToolkit.Mvvm | Geradores de código para propriedades/comandos; ViewModels testáveis, sem code-behind. |
 | Diálogos sobrepostos (overlay) em vez de janelas | Comportamento idêntico nos três sistemas; ViewModels sem referência a janelas (`ShellServices`). |
 | Journal gravado **antes** de mover | Mesmo com queda no meio, tudo o que foi feito pode ser desfeito. |
@@ -114,8 +118,10 @@ Scan ──▶ correspondência memorizada? ──não──▶ busca do Organiz
 MediaOrganizer/
 ├─ src/
 │  ├─ MediaOrganizer.Core/     regras de negócio (ver diagrama)
-│  └─ MediaOrganizer.App/      Avalonia: Views/, ViewModels/, Services/, Styles/, Assets/
-├─ tests/MediaOrganizer.Core.Tests/
+│  └─ MediaOrganizer.App/      Avalonia: Views/, ViewModels/, Services/, Controls/, Styles/, Assets/
+├─ tests/
+│  ├─ MediaOrganizer.Core.Tests/   regras, com o TMDb simulado
+│  └─ MediaOrganizer.App.Tests/    telas de verdade, sem janela (Avalonia.Headless)
 ├─ docs/                       esta documentação + test-cases.json + images/
 ├─ build/macos/                Info.plist e ícone do bundle .app
 ├─ build.ps1 / build.sh        geração dos executáveis
@@ -129,4 +135,4 @@ MediaOrganizer/
 - **Nova regra de nomeação**: altere `NameFormatter`/`FileNameSanitizer`, adicione casos em `docs/test-cases.json` e **incremente `FolderFingerprint.RulesVersion`** para que pastas já processadas sejam reavaliadas.
 - **Nova fonte de metadados** (ex.: TVmaze): crie um cliente com a mesma forma de `TmdbClient` e use-o em `MediaMatcher`/`RenamePlanner`.
 - **Novo site de legendas**: implemente `ISubtitleProvider` (busca + download, erros como `SubtitleProviderException`), registre o `HttpClient` e inclua na lista do `SubtitleProviderSet` em `ServiceRegistration`; use `SubtitleArchive` se o site entregar ZIP.
-- **Nova funcionalidade de biblioteca** (a Coleção e as Legendas são exemplos completos): acrescente um serviço no Core consumindo `LibraryScanner`/`LibraryFolder` e uma nova página na App (ViewModel + View + item em `MainWindowViewModel.NavItems` + `DataTemplate` em `App.axaml`).
+- **Nova funcionalidade de biblioteca** (a Coleção e as Legendas são exemplos completos): acrescente um serviço no Core consumindo `LibraryScanner`/`LibraryFolder` e uma nova página na App (ViewModel + View + item em `MainWindowViewModel.NavItems` + `DataTemplate` em `App.axaml`). Telas com lista e detalhes usam `Controls/MediaPage`, que já traz o fundo com a arte, a lista à esquerda, o cartão à direita e a barra de baixo.

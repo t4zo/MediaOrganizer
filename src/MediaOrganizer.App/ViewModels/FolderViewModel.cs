@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediaOrganizer.Core.Planning;
@@ -28,6 +27,10 @@ public sealed partial class FolderViewModel : ObservableObject
     public string Name => Plan.Folder.Name;
     public string Path => Plan.Folder.IsLooseFile ? Plan.Folder.Videos[0] : Plan.Folder.Path;
 
+    /// <summary>Título sobre a arte.</summary>
+    public string Title => Plan.Match?.PreferredTitle ?? Name;
+    public string Subtitle => Plan.Match?.Year is { } year ? $"{year}, em {Path}" : $"em {Path}";
+
     public string? MatchTitle => Plan.Match?.DisplayName;
     public string? MatchOriginal => Plan.Match is { } m && m.OriginalTitle != m.PreferredTitle ? m.OriginalTitle : null;
     public string? MatchOverview => Plan.Match?.Overview;
@@ -36,9 +39,13 @@ public sealed partial class FolderViewModel : ObservableObject
     public string? Message => Plan.Message;
     public bool HasMessage => !string.IsNullOrEmpty(Plan.Message);
     public bool HasJunk => Junk.Count > 0;
+    public string JunkText => Junk.Count == 1 ? "1 arquivo de lixo" : $"{Junk.Count} arquivos de lixo";
 
+    /// <summary>Mostra os arquivos de lixo no lugar da prévia.</summary>
     [ObservableProperty]
-    public partial Bitmap? Poster { get; private set; }
+    public partial bool IsJunkOpen { get; set; }
+
+    public string? PosterPath => Plan.Art?.PosterPath;
 
     [ObservableProperty]
     public partial bool IsBusy { get; set; }
@@ -66,6 +73,7 @@ public sealed partial class FolderViewModel : ObservableObject
 
     public int ChangeCount => Items.Count(i => i.IsChange);
     public bool HasChanges => ChangeCount > 0;
+    public bool AllSelected => SelectedCount == ChangeCount;
     public bool HasVisibleItems => VisibleItems.Count > 0;
     public int SelectedCount => Items.Count(i => i.IsSelected && i.IsChange);
 
@@ -87,8 +95,6 @@ public sealed partial class FolderViewModel : ObservableObject
         foreach (var item in Items.Where(i => _owner.ShowUnchangedFiles || !i.IsUnchanged)) VisibleItems.Add(item);
         OnPropertyChanged(nameof(HasVisibleItems));
     }
-
-    internal async Task LoadPosterAsync(Services.PosterLoader loader) => Poster = await loader.LoadAsync(Plan.Match?.PosterUrl);
 
     [RelayCommand]
     private Task ChangeMatchAsync() => _owner.ChangeMatchAsync(this);
@@ -120,7 +126,9 @@ public sealed partial class FolderViewModel : ObservableObject
     internal void RemoveJunk(IEnumerable<JunkItemViewModel> removed)
     {
         foreach (var junk in removed.ToList()) Junk.Remove(junk);
+        if (!HasJunk) IsJunkOpen = false;
         OnPropertyChanged(nameof(HasJunk));
+        OnPropertyChanged(nameof(JunkText));
     }
 
     private void Load(FolderPlan plan)
@@ -141,6 +149,8 @@ public sealed partial class FolderViewModel : ObservableObject
         Junk.Clear();
         foreach (var file in plan.Folder.Junk) Junk.Add(new JunkItemViewModel(file, false, folderPath));
         foreach (var dir in plan.Folder.EmptyDirectories) Junk.Add(new JunkItemViewModel(dir, true, folderPath));
+
+        if (!HasJunk) IsJunkOpen = false;
 
         _suspendRefresh = false;
         ApplyFilter();
@@ -183,6 +193,7 @@ public sealed partial class FolderViewModel : ObservableObject
         _suspendRefresh = false;
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(SelectedCount));
+        OnPropertyChanged(nameof(AllSelected));
         OnPropertyChanged(nameof(ChangeCount));
         OnPropertyChanged(nameof(HasChanges));
         OnPropertyChanged(nameof(Status));

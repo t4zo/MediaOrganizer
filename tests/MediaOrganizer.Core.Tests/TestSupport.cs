@@ -73,9 +73,12 @@ public sealed class FakeTmdb : HttpMessageHandler
         return this;
     }
 
-    public FakeTmdb Show(int id, string name, string originalName, string language, string firstAirDate = "2017-12-01") =>
+    public FakeTmdb Show(int id, string name, string originalName, string language, string firstAirDate = "2017-12-01",
+        string? poster = null, string? backdrop = null) =>
         Route($"tv/{id}?language=en-US",
-            $$"""{"id":{{id}},"name":"{{name}}","original_name":"{{originalName}}","original_language":"{{language}}","first_air_date":"{{firstAirDate}}","number_of_seasons":3}""");
+            $$"""{"id":{{id}},"name":"{{name}}","original_name":"{{originalName}}","original_language":"{{language}}","first_air_date":"{{firstAirDate}}","number_of_seasons":3{{Image("poster_path", poster)}}{{Image("backdrop_path", backdrop)}}}""");
+
+    private static string Image(string field, string? path) => path is null ? "" : $",\"{field}\":\"{path}\"";
 
     public FakeTmdb Search(string query, string language, params (int Id, string Name, string OriginalName, string Language)[] results) =>
         Route($"search/tv?query={Uri.EscapeDataString(query)}&",
@@ -89,8 +92,11 @@ public sealed class FakeTmdb : HttpMessageHandler
 
     /// <summary>Série com a lista de temporadas (usada pela Coleção).</summary>
     public FakeTmdb ShowWithSeasons(int id, string name, string language, params int[] seasons) =>
+        ShowWithSeasons(id, name, language, new MediaArt(null, null), seasons);
+
+    public FakeTmdb ShowWithSeasons(int id, string name, string language, MediaArt art, params int[] seasons) =>
         Route($"tv/{id}?language=en-US",
-            $$"""{"id":{{id}},"name":"{{name}}","original_name":"{{name}}","original_language":"{{language}}","first_air_date":"2017-12-01","number_of_seasons":{{seasons.Count(s => s > 0)}},"seasons":[{{string.Join(',', seasons.Select(s => $$"""{"season_number":{{s}},"episode_count":0}"""))}}]}""");
+            $$"""{"id":{{id}},"name":"{{name}}","original_name":"{{name}}","original_language":"{{language}}","first_air_date":"2017-12-01"{{Image("poster_path", art.PosterPath)}}{{Image("backdrop_path", art.BackdropPath)}},"number_of_seasons":{{seasons.Count(s => s > 0)}},"seasons":[{{string.Join(',', seasons.Select(s => $$"""{"season_number":{{s}},"episode_count":0}"""))}}]}""");
 
     /// <summary>Temporada com datas de exibição (null = sem data).</summary>
     public FakeTmdb SeasonWithDates(int id, int season, string language, params (int Episode, string Name, string? AirDate)[] episodes) =>

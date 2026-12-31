@@ -30,6 +30,8 @@ public sealed class SubSourceSettings
     public string? ApiKey { get; set; }
 }
 
+public enum AppTheme { System, Light, Dark }
+
 /// <summary>Configurações do usuário, salvas em <c>data/settings.json</c>.</summary>
 public sealed class AppSettings
 {
@@ -39,6 +41,8 @@ public sealed class AppSettings
     public bool SkipTmdbKey { get; set; }
 
     public string? LastLibraryPath { get; set; }
+
+    public AppTheme Theme { get; set; } = AppTheme.System;
 
     public MediaKind LastKind { get; set; } = MediaKind.Series;
 

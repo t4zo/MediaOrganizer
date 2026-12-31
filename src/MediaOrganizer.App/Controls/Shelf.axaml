@@ -1,0 +1,90 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:app="using:MediaOrganizer.App"
+                    xmlns:controls="using:MediaOrganizer.App.Controls">
+
+  <!-- Cartão: sem fundo; o foco contorna o pôster e o texto -->
+  <ControlTheme x:Key="{x:Type controls:PosterListItem}" TargetType="controls:PosterListItem">
+    <Setter Property="ClipToBounds" Value="False" /> <!-- a sombra e o foco ficam fora do cartão -->
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel Background="Transparent">
+          <Border Name="PART_Focus" Margin="-6,-6,-6,-10" CornerRadius="24" BorderThickness="2" BorderBrush="{DynamicResource AccentTextBrush}" IsVisible="False" />
+          <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+
+    <Style Selector="^:focus-visible /template/ Border#PART_Focus">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+  </ControlTheme>
+
+  <!-- Grade que quebra linha -->
+  <ControlTheme x:Key="{x:Type controls:PosterList}" TargetType="controls:PosterList">
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate>
+        <WrapPanel Margin="24" ItemSpacing="22" LineSpacing="26" />
+      </ItemsPanelTemplate>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ScrollViewer Name="PART_ScrollViewer" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
+                      BringIntoViewOnFocusChange="{TemplateBinding ScrollViewer.BringIntoViewOnFocusChange}">
+          <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+        </ScrollViewer>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type controls:Shelf}" TargetType="controls:Shelf">
+    <!-- A folga em cima e embaixo é da sombra; à direita, soma-se a distância entre os cartões -->
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate>
+        <VirtualizingStackPanel Orientation="Horizontal" Margin="24,24,4,24" />
+      </ItemsPanelTemplate>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Panel>
+            <Panel.OpacityMask>
+              <LinearGradientBrush StartPoint="0,0" EndPoint="24,0">
+                <GradientStop Offset="0" Color="Transparent" />
+                <GradientStop Offset="1" Color="Black" />
+              </LinearGradientBrush>
+            </Panel.OpacityMask>
+            <ScrollViewer Name="PART_ScrollViewer" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                          BringIntoViewOnFocusChange="{TemplateBinding ScrollViewer.BringIntoViewOnFocusChange}">
+              <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+            </ScrollViewer>
+          </Panel>
+
+          <!-- Na altura do meio dos pôsteres. Fora da ordem do teclado, que rola com as setas -->
+          <controls:GlassPanel Name="PART_PreviousPanel" Margin="32,0,0,49" HorizontalAlignment="Left" VerticalAlignment="Center">
+            <Button Name="PART_Previous" Classes="subtle icon" Focusable="False" ToolTip.Tip="Ver as anteriores" AutomationProperties.Name="Ver as anteriores">
+              <PathIcon Data="{x:Static app:Icons.ChevronRight}" RenderTransform="rotate(180deg)" />
+            </Button>
+          </controls:GlassPanel>
+          <controls:GlassPanel Name="PART_NextPanel" Margin="0,0,24,49" HorizontalAlignment="Right" VerticalAlignment="Center">
+            <Button Name="PART_Next" Classes="subtle icon" Focusable="False" ToolTip.Tip="Ver as próximas" AutomationProperties.Name="Ver as próximas">
+              <PathIcon Data="{x:Static app:Icons.ChevronRight}" />
+            </Button>
+          </controls:GlassPanel>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+
+    <Style Selector="^:not(:pointerover) /template/ controls|GlassPanel">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="^:not(:canprevious) /template/ controls|GlassPanel#PART_PreviousPanel">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="^:not(:cannext) /template/ controls|GlassPanel#PART_NextPanel">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

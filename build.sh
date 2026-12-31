@@ -26,6 +26,7 @@ if [ "$#" -gt 0 ]; then TARGETS=("$@"); else TARGETS=(win-x64 linux-x64 osx-arm6
 
 echo "==> Testes"
 dotnet test --project "$ROOT/tests/MediaOrganizer.Core.Tests" -c "$CONFIGURATION"
+dotnet test --project "$ROOT/tests/MediaOrganizer.App.Tests" -c "$CONFIGURATION"
 
 for RID in "${TARGETS[@]}"; do
   echo "==> Publicando $RID"

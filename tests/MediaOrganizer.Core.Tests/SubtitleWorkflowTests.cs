@@ -8,45 +8,6 @@ using MediaOrganizer.Core.Subtitles;
 
 namespace MediaOrganizer.Core.Tests;
 
-/// <summary>Site de legendas falso: responde por episódio e idioma, conta downloads e pode esgotar a cota.</summary>
-public sealed class FakeSubtitleProvider(string name) : ISubtitleProvider
-{
-    private readonly Dictionary<(int Episode, string Language), List<SubtitleCandidate>> _results = [];
-
-    public string Name { get; } = name;
-    public bool IsConfigured { get; set; } = true;
-    public int? RemainingDownloads { get; set; }
-    public int? QuotaAfter { get; set; }
-    public byte[] Content { get; set; } = Encoding.UTF8.GetBytes("1\n00:00:01,000 --> 00:00:02,000\nOlá\n");
-    public List<SubtitleQuery> Searches { get; } = [];
-    public List<string> Downloads { get; } = [];
-
-    public FakeSubtitleProvider Has(int episode, string language, bool hash = false, bool idMatch = true, string release = "Show.S01E01.WEB-DL-GRP",
-        bool hi = false, bool forced = false)
-    {
-        var key = (episode, language);
-        if (!_results.TryGetValue(key, out var list)) _results[key] = list = [];
-        list.Add(new SubtitleCandidate(Name, $"{Name}-{episode}-{language}-{list.Count}", new SubtitleLanguage(language, forced, hi), release, hash, idMatch, false, 10));
-        return this;
-    }
-
-    public Task<IReadOnlyList<SubtitleCandidate>> SearchAsync(SubtitleQuery query, CancellationToken ct)
-    {
-        Searches.Add(query);
-        IReadOnlyList<SubtitleCandidate> found = [.. query.Languages.SelectMany(l => _results.GetValueOrDefault((query.Episode ?? 0, l.Code), []))
-            .Where(c => query.Languages.Any(l => l.SameKind(c.Language)))];
-        return Task.FromResult(found);
-    }
-
-    public Task<SubtitleFile> DownloadAsync(SubtitleCandidate candidate, SubtitleQuery query, CancellationToken ct)
-    {
-        if (QuotaAfter is { } limit && Downloads.Count >= limit)
-            throw new SubtitleProviderException(Name, SubtitleProviderError.QuotaExceeded, $"Cota diária do {Name} esgotada.");
-        Downloads.Add(candidate.ProviderId);
-        return Task.FromResult(new SubtitleFile(Content, "srt"));
-    }
-}
-
 public sealed class SubtitleWorkflowTests : IDisposable
 {
     private readonly TempLibrary _library = new();

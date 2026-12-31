@@ -1,0 +1,35 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:app="using:MediaOrganizer.App"
+                    xmlns:controls="using:MediaOrganizer.App.Controls">
+
+  <ControlTheme x:Key="{x:Type controls:PathPill}" TargetType="controls:PathPill">
+    <Setter Property="ClipToBounds" Value="False" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <controls:GlassPanel>
+          <Grid ColumnDefinitions="*,Auto">
+            <Button Name="PART_Path" Classes="subtle" HorizontalContentAlignment="Left" ToolTip.Tip="{TemplateBinding Text}">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <PathIcon Data="{x:Static app:Icons.Folder}" />
+                <TextBlock Grid.Column="1" Text="{TemplateBinding Text}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+              </Grid>
+            </Button>
+            <TextBox Name="PART_Text" MinWidth="320" PlaceholderText="{TemplateBinding PlaceholderText}"
+                     Text="{Binding Text, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                     AutomationProperties.Name="{TemplateBinding PlaceholderText}" />
+            <Button Grid.Column="1" Classes="subtle" Content="Escolher..." FontWeight="SemiBold" Command="{TemplateBinding ChooseCommand}" />
+          </Grid>
+        </controls:GlassPanel>
+      </ControlTemplate>
+    </Setter>
+
+    <Style Selector="^:not(:editing) /template/ TextBox#PART_Text">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="^:editing /template/ Button#PART_Path">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

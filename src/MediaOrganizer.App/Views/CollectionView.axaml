@@ -2,247 +2,196 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:MediaOrganizer.App.ViewModels"
              xmlns:app="using:MediaOrganizer.App"
+             xmlns:controls="using:MediaOrganizer.App.Controls"
+             xmlns:views="using:MediaOrganizer.App.Views"
              x:Class="MediaOrganizer.App.Views.CollectionView"
              x:DataType="vm:CollectionViewModel">
 
-  <Grid RowDefinitions="Auto,Auto,*" Margin="24,20,24,20">
-
-    <!-- Cabeçalho -->
-    <StackPanel Spacing="12" Margin="0,0,0,14">
-      <StackPanel>
-        <TextBlock Classes="h1" Text="Coleção" />
-        <TextBlock Classes="muted" Text="Compara suas séries com a lista oficial do TMDb e mostra os episódios já exibidos que estão faltando." />
-      </StackPanel>
-
-      <Border Classes="card" Padding="12">
-        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="10">
-          <PathIcon Data="{x:Static app:Icons.Folder}" Classes="muted" Margin="4,0" />
-          <TextBox Grid.Column="1" Text="{Binding LibraryPath}" PlaceholderText="Pasta de séries (ex.: E:\Series)" IsEnabled="{Binding !IsAnalyzing}" />
-          <Button Grid.Column="2" Content="Escolher..." Command="{Binding ChooseFolderCommand}" IsEnabled="{Binding !IsAnalyzing}" />
-          <Button Grid.Column="3" Classes="accent" Command="{Binding AnalyzeCommand}" IsVisible="{Binding !IsAnalyzing}"
-                  HotKey="F5" ToolTip.Tip="Verificar coleção (F5)" MinWidth="110">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <PathIcon Data="{x:Static app:Icons.Checklist}" />
-              <TextBlock Text="Verificar" />
-            </StackPanel>
-          </Button>
-          <Button Grid.Column="3" Command="{Binding AnalyzeCancelCommand}" IsVisible="{Binding IsAnalyzing}" Content="Cancelar" MinWidth="110" />
-          <Button Grid.Column="4" Classes="subtle" Command="{Binding RefreshAllCommand}" IsEnabled="{Binding !IsAnalyzing}"
-                  ToolTip.Tip="Atualizar do TMDb ignorando o cache (novos episódios de séries em exibição)">
-            <PathIcon Data="{x:Static app:Icons.Refresh}" />
-          </Button>
-          <Button Grid.Column="5" Classes="subtle" IsEnabled="{Binding HasResults}" ToolTip.Tip="Exportar episódios faltando">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <PathIcon Data="{x:Static app:Icons.Download}" />
-              <TextBlock Text="Exportar" />
-            </StackPanel>
-            <Button.Flyout>
-              <MenuFlyout>
-                <MenuItem Header="Planilha (CSV)" Command="{Binding ExportCsvCommand}" />
-                <MenuItem Header="Texto (TXT)" Command="{Binding ExportTextCommand}" />
-              </MenuFlyout>
-            </Button.Flyout>
-          </Button>
-        </Grid>
-      </Border>
-    </StackPanel>
-
-    <!-- Progresso -->
-    <StackPanel Grid.Row="1" Spacing="6" IsVisible="{Binding IsAnalyzing}" Margin="0,0,0,14">
-      <ProgressBar Value="{Binding Progress}" Maximum="100" Height="4" MinHeight="4" />
-      <TextBlock Classes="caption" Text="{Binding ProgressText}" />
-    </StackPanel>
-
-    <!-- Estado vazio -->
-    <Border Grid.Row="2" Classes="card" IsVisible="{Binding !HasResults}">
-      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" MaxWidth="460" IsVisible="{Binding !IsAnalyzing}">
-        <PathIcon Data="{x:Static app:Icons.Checklist}" Width="56" Height="56" Classes="accent" HorizontalAlignment="Center" />
-        <TextBlock Classes="h2" Text="Sua coleção está completa?" HorizontalAlignment="Center" />
-        <TextBlock Classes="muted" TextWrapping="Wrap" TextAlignment="Center"
-                   Text="Clique em Verificar. Séries ainda não identificadas são buscadas no TMDb; se a correspondência for incerta, use “Identificar”." />
-      </StackPanel>
-    </Border>
-
-    <!-- Resultados -->
-    <Grid Grid.Row="2" ColumnDefinitions="340,*" ColumnSpacing="14" IsVisible="{Binding HasResults}">
-
-      <!-- Lista de séries -->
-      <Border Classes="card" Padding="10">
-        <DockPanel>
-          <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="4,2,4,8">
-            <TextBlock Text="{Binding Summary}" FontWeight="Medium" TextWrapping="Wrap" />
-            <TextBox Text="{Binding SearchText}" PlaceholderText="Filtrar por nome..." />
-            <ComboBox ItemsSource="{Binding FilterOptions}" SelectedIndex="{Binding FilterIndex}" HorizontalAlignment="Stretch" />
-            <WrapPanel ItemSpacing="6" LineSpacing="6">
-              <Border Classes="badge review" IsVisible="{Binding HasIncomplete}"><TextBlock Text="{Binding IncompleteCount, StringFormat='{}{0} incompletas'}" /></Border>
-              <Border Classes="badge done"><TextBlock Text="{Binding CompleteCount, StringFormat='{}{0} completas'}" /></Border>
-              <Border Classes="badge problem" IsVisible="{Binding HasProblems}"><TextBlock Text="{Binding ProblemCount, StringFormat='{}{0} sem correspondência'}" /></Border>
-            </WrapPanel>
-          </StackPanel>
-
-          <ListBox Classes="folders" ItemsSource="{Binding VisibleSeries}" SelectedItem="{Binding SelectedSeries}">
-            <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="vm:SeriesReportViewModel">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                  <Border Width="36" Height="54" CornerRadius="4" ClipToBounds="True" Background="{DynamicResource SubtleBrush}">
-                    <Panel>
-                      <PathIcon Data="{x:Static app:Icons.Tv}" Classes="muted" IsVisible="{Binding Poster, Converter={x:Static ObjectConverters.IsNull}}" />
-                      <Image Source="{Binding Poster}" Stretch="UniformToFill" />
-                    </Panel>
-                  </Border>
-                  <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Name}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
-                    <ProgressBar Value="{Binding ProgressPercent}" Maximum="100" Height="4" MinHeight="4" IsVisible="{Binding HasShow}" />
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                      <Border Classes="badge" Classes.done="{Binding IsComplete}" Classes.review="{Binding IsIncomplete}" Classes.problem="{Binding IsProblem}">
-                        <TextBlock Text="{Binding StatusText}" />
-                      </Border>
-                      <TextBlock Classes="caption" Text="{Binding ProgressText}" VerticalAlignment="Center" IsVisible="{Binding HasShow}" />
-                    </StackPanel>
-                  </StackPanel>
-                </Grid>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-        </DockPanel>
-      </Border>
-
-      <!-- Detalhe da série -->
-      <Border Grid.Column="1" Classes="card" Padding="0">
+  <UserControl.Resources>
+    <DataTemplate x:Key="SeriesCard" x:DataType="vm:SeriesReportViewModel">
+      <StackPanel Spacing="9">
         <Panel>
-          <TextBlock Classes="muted" Text="Selecione uma série à esquerda." HorizontalAlignment="Center" VerticalAlignment="Center"
-                     IsVisible="{Binding SelectedSeries, Converter={x:Static ObjectConverters.IsNull}}" />
-          <DockPanel DataContext="{Binding SelectedSeries}" IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <DockPanel x:DataType="vm:SeriesReportViewModel">
-
-              <Border DockPanel.Dock="Top" Padding="18,16" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1">
-                <StackPanel Spacing="12">
-                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                    <Border Width="60" Height="90" CornerRadius="6" ClipToBounds="True" Background="{DynamicResource SubtleBrush}">
-                      <Panel>
-                        <PathIcon Data="{x:Static app:Icons.Tv}" Classes="muted" Width="24" Height="24" IsVisible="{Binding Poster, Converter={x:Static ObjectConverters.IsNull}}" />
-                        <Image Source="{Binding Poster}" Stretch="UniformToFill" />
-                      </Panel>
-                    </Border>
-                    <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                      <TextBlock Classes="h2" Text="{Binding Name}" TextWrapping="Wrap" />
-                      <TextBlock Classes="caption" Text="{Binding FolderName, StringFormat='Pasta: {0}'}" />
-                      <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasShow}">
-                        <ProgressBar Value="{Binding ProgressPercent}" Maximum="100" Width="160" Height="6" MinHeight="6" />
-                        <TextBlock Classes="caption" Text="{Binding ProgressText}" VerticalAlignment="Center" />
-                      </StackPanel>
-                      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="3" MinHeight="3" Margin="0,4,0,0" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
-                      <Button Classes="subtle" Command="{Binding IdentifyCommand}" IsVisible="{Binding CanIdentify}" ToolTip.Tip="Escolher a série no TMDb">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                          <PathIcon Data="{x:Static app:Icons.Edit}" />
-                          <TextBlock Text="Identificar" />
-                        </StackPanel>
-                      </Button>
-                      <Button Classes="subtle" Command="{Binding OpenTmdbCommand}" IsVisible="{Binding HasShow}" ToolTip.Tip="Abrir no site do TMDb">
-                        <PathIcon Data="{x:Static app:Icons.External}" />
-                      </Button>
-                      <Button Classes="subtle" Command="{Binding RefreshCommand}" ToolTip.Tip="Atualizar esta série do TMDb (ignora o cache)">
-                        <PathIcon Data="{x:Static app:Icons.Refresh}" />
-                      </Button>
-                    </StackPanel>
-                  </Grid>
-
-                  <Border Classes="banner" Classes.danger="{Binding IsProblem}" IsVisible="{Binding HasMessage}">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                      <PathIcon Data="{x:Static app:Icons.Info}" />
-                      <TextBlock Grid.Column="1" Text="{Binding Message}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                    </Grid>
-                  </Border>
-                </StackPanel>
-              </Border>
-
-              <ScrollViewer Padding="14,12">
-                <StackPanel Spacing="10">
-                  <ItemsControl ItemsSource="{Binding Seasons}">
-                    <ItemsControl.ItemsPanel>
-                      <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="vm:SeasonReportViewModel">
-                        <Expander IsExpanded="{Binding IsExpanded}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                          <Expander.Header>
-                            <DockPanel>
-                              <Border DockPanel.Dock="Right" Classes="badge" Margin="8,0"
-                                      Classes.done="{Binding IsComplete}" Classes.review="{Binding IsIncomplete}">
-                                <TextBlock Text="{Binding StateText}" />
-                              </Border>
-                              <StackPanel Orientation="Horizontal" Spacing="10">
-                                <TextBlock Classes="h3" Text="{Binding Title}" VerticalAlignment="Center" />
-                                <TextBlock Classes="caption" Text="{Binding CountText}" VerticalAlignment="Center" />
-                              </StackPanel>
-                            </DockPanel>
-                          </Expander.Header>
-                          <ItemsControl ItemsSource="{Binding Episodes}">
-                            <ItemsControl.ItemTemplate>
-                              <DataTemplate x:DataType="vm:EpisodeRowViewModel">
-                                <Grid ColumnDefinitions="Auto,Auto,*,Auto,140" ColumnSpacing="12" Margin="0,4">
-                                  <Panel VerticalAlignment="Center" ToolTip.Tip="{Binding StateText}">
-                                    <PathIcon Data="{x:Static app:Icons.Check}" Classes="success" Width="14" Height="14" IsVisible="{Binding IsPresent}" />
-                                    <PathIcon Data="{x:Static app:Icons.Alert}" Classes="warning" Width="14" Height="14" IsVisible="{Binding IsMissing}" />
-                                    <PathIcon Data="{x:Static app:Icons.History}" Classes="muted" Width="14" Height="14" IsVisible="{Binding IsUpcoming}" />
-                                    <PathIcon Data="{x:Static app:Icons.Check}" Classes="accent" Width="14" Height="14" IsVisible="{Binding IsPresentNotAired}" />
-                                  </Panel>
-                                  <TextBlock Grid.Column="1" Text="{Binding Code}" FontFamily="monospace" VerticalAlignment="Center" Classes="muted" />
-                                  <SelectableTextBlock Grid.Column="2" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                  <TextBlock Grid.Column="3" Text="{Binding DateText}" Classes="caption" VerticalAlignment="Center" />
-                                  <TextBlock Grid.Column="4" Text="{Binding StateText}" Classes="caption" Classes.warning="{Binding IsMissing}"
-                                             VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                </Grid>
-                              </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                          </ItemsControl>
-                        </Expander>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-
-                  <!-- Especiais: à parte, não contam no progresso -->
-                  <ContentControl Content="{Binding Specials}" IsVisible="{Binding HasSpecials}">
-                    <ContentControl.ContentTemplate>
-                      <DataTemplate x:DataType="vm:SeasonReportViewModel">
-                        <Expander IsExpanded="{Binding IsExpanded}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                          <Expander.Header>
-                            <StackPanel Orientation="Horizontal" Spacing="10">
-                              <TextBlock Classes="h3" Text="{Binding Title}" VerticalAlignment="Center" />
-                              <TextBlock Classes="caption" Text="{Binding CountText}" VerticalAlignment="Center" />
-                              <TextBlock Classes="caption" Text="· não contam no progresso da série" VerticalAlignment="Center" />
-                            </StackPanel>
-                          </Expander.Header>
-                          <ItemsControl ItemsSource="{Binding Episodes}">
-                            <ItemsControl.ItemTemplate>
-                              <DataTemplate x:DataType="vm:EpisodeRowViewModel">
-                                <Grid ColumnDefinitions="Auto,Auto,*,Auto,140" ColumnSpacing="12" Margin="0,4">
-                                  <Panel VerticalAlignment="Center" ToolTip.Tip="{Binding StateText}">
-                                    <PathIcon Data="{x:Static app:Icons.Check}" Classes="success" Width="14" Height="14" IsVisible="{Binding IsPresent}" />
-                                    <PathIcon Data="{x:Static app:Icons.Alert}" Classes="muted" Width="14" Height="14" IsVisible="{Binding IsMissing}" />
-                                    <PathIcon Data="{x:Static app:Icons.History}" Classes="muted" Width="14" Height="14" IsVisible="{Binding IsUpcoming}" />
-                                    <PathIcon Data="{x:Static app:Icons.Check}" Classes="accent" Width="14" Height="14" IsVisible="{Binding IsPresentNotAired}" />
-                                  </Panel>
-                                  <TextBlock Grid.Column="1" Text="{Binding Code}" FontFamily="monospace" VerticalAlignment="Center" Classes="muted" />
-                                  <SelectableTextBlock Grid.Column="2" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                  <TextBlock Grid.Column="3" Text="{Binding DateText}" Classes="caption" VerticalAlignment="Center" />
-                                  <TextBlock Grid.Column="4" Text="{Binding StateText}" Classes="caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                </Grid>
-                              </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                          </ItemsControl>
-                        </Expander>
-                      </DataTemplate>
-                    </ContentControl.ContentTemplate>
-                  </ContentControl>
-                </StackPanel>
-              </ScrollViewer>
-            </DockPanel>
-          </DockPanel>
+          <Border CornerRadius="{Binding #Poster.CornerRadius}" BoxShadow="{DynamicResource PosterShadow}" />
+          <controls:PosterImage x:Name="Poster" Size="W342" Path="{Binding PosterPath}" Icon="{x:Static app:Icons.Tv}" />
+          <ThemeVariantScope Theme="{StaticResource OverArt}" IsVisible="{Binding IsIncomplete}">
+            <Border Height="32" Margin="12" Padding="9,0,13,0" CornerRadius="16" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                    Background="{DynamicResource PosterBadgeBrush}">
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <controls:ProgressRing Width="16" Height="16" Value="{Binding ProgressPercent}" Stroke="White" Track="{DynamicResource PosterBadgeTrackBrush}" />
+                <TextBlock Text="{Binding PresentText}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </StackPanel>
+            </Border>
+          </ThemeVariantScope>
         </Panel>
-      </Border>
+        <StackPanel Margin="2,0">
+          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+          <TextBlock Classes="status" Classes.review="{Binding IsIncomplete}" Classes.problem="{Binding IsProblem}" Classes.muted="{Binding IsComplete}"
+                     Text="{Binding CardText}" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <UserControl.Styles>
+    <Style Selector="controls|PosterListItem" x:DataType="vm:SeriesReportViewModel">
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+      <Setter Property="AutomationProperties.HelpText" Value="{Binding CardText}" />
+    </Style>
+    <Style Selector="controls|PosterList">
+      <Setter Property="ItemTemplate" Value="{StaticResource SeriesCard}" />
+      <Setter Property="OpenCommand" Value="{Binding OpenCommand}" />
+    </Style>
+    <Style Selector="controls|Shelf">
+      <Setter Property="ItemTemplate" Value="{StaticResource SeriesCard}" />
+      <Setter Property="OpenCommand" Value="{Binding OpenCommand}" />
+      <Setter Property="Margin" Value="0,-12,0,0" /> <!-- a prateleira já tem folga para a sombra -->
+    </Style>
+    <Style Selector="controls|Shelf.large controls|PosterListItem">
+      <Setter Property="Width" Value="214" />
+      <Setter Property="Margin" Value="0,0,20,0" />
+      <Setter Property="FontSize" Value="15" />
+    </Style>
+    <Style Selector="controls|Shelf.large controls|PosterImage">
+      <Setter Property="Height" Value="321" />
+      <Setter Property="CornerRadius" Value="20" />
+    </Style>
+    <Style Selector="controls|Shelf.small controls|PosterListItem">
+      <Setter Property="Width" Value="140" />
+      <Setter Property="Margin" Value="0,0,18,0" />
+    </Style>
+    <Style Selector="controls|Shelf.small controls|PosterImage">
+      <Setter Property="Height" Value="210" />
+      <Setter Property="CornerRadius" Value="14" />
+    </Style>
+    <Style Selector="controls|PosterList controls|PosterListItem">
+      <Setter Property="Width" Value="176" />
+    </Style>
+    <Style Selector="controls|PosterList controls|PosterImage">
+      <Setter Property="Height" Value="264" />
+      <Setter Property="CornerRadius" Value="16" />
+    </Style>
+    <!-- Digitando o caminho, o campo passa por cima dos filtros -->
+    <Style Selector="controls|PathPill:editing">
+      <Setter Property="MinWidth" Value="440" />
+    </Style>
+  </UserControl.Styles>
+
+  <Panel>
+    <!-- A lista e a série aberta ficam as duas aqui: trocar pela visibilidade preserva a rolagem -->
+    <Grid x:Name="ListPage" RowDefinitions="Auto,Auto,*" IsVisible="{Binding OpenSeries, Converter={x:Static ObjectConverters.IsNull}}">
+
+      <!-- Por baixo das barras, para a sombra delas cair sobre os cartões. Eles somem antes de chegar a elas -->
+      <Panel Grid.Row="2">
+        <Panel.OpacityMask>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="0,14">
+            <GradientStop Offset="0" Color="Transparent" />
+            <GradientStop Offset="1" Color="Black" />
+          </LinearGradientBrush>
+        </Panel.OpacityMask>
+
+        <ScrollViewer x:Name="Shelves" BringIntoViewOnFocusChange="False">
+          <ScrollViewer.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="HasResults" />
+              <Binding Path="ShowShelves" />
+            </MultiBinding>
+          </ScrollViewer.IsVisible>
+          <StackPanel Margin="0,26,0,0">
+            <StackPanel IsVisible="{Binding !!ToComplete.Count}">
+              <StackPanel Orientation="Horizontal" Spacing="12" Margin="24,0">
+                <TextBlock x:Name="ToCompleteTitle" Classes="h2" Text="Para completar" />
+                <TextBlock Classes="muted" Text="{Binding ToCompleteText}" VerticalAlignment="Bottom" Margin="0,0,0,2" />
+                <TextBlock Classes="status problem" Text="{Binding ProblemsText}" VerticalAlignment="Bottom" Margin="0,0,0,2" />
+              </StackPanel>
+              <controls:Shelf x:Name="ToCompleteShelf" Classes="large" ItemsSource="{Binding ToComplete}"
+                              AutomationProperties.LabeledBy="{Binding #ToCompleteTitle}" />
+            </StackPanel>
+            <StackPanel IsVisible="{Binding !!Completed.Count}">
+              <StackPanel Orientation="Horizontal" Spacing="12" Margin="24,0">
+                <TextBlock x:Name="CompletedTitle" Classes="h2" Text="Completas" />
+                <TextBlock Classes="muted" Text="{Binding CompletedText}" VerticalAlignment="Bottom" Margin="0,0,0,2" />
+              </StackPanel>
+              <controls:Shelf x:Name="CompletedShelf" Classes="small" ItemsSource="{Binding Completed}"
+                              AutomationProperties.LabeledBy="{Binding #CompletedTitle}" />
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+
+        <Panel IsVisible="{Binding !ShowShelves}">
+          <controls:PosterList x:Name="SeriesGrid" ItemsSource="{Binding VisibleSeries}" AutomationProperties.Name="Séries encontradas" />
+          <TextBlock Classes="muted" Text="Nenhuma série encontrada." Margin="24,26"
+                     IsVisible="{Binding !VisibleSeries.Count}" />
+        </Panel>
+
+        <!-- Antes da primeira verificação -->
+        <Panel IsVisible="{Binding !HasResults}">
+          <Border Classes="card" Margin="24,26,24,24" IsVisible="{Binding !IsAnalyzing}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" MaxWidth="460">
+              <PathIcon Data="{x:Static app:Icons.Checklist}" Width="56" Height="56" Classes="accent" HorizontalAlignment="Center" />
+              <TextBlock Classes="h2" Text="Sua coleção está completa?" HorizontalAlignment="Center" />
+              <TextBlock Classes="muted" TextWrapping="Wrap" TextAlignment="Center"
+                         Text="Clique em Verificar para comparar suas séries com a lista oficial do TMDb e ver os episódios já exibidos que faltam. Se uma série não for reconhecida, abra-a e use “Identificar”." />
+            </StackPanel>
+          </Border>
+        </Panel>
+      </Panel>
+
+      <StackPanel Spacing="14" Margin="24,18,24,0">
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="10">
+          <TextBlock Classes="h1" Text="Coleção" VerticalAlignment="Center" />
+          <controls:GlassPanel Grid.Column="1" Width="200">
+            <TextBox x:Name="Search" Text="{Binding SearchText}" PlaceholderText="Buscar" AutomationProperties.Name="Buscar série">
+              <TextBox.InnerLeftContent>
+                <PathIcon Data="{x:Static app:Icons.Search}" Margin="14,0,0,0" />
+              </TextBox.InnerLeftContent>
+            </TextBox>
+          </controls:GlassPanel>
+          <controls:GlassPanel Grid.Column="2">
+            <Button Classes="subtle icon" IsEnabled="{Binding CanExport}" ToolTip.Tip="Exportar episódios faltando"
+                    AutomationProperties.Name="Exportar episódios faltando">
+              <PathIcon Data="{x:Static app:Icons.Download}" />
+              <Button.Flyout>
+                <MenuFlyout>
+                  <MenuItem Header="Planilha (CSV)" Command="{Binding ExportCsvCommand}" />
+                  <MenuItem Header="Texto (TXT)" Command="{Binding ExportTextCommand}" />
+                </MenuFlyout>
+              </Button.Flyout>
+            </Button>
+          </controls:GlassPanel>
+          <controls:GlassPanel Grid.Column="3">
+            <Button Classes="subtle icon" Command="{Binding RefreshAllCommand}" AutomationProperties.Name="Atualizar tudo"
+                    ToolTip.Tip="Atualizar do TMDb ignorando o cache (novos episódios de séries em exibição)">
+              <PathIcon Data="{x:Static app:Icons.Refresh}" />
+            </Button>
+          </controls:GlassPanel>
+          <!-- O F5 vale também com uma série aberta: aí, atualiza só ela -->
+          <Button Grid.Column="4" Classes="accent" MinHeight="40" CornerRadius="20" Padding="20,0" Content="Verificar" Command="{Binding RefreshCurrentCommand}"
+                  HotKey="F5" ToolTip.Tip="Verificar coleção (F5)" IsVisible="{Binding !IsAnalyzing}" />
+          <controls:GlassPanel Grid.Column="4" IsVisible="{Binding IsAnalyzing}">
+            <Button Classes="subtle" Padding="20,0" FontWeight="SemiBold" Content="Cancelar" Command="{Binding AnalyzeCancelCommand}" />
+          </controls:GlassPanel>
+        </Grid>
+
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+          <controls:GlassPanel>
+            <TabStrip x:Name="Filters" Classes="segmented" SelectedIndex="{Binding FilterIndex}" AutomationProperties.Name="Mostrar séries">
+              <TabStripItem Content="Todas" />
+              <TabStripItem Content="Incompletas" />
+              <TabStripItem Content="Completas" />
+              <TabStripItem Content="Sem correspondência" />
+            </TabStrip>
+          </controls:GlassPanel>
+          <controls:PathPill Grid.Column="1" HorizontalAlignment="Right" Text="{Binding LibraryPath}" PlaceholderText="Pasta de séries (ex.: E:\Series)"
+                             ChooseCommand="{Binding ChooseFolderCommand}" IsEnabled="{Binding !IsAnalyzing}" />
+        </Grid>
+      </StackPanel>
+
+      <StackPanel Grid.Row="1" Spacing="6" Margin="24,18,24,0" IsVisible="{Binding IsAnalyzing}">
+        <ProgressBar Value="{Binding Progress}" Maximum="100" Height="4" MinHeight="4" />
+        <TextBlock Classes="caption" Text="{Binding ProgressText}" TextTrimming="CharacterEllipsis" />
+      </StackPanel>
     </Grid>
-  </Grid>
+
+    <views:SeriesView IsVisible="{Binding OpenSeries, Converter={x:Static ObjectConverters.IsNotNull}}" />
+  </Panel>
 </UserControl>

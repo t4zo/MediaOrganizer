@@ -1,3 +1,4 @@
+using MediaOrganizer.Core.Metadata;
 using MediaOrganizer.Core.Scanning;
 
 namespace MediaOrganizer.Core.State;
@@ -20,11 +21,15 @@ public sealed class ProcessedStore(DataPaths paths)
     public bool IsUnchanged(LibraryFolder folder) =>
         Get(folder.Key) is { } entry && FolderFingerprint.Compute(folder, entry.TmdbId) == entry.Hash;
 
-    public void MarkProcessed(LibraryFolder folder, int tmdbId)
+    /// <param name="art">As imagens da obra; sem elas, mantém as que já estavam guardadas para a mesma obra.</param>
+    public void MarkProcessed(LibraryFolder folder, int tmdbId, MediaArt? art = null)
     {
-        var entry = new ProcessedEntry(FolderFingerprint.Compute(folder, tmdbId), tmdbId, DateTimeOffset.Now);
+        var hash = FolderFingerprint.Compute(folder, tmdbId);
         lock (_lock)
         {
+            if (art is null && _state.Folders.TryGetValue(folder.Key, out var previous) && previous.TmdbId == tmdbId)
+                art = new MediaArt(previous.PosterPath, previous.BackdropPath);
+            var entry = new ProcessedEntry(hash, tmdbId, DateTimeOffset.Now, art?.PosterPath, art?.BackdropPath);
             _state.Folders[folder.Key] = entry;
             Save();
         }

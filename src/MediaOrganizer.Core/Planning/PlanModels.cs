@@ -84,6 +84,11 @@ public sealed record FolderPlan(
     /// </summary>
     public bool TitlesFromCache { get; init; }
 
+    /// <summary>Imagens de uma pasta já processada, que não tem <see cref="Match"/>.</summary>
+    public MediaArt? SavedArt { get; init; }
+
+    public MediaArt? Art => Match?.Art ?? SavedArt;
+
     public static FolderPlan Failed(LibraryFolder folder, FolderStatus status, string message, MediaCandidate? match = null) =>
         new(folder, match, LowConfidence: false, [], status, message);
 

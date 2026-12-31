@@ -1,0 +1,78 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:MediaOrganizer.App.Controls">
+
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="GlassSidebarBrush" Color="#BFFFFFFF" />
+      <SolidColorBrush x:Key="GlassControlsBrush" Color="#A8FFFFFF" />
+      <SolidColorBrush x:Key="GlassBottomBarBrush" Color="#C2FFFFFF" />
+      <SolidColorBrush x:Key="GlassSidebarSolidBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="GlassControlsSolidBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="GlassBottomBarSolidBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="GlassBorderBrush" Color="#CCFFFFFF" />
+      <BoxShadows x:Key="GlassShadow">0 6 20 0 #1F000000</BoxShadows>
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="GlassSidebarBrush" Color="#9415181C" />
+      <SolidColorBrush x:Key="GlassControlsBrush" Color="#9E15181C" />
+      <SolidColorBrush x:Key="GlassBottomBarBrush" Color="#B81C1E22" />
+      <SolidColorBrush x:Key="GlassSidebarSolidBrush" Color="#15181C" />
+      <SolidColorBrush x:Key="GlassControlsSolidBrush" Color="#15181C" />
+      <SolidColorBrush x:Key="GlassBottomBarSolidBrush" Color="#1C1E22" />
+      <SolidColorBrush x:Key="GlassBorderBrush" Color="#33FFFFFF" />
+      <BoxShadows x:Key="GlassShadow">0 6 20 0 #33000000</BoxShadows>
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+
+  <ControlTheme x:Key="{x:Type controls:GlassPanel}" TargetType="controls:GlassPanel">
+    <Setter Property="ClipToBounds" Value="False" /> <!-- a sombra fica fora do painel -->
+    <Setter Property="CornerRadius" Value="20" />
+    <Setter Property="Background" Value="{DynamicResource GlassControlsBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GlassBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <!-- A sombra não pode ser recortada; o desfoque precisa ser, senão aparece um degrau nos cantos. E fica 1 px para
+             dentro: se terminasse junto com a película, o serrilhado dos cantos mostraria o que está atrás -->
+        <Border CornerRadius="{TemplateBinding CornerRadius}" BoxShadow="{DynamicResource GlassShadow}">
+          <Panel>
+            <Border Name="PART_Glass" Margin="1" ClipToBounds="True" CornerRadius="{TemplateBinding CornerRadius}" />
+            <Border CornerRadius="{TemplateBinding CornerRadius}" Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+              <ContentPresenter Name="PART_ContentPresenter" Padding="{TemplateBinding Padding}"
+                                Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+            </Border>
+          </Panel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+
+    <Style Selector="^ /template/ Border#PART_Glass">
+      <Setter Property="BackdropEffect">
+        <BlurEffect Radius="40" />
+      </Setter>
+    </Style>
+    <Style Selector="^[Kind=Sidebar]">
+      <Setter Property="Background" Value="{DynamicResource GlassSidebarBrush}" />
+    </Style>
+    <Style Selector="^[Kind=BottomBar]">
+      <Setter Property="Background" Value="{DynamicResource GlassBottomBarBrush}" />
+    </Style>
+
+    <Style Selector="^[IsSolid=True]">
+      <Setter Property="Background" Value="{DynamicResource GlassControlsSolidBrush}" />
+      <Style Selector="^ /template/ Border#PART_Glass">
+        <Setter Property="BackdropEffect" Value="{x:Null}" />
+      </Style>
+    </Style>
+    <Style Selector="^[IsSolid=True][Kind=Sidebar]">
+      <Setter Property="Background" Value="{DynamicResource GlassSidebarSolidBrush}" />
+    </Style>
+    <Style Selector="^[IsSolid=True][Kind=BottomBar]">
+      <Setter Property="Background" Value="{DynamicResource GlassBottomBarSolidBrush}" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

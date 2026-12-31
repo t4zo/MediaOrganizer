@@ -5,16 +5,16 @@
              x:Class="MediaOrganizer.App.Views.HistoryView"
              x:DataType="vm:HistoryViewModel">
 
-  <DockPanel Margin="24,20">
-    <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,16">
+  <DockPanel Margin="24,18,24,0">
+    <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,18">
       <TextBlock Classes="h1" Text="Histórico" />
-      <TextBlock Classes="muted" Text="Cada vez que você aplica renomeações, um lote é registrado aqui e pode ser desfeito." />
+      <TextBlock Classes="muted" Text="Cada vez que você aplica renomeações, um lote é registrado aqui e pode ser desfeito." TextWrapping="Wrap" />
     </StackPanel>
 
     <Panel>
-      <Border Classes="card" IsVisible="{Binding IsEmpty}">
+      <Border Classes="card" Margin="0,0,0,24" IsVisible="{Binding IsEmpty}">
         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
-          <PathIcon Data="{x:Static app:Icons.History}" Width="48" Height="48" Classes="accent" HorizontalAlignment="Center" />
+          <PathIcon Data="{x:Static app:Icons.History}" Width="56" Height="56" Classes="accent" HorizontalAlignment="Center" />
           <TextBlock Classes="h2" Text="Nenhuma renomeação ainda" HorizontalAlignment="Center" />
           <TextBlock Classes="muted" Text="Os lotes aplicados na tela Organizar aparecerão aqui." HorizontalAlignment="Center" />
         </StackPanel>
@@ -23,52 +23,58 @@
       <ScrollViewer IsVisible="{Binding !IsEmpty}">
         <ItemsControl ItemsSource="{Binding Batches}">
           <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate>
+            <ItemsPanelTemplate><StackPanel Spacing="12" Margin="0,0,0,28" /></ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:BatchViewModel">
-              <Border Classes="card" Padding="14">
-                <StackPanel Spacing="8">
-                  <DockPanel>
-                    <Button DockPanel.Dock="Right" Command="{Binding UndoCommand}" IsVisible="{Binding CanUndo}">
+              <Border Classes="card" Padding="18,14">
+                <StackPanel Spacing="4">
+                  <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                    <StackPanel Spacing="3" VerticalAlignment="Center">
+                      <TextBlock Classes="h3" Text="{Binding Title}" TextWrapping="Wrap" />
+                      <TextBlock Classes="caption" TextWrapping="Wrap">
+                        <TextBlock.Text>
+                          <MultiBinding StringFormat="{}{0} · {1} · {2}">
+                            <Binding Path="When" />
+                            <Binding Path="KindText" />
+                            <Binding Path="Summary" />
+                          </MultiBinding>
+                        </TextBlock.Text>
+                      </TextBlock>
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Classes="status" Text="Desfeito" IsVisible="{Binding IsUndone}" VerticalAlignment="Center" />
+                    <Button Grid.Column="2" Command="{Binding UndoCommand}" IsVisible="{Binding CanUndo}" VerticalAlignment="Center">
                       <StackPanel Orientation="Horizontal" Spacing="8">
                         <PathIcon Data="{x:Static app:Icons.Undo}" />
                         <TextBlock Text="Desfazer" />
                       </StackPanel>
                     </Button>
-                    <Border DockPanel.Dock="Right" Classes="badge" IsVisible="{Binding IsUndone}" Margin="0,0,8,0">
-                      <TextBlock Text="Desfeito" />
-                    </Border>
-                    <StackPanel Spacing="2">
-                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
-                      <StackPanel Orientation="Horizontal" Spacing="8">
-                        <TextBlock Classes="caption" Text="{Binding When}" />
-                        <TextBlock Classes="caption" Text="·" />
-                        <TextBlock Classes="caption" Text="{Binding KindText}" />
-                        <TextBlock Classes="caption" Text="·" />
-                        <TextBlock Classes="caption" Text="{Binding Summary}" />
-                      </StackPanel>
-                    </StackPanel>
-                  </DockPanel>
-                  <DockPanel IsVisible="{Binding HasBackups}">
-                    <Button DockPanel.Dock="Right" Classes="subtle" Command="{Binding RemoveBackupsCommand}"
+                  </Grid>
+
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding HasBackups}">
+                    <TextBlock Classes="caption" Text="{Binding BackupText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Classes="subtle" Command="{Binding RemoveBackupsCommand}" Margin="0,0,-12,0"
                             ToolTip.Tip="Enviar os vídeos originais guardados para a Lixeira e liberar espaço">
-                      <StackPanel Orientation="Horizontal" Spacing="6">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
                         <PathIcon Data="{x:Static app:Icons.Delete}" />
                         <TextBlock Text="Remover backups" />
                       </StackPanel>
                     </Button>
-                    <TextBlock Classes="caption" Text="{Binding BackupText}" VerticalAlignment="Center" />
-                  </DockPanel>
-                  <Expander Header="Ver arquivos" IsExpanded="{Binding IsExpanded}" HorizontalAlignment="Stretch">
-                    <ItemsControl ItemsSource="{Binding Operations}">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="x:String">
-                          <SelectableTextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap" Margin="0,2" />
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </Expander>
+                  </Grid>
+
+                  <ToggleButton Classes="subtle" IsChecked="{Binding IsExpanded}" HorizontalAlignment="Left" Margin="-12,0,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <PathIcon Data="{x:Static app:Icons.ChevronRight}" Classes="chevron" Classes.open="{Binding IsExpanded}" Width="10" Height="10" />
+                      <TextBlock Text="Ver arquivos" />
+                    </StackPanel>
+                  </ToggleButton>
+                  <ItemsControl ItemsSource="{Binding Operations}" IsVisible="{Binding IsExpanded}" Margin="18,0,0,4">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:String">
+                        <SelectableTextBlock Text="{Binding}" FontSize="12.5" TextWrapping="Wrap" Margin="0,3" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
                 </StackPanel>
               </Border>
             </DataTemplate>

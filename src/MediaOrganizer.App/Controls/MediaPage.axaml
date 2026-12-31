@@ -1,0 +1,65 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:MediaOrganizer.App.Controls">
+
+  <!-- O que fica sobre a arte: escuro nos dois temas -->
+  <ControlTheme x:Key="OverArt" TargetType="ThemeVariantScope">
+    <Setter Property="RequestedThemeVariant" Value="Dark" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource TextBrush}" />
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type controls:MediaPage}" TargetType="controls:MediaPage">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <!-- Os cartões passam 22 px da base: os cantos de baixo só aparecem quando eles terminam antes dela -->
+          <Grid RowDefinitions="40,40,*" RowSpacing="14" Margin="24,18,24,0">
+            <ThemeVariantScope Theme="{StaticResource OverArt}">
+              <ContentPresenter Content="{TemplateBinding Toolbar}" />
+            </ThemeVariantScope>
+            <ThemeVariantScope Grid.Row="1" Theme="{StaticResource OverArt}">
+              <ContentPresenter Content="{TemplateBinding LibraryBar}" />
+            </ThemeVariantScope>
+
+            <!-- A lista fica fora das linhas do detalhe: numa linha automática o Grid a mediria com altura infinita -->
+            <Grid Grid.Row="2" ColumnDefinitions="Auto,*">
+              <DockPanel Name="PART_Left" Width="300" Margin="0,0,24,0" IsVisible="{TemplateBinding HasResults}">
+                <ThemeVariantScope DockPanel.Dock="Top" Height="40" Margin="0,0,0,14" Theme="{StaticResource OverArt}">
+                  <ContentPresenter Content="{TemplateBinding ListTools}" />
+                </ThemeVariantScope>
+                <ContentPresenter VerticalAlignment="Top" Margin="0,0,0,-22" Content="{TemplateBinding List}" />
+              </DockPanel>
+
+              <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*">
+                <Grid Height="142" ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{TemplateBinding HasResults}">
+                  <ThemeVariantScope Margin="4,0,0,18" Theme="{StaticResource OverArt}">
+                    <ContentPresenter VerticalAlignment="Bottom" Content="{TemplateBinding Hero}" />
+                  </ThemeVariantScope>
+                  <ThemeVariantScope Grid.Column="1" Margin="0,0,4,18" Theme="{StaticResource OverArt}">
+                    <ContentPresenter VerticalAlignment="Bottom" Content="{TemplateBinding HeroActions}" />
+                  </ThemeVariantScope>
+                </Grid>
+                <ContentPresenter Grid.Row="1" Content="{TemplateBinding Notices}" />
+                <ContentPresenter Grid.Row="2" VerticalAlignment="Top" Margin="0,0,0,-22" Content="{TemplateBinding Body}"
+                                  IsVisible="{TemplateBinding HasResults}" />
+                <ContentPresenter Grid.Row="2" Margin="0,0,0,24" Content="{TemplateBinding Empty}"
+                                  IsVisible="{TemplateBinding HasResults, Converter={x:Static BoolConverters.Not}}" />
+              </Grid>
+            </Grid>
+          </Grid>
+
+          <!-- Vidro por cima do fim da lista e dos arquivos -->
+          <Panel VerticalAlignment="Bottom" IsVisible="{TemplateBinding HasResults}">
+            <controls:GlassPanel Name="PART_BottomBar" Kind="BottomBar" MinHeight="62" Margin="24,0,24,14" CornerRadius="31" Padding="24,0,9,0"
+                                 Content="{TemplateBinding BottomBar}"
+                                 IsVisible="{TemplateBinding BottomBar, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </Panel>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+
+    <Style Selector="^:compact /template/ DockPanel#PART_Left">
+      <Setter Property="Width" Value="240" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

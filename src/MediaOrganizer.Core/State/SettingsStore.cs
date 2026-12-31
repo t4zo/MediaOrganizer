@@ -7,13 +7,31 @@ public sealed class SettingsStore(DataPaths paths)
 
     public AppSettings Current { get; private set; } = JsonStore.Load(paths.SettingsFile, CoreJsonContext.Default.AppSettings, () => new AppSettings());
 
-    public void Update(Action<AppSettings> change)
+    /// <summary>
+    /// Não deu para gravar (disco cheio, pasta só de leitura). A mudança vale enquanto o app estiver aberto e vai junto
+    /// na próxima gravação que der certo. Pode vir de qualquer thread.
+    /// </summary>
+    public event Action<Exception>? SaveFailed;
+
+    /// <returns><c>false</c> se a mudança não pôde ser gravada (veja <see cref="SaveFailed"/>).</returns>
+    public bool Update(Action<AppSettings> change)
     {
+        Exception failure;
         lock (_lock)
         {
             change(Current);
-            JsonStore.Save(paths.SettingsFile, Current, CoreJsonContext.Default.AppSettings);
+            try
+            {
+                JsonStore.Save(paths.SettingsFile, Current, CoreJsonContext.Default.AppSettings);
+                return true;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                failure = e;
+            }
         }
+        SaveFailed?.Invoke(failure);
+        return false;
     }
 
     public int? GetMatch(string matchKey)

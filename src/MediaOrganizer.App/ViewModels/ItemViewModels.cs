@@ -43,7 +43,6 @@ public sealed partial class ItemViewModel : ObservableObject
     public bool IsUnchanged => Item.Status == ItemStatus.Unchanged;
     public bool IsWarning => Item.Status is ItemStatus.Warning or ItemStatus.Skipped;
     public bool IsConflict => Item.Status == ItemStatus.Conflict;
-    public bool IsOk => Item.Status == ItemStatus.Ok;
     public string? Message => Item.Message;
 
     public string StatusText => Item.Status switch

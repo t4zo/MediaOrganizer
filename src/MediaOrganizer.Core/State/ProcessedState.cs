@@ -3,7 +3,8 @@ using System.Text.Json.Serialization;
 namespace MediaOrganizer.Core.State;
 
 /// <summary>Registro de uma pasta já processada (ver <see cref="Scanning.FolderFingerprint"/>).</summary>
-public sealed record ProcessedEntry(string Hash, int TmdbId, DateTimeOffset ProcessedAt);
+/// <param name="PosterPath">Imagens da obra no TMDb: a pasta já processada mostra a arte sem consultar o TMDb.</param>
+public sealed record ProcessedEntry(string Hash, int TmdbId, DateTimeOffset ProcessedAt, string? PosterPath = null, string? BackdropPath = null);
 
 /// <summary>Conteúdo de <c>data/processed.json</c>.</summary>
 public sealed class ProcessedState

@@ -20,50 +20,24 @@
 
   <Application.Resources>
     <ResourceDictionary>
-      <ResourceDictionary.ThemeDictionaries>
-        <ResourceDictionary x:Key="Light">
-          <SolidColorBrush x:Key="AppBackgroundBrush" Color="#F6F6F9" />
-          <SolidColorBrush x:Key="SidebarBrush" Color="#EEEEF4" />
-          <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF" />
-          <SolidColorBrush x:Key="CardBorderBrush" Color="#E3E3EC" />
-          <SolidColorBrush x:Key="SubtleBrush" Color="#F1F1F6" />
-          <SolidColorBrush x:Key="MutedTextBrush" Color="#6B6B7D" />
-          <SolidColorBrush x:Key="OverlayBrush" Color="#66000000" />
-          <SolidColorBrush x:Key="SuccessBrush" Color="#1E8E4E" />
-          <SolidColorBrush x:Key="SuccessSoftBrush" Color="#E3F5EA" />
-          <SolidColorBrush x:Key="WarningBrush" Color="#B76E00" />
-          <SolidColorBrush x:Key="WarningSoftBrush" Color="#FFF3DC" />
-          <SolidColorBrush x:Key="DangerBrush" Color="#C42B30" />
-          <SolidColorBrush x:Key="DangerSoftBrush" Color="#FCE6E7" />
-          <SolidColorBrush x:Key="AccentSoftBrush" Color="#ECEAFD" />
-          <SolidColorBrush x:Key="AccentTextBrush" Color="#4A3AD6" />
-        </ResourceDictionary>
-        <ResourceDictionary x:Key="Dark">
-          <SolidColorBrush x:Key="AppBackgroundBrush" Color="#16161C" />
-          <SolidColorBrush x:Key="SidebarBrush" Color="#1D1D25" />
-          <SolidColorBrush x:Key="CardBrush" Color="#22222B" />
-          <SolidColorBrush x:Key="CardBorderBrush" Color="#33333F" />
-          <SolidColorBrush x:Key="SubtleBrush" Color="#2A2A34" />
-          <SolidColorBrush x:Key="MutedTextBrush" Color="#A0A0B2" />
-          <SolidColorBrush x:Key="OverlayBrush" Color="#99000000" />
-          <SolidColorBrush x:Key="SuccessBrush" Color="#4CC981" />
-          <SolidColorBrush x:Key="SuccessSoftBrush" Color="#1B3326" />
-          <SolidColorBrush x:Key="WarningBrush" Color="#F2B347" />
-          <SolidColorBrush x:Key="WarningSoftBrush" Color="#3A2E15" />
-          <SolidColorBrush x:Key="DangerBrush" Color="#F2757A" />
-          <SolidColorBrush x:Key="DangerSoftBrush" Color="#3D1E21" />
-          <SolidColorBrush x:Key="AccentSoftBrush" Color="#2C2752" />
-          <SolidColorBrush x:Key="AccentTextBrush" Color="#AFA6FF" />
-        </ResourceDictionary>
-      </ResourceDictionary.ThemeDictionaries>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://MediaOrganizer/Styles/Tokens.axaml" />
+        <ResourceInclude Source="avares://MediaOrganizer/Controls/GlassPanel.axaml" />
+        <ResourceInclude Source="avares://MediaOrganizer/Controls/PosterImage.axaml" />
+        <ResourceInclude Source="avares://MediaOrganizer/Controls/ArtBackdrop.axaml" />
+        <ResourceInclude Source="avares://MediaOrganizer/Controls/MediaPage.axaml" />
+        <ResourceInclude Source="avares://MediaOrganizer/Controls/PathPill.axaml" />
+        <ResourceInclude Source="avares://MediaOrganizer/Controls/Shelf.axaml" />
+        <ResourceInclude Source="avares://MediaOrganizer/Controls/SettingRow.axaml" />
+      </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Application.Resources>
 
   <Application.Styles>
     <FluentTheme>
       <FluentTheme.Palettes>
-        <ColorPaletteResources x:Key="Light" Accent="#5B4BE8" />
-        <ColorPaletteResources x:Key="Dark" Accent="#7B6CF6" />
+        <ColorPaletteResources x:Key="Light" Accent="#5856D6" BaseHigh="#1D1D1F" RegionColor="#F5F5F7" />
+        <ColorPaletteResources x:Key="Dark" Accent="#5E5CE6" BaseHigh="#F5F5F7" RegionColor="#1A1A1C" />
       </FluentTheme.Palettes>
     </FluentTheme>
     <StyleInclude Source="avares://MediaOrganizer/Styles/AppStyles.axaml" />

@@ -18,47 +18,73 @@ public enum CollectionFilter
     NoMatch,
 }
 
-/// <summary>Tela Coleção: episódios faltando por série e temporada.</summary>
-public sealed partial class CollectionViewModel : ObservableObject
+/// <summary>Página com uma vista aberta por cima da principal, que o Esc fecha.</summary>
+public interface IHandlesBack
+{
+    bool TryGoBack();
+}
+
+/// <summary>Tela Coleção: episódios faltando por série e temporada. Uma série aberta ocupa a página no lugar da lista.</summary>
+public sealed partial class CollectionViewModel : ObservableObject, IHasPageArt, IHandlesBack
 {
     private readonly ShellServices _shell;
     private readonly SettingsStore _settings;
     private readonly LibraryAnalyzer _library;
     private readonly CollectionAnalyzer _analyzer;
     private readonly MediaMatcher _matcher;
-    private readonly PosterLoader _posters;
+
+    /// <summary>Posição da série aberta na ordem visível. Se ela sair do filtro, é o lugar que outra ocupou.</summary>
+    private int _openIndex;
 
     public CollectionViewModel(ShellServices shell, SettingsStore settings, LibraryAnalyzer library, CollectionAnalyzer analyzer,
-        MediaMatcher matcher, PosterLoader posters)
+        MediaMatcher matcher, ImageLoader images)
     {
         _shell = shell;
         _settings = settings;
         _library = library;
         _analyzer = analyzer;
         _matcher = matcher;
-        _posters = posters;
+        Art = new PageArt(images);
         LibraryPath = settings.Current.LastKind == MediaKind.Series ? settings.Current.LastLibraryPath ?? "" : "";
     }
 
+    public PageArt Art { get; }
+
     public ObservableCollection<SeriesReportViewModel> Series { get; } = [];
+
+    /// <summary>A grade: as séries que passam pelo filtro ou pela busca. Vazia enquanto as prateleiras estão à mostra.</summary>
     public ObservableCollection<SeriesReportViewModel> VisibleSeries { get; } = [];
 
-    public IReadOnlyList<string> FilterOptions { get; } = ["Todas as séries", "Incompletas", "Completas", "Sem correspondência"];
+    /// <summary>Prateleira "Para completar": incompletas e com problema.</summary>
+    public ObservableCollection<SeriesReportViewModel> ToComplete { get; } = [];
+    public ObservableCollection<SeriesReportViewModel> Completed { get; } = [];
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(AnalyzeCommand), nameof(RefreshAllCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AnalyzeCommand), nameof(RefreshAllCommand), nameof(RefreshCurrentCommand))]
     public partial string LibraryPath { get; set; }
 
     [ObservableProperty]
-    public partial SeriesReportViewModel? SelectedSeries { get; set; }
+    [NotifyCanExecuteChangedFor(nameof(BackCommand), nameof(RefreshCurrentCommand))]
+    public partial SeriesReportViewModel? OpenSeries { get; private set; }
+
+    /// <summary>O cartão que recebe o foco ao voltar da série.</summary>
+    public SeriesReportViewModel? LastOpened { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowShelves))]
     public partial int FilterIndex { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowShelves))]
     public partial string SearchText { get; set; } = "";
 
+    /// <summary>Com filtro ou busca, uma grade única toma o lugar das prateleiras.</summary>
+    public bool ShowShelves => FilterIndex == (int)CollectionFilter.All && SearchText.Length == 0;
+
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(AnalyzeCommand), nameof(RefreshAllCommand), nameof(RefreshCurrentCommand),
+        nameof(ExportCsvCommand), nameof(ExportTextCommand))]
+    [NotifyPropertyChangedFor(nameof(CanExport))]
     public partial bool IsAnalyzing { get; private set; }
 
     [ObservableProperty]
@@ -67,26 +93,37 @@ public sealed partial class CollectionViewModel : ObservableObject
     [ObservableProperty]
     public partial string ProgressText { get; private set; } = "";
 
+    /// <summary>Já há séries para mostrar: elas aparecem durante a verificação, conforme ficam prontas.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ExportCsvCommand), nameof(ExportTextCommand))]
+    [NotifyPropertyChangedFor(nameof(CanExport))]
     public partial bool HasResults { get; private set; }
 
-    public int CompleteCount => Series.Count(s => s.IsComplete);
-    public int IncompleteCount => Series.Count(s => s.IsIncomplete);
-    public int ProblemCount => Series.Count(s => s.IsProblem);
-    public int TotalMissing => Series.Sum(s => s.Report.MissingCount);
-    public bool HasIncomplete => IncompleteCount > 0;
-    public bool HasProblems => ProblemCount > 0;
+    public string ToCompleteText
+    {
+        get
+        {
+            var missing = Series.Sum(s => s.Report.MissingCount);
+            var incomplete = Series.Count(s => s.IsIncomplete);
+            return missing == 0 ? "Nenhum episódio faltando" :
+                $"{Count(missing, "episódio", "episódios")} faltando em {Count(incomplete, "série", "séries")}";
+        }
+    }
 
-    public string Summary => TotalMissing == 0
-        ? "Nenhum episódio faltando nas séries identificadas."
-        : $"{TotalMissing} episódio(s) faltando em {IncompleteCount} série(s)";
+    /// <summary>Séries que não puderam ser comparadas; vazio se não houver.</summary>
+    public string ProblemsText => Series.Count(s => s.IsProblem) is > 0 and var count ? $"{count} sem correspondência" : "";
+
+    public string CompletedText => Count(Completed.Count, "série", "séries");
+
+    private static string Count(int count, string one, string many) => $"{count} {(count == 1 ? one : many)}";
 
     partial void OnLibraryPathChanged(string value) => Clear();
 
-    partial void OnFilterIndexChanged(int value) => RefreshVisible();
+    partial void OnOpenSeriesChanged(SeriesReportViewModel? value) => ShowArt();
 
-    partial void OnSearchTextChanged(string value) => RefreshVisible();
+    partial void OnFilterIndexChanged(int value) => RefreshLists();
+
+    partial void OnSearchTextChanged(string value) => RefreshLists();
 
     [RelayCommand]
     private async Task ChooseFolderAsync()
@@ -94,7 +131,7 @@ public sealed partial class CollectionViewModel : ObservableObject
         if (await _shell.PickFolderAsync("Escolha a pasta de séries", LibraryPath) is { } path) LibraryPath = path;
     }
 
-    private bool CanAnalyze() => Directory.Exists(LibraryPath);
+    private bool CanAnalyze() => !IsAnalyzing && Directory.Exists(LibraryPath);
 
     [RelayCommand(CanExecute = nameof(CanAnalyze), IncludeCancelCommand = true)]
     private Task AnalyzeAsync(CancellationToken ct) => RunAsync(refresh: false, ct);
@@ -103,9 +140,72 @@ public sealed partial class CollectionViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanAnalyze))]
     private Task RefreshAllAsync() => RunAsync(refresh: true, CancellationToken.None);
 
+    private bool CanRefreshCurrent() => OpenSeries is not null || CanAnalyze();
+
+    /// <summary>F5: com uma série aberta, atualiza só ela; sem, verifica a coleção.</summary>
+    [RelayCommand(CanExecute = nameof(CanRefreshCurrent), AllowConcurrentExecutions = true)]
+    private async Task RefreshCurrentAsync()
+    {
+        if (OpenSeries is { } series)
+        {
+            if (!series.IsBusy) await ReanalyzeAsync(series, refresh: true);
+        }
+        else if (AnalyzeCommand.CanExecute(null))
+        {
+            await AnalyzeCommand.ExecuteAsync(null);
+        }
+    }
+
+    [RelayCommand]
+    private void Open(SeriesReportViewModel series)
+    {
+        OpenSeries = LastOpened = series;
+        UpdateOpenPosition();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanGoBack))]
+    private void Back() => OpenSeries = null;
+
+    private bool CanGoBack() => OpenSeries is not null;
+
+    public bool TryGoBack()
+    {
+        if (!CanGoBack()) return false;
+        Back();
+        return true;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanGoPrevious))]
+    private void Previous() => Open(VisibleOrder()[PreviousIndex()]);
+
+    [RelayCommand(CanExecute = nameof(CanGoNext))]
+    private void Next() => Open(VisibleOrder()[NextIndex()]);
+
+    private bool CanGoPrevious() => OpenSeries is not null && PreviousIndex() >= 0;
+
+    private bool CanGoNext() => OpenSeries is not null && NextIndex() < VisibleOrder().Count;
+
+    /// <summary>As séries na ordem em que aparecem na tela.</summary>
+    private List<SeriesReportViewModel> VisibleOrder() => ShowShelves ? [.. ToComplete, .. Completed] : [.. VisibleSeries];
+
+    private int PreviousIndex() => _openIndex - 1;
+
+    private int NextIndex() => VisibleOrder().Contains(OpenSeries!) ? _openIndex + 1 : _openIndex;
+
+    private void UpdateOpenPosition()
+    {
+        if (OpenSeries is not null)
+        {
+            // Fora do filtro, a série fica no lugar que ocuparia na lista: as que vêm antes dela também podem sair.
+            var index = VisibleOrder().IndexOf(OpenSeries);
+            _openIndex = index >= 0 ? index : Series.TakeWhile(s => s != OpenSeries).Count(Matches);
+        }
+        PreviousCommand.NotifyCanExecuteChanged();
+        NextCommand.NotifyCanExecuteChanged();
+    }
+
     private async Task RunAsync(bool refresh, CancellationToken ct)
     {
-        var previous = SelectedSeries?.FolderName;
         Clear();
         IsAnalyzing = true;
         Progress = 0;
@@ -126,20 +226,13 @@ public sealed partial class CollectionViewModel : ObservableObject
             {
                 var vm = new SeriesReportViewModel(report, this);
                 Insert(vm);
-                _ = vm.LoadPosterAsync(_posters);
                 done++;
                 Progress = done * 100.0 / folders.Count;
                 ProgressText = $"Verificando {done} de {folders.Count} — {report.Folder.Name}";
             }
-
-            HasResults = true;
-            SelectedSeries = VisibleSeries.FirstOrDefault(s => s.FolderName == previous)
-                             ?? VisibleSeries.FirstOrDefault(s => s.IsIncomplete)
-                             ?? VisibleSeries.FirstOrDefault();
         }
         catch (OperationCanceledException)
         {
-            HasResults = Series.Count > 0;
             _shell.ShowToast("Verificação cancelada.");
         }
         catch (TmdbAuthenticationException e)
@@ -157,11 +250,10 @@ public sealed partial class CollectionViewModel : ObservableObject
         finally
         {
             IsAnalyzing = false;
-            NotifyTotals();
         }
     }
 
-    private bool CanExport() => HasResults;
+    public bool CanExport => HasResults && !IsAnalyzing;
 
     [RelayCommand(CanExecute = nameof(CanExport))]
     private Task ExportCsvAsync() => ExportAsync(CollectionExporter.ToCsv(Reports()), "CSV", "*.csv");
@@ -185,7 +277,7 @@ public sealed partial class CollectionViewModel : ObservableObject
 
     internal async Task IdentifyAsync(SeriesReportViewModel series)
     {
-        var dialog = new MatchDialogViewModel(series.Report.Folder, _matcher, _posters, series.Report.Show);
+        var dialog = new MatchDialogViewModel(series.Report.Folder, _matcher, series.Report.Show);
         if (await _shell.ShowDialogAsync(dialog) is not { } chosen) return;
 
         _settings.SetMatch(series.Report.Folder.MatchKey, chosen.Id);
@@ -199,17 +291,19 @@ public sealed partial class CollectionViewModel : ObservableObject
         {
             var folder = _library.CreateScanner().ScanFolder(MediaKind.Series, series.Report.Folder.RootPath, series.Report.Folder.Path);
             series.Replace(await _analyzer.AnalyzeSeriesAsync(folder, refresh, CancellationToken.None));
-            await series.LoadPosterAsync(_posters);
         }
         catch (TmdbAuthenticationException e)
         {
             _shell.ShowToast(e.Message, isError: true);
         }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _shell.ShowToast($"Não foi possível ler a pasta: {e.Message}", isError: true);
+        }
         finally
         {
             series.IsBusy = false;
-            NotifyTotals();
-            RefreshVisible();
+            RefreshLists();
         }
     }
 
@@ -222,20 +316,33 @@ public sealed partial class CollectionViewModel : ObservableObject
         var index = 0;
         while (index < Series.Count && CompareNames(Series[index].Name, series.Name) < 0) index++;
         Series.Insert(index, series);
-        if (Matches(series)) VisibleSeries.Insert(VisibleSeries.TakeWhile(s => CompareNames(s.Name, series.Name) < 0).Count(), series);
-        NotifyTotals();
+        HasResults = true;
+        RefreshLists();
     }
 
     private static int CompareNames(string a, string b) =>
         CultureInfo.CurrentCulture.CompareInfo.Compare(a, b, CompareOptions.IgnoreCase);
 
-    private void RefreshVisible()
+    private void RefreshLists()
     {
-        var selected = SelectedSeries;
-        VisibleSeries.Clear();
-        foreach (var series in Series.Where(Matches)) VisibleSeries.Add(series);
-        SelectedSeries = selected is not null && VisibleSeries.Contains(selected) ? selected : VisibleSeries.FirstOrDefault();
+        CollectionSync.Apply(VisibleSeries, ShowShelves ? [] : [.. Series.Where(Matches)]);
+        CollectionSync.Apply(ToComplete, [.. Series.Where(s => !s.IsComplete)]);
+        CollectionSync.Apply(Completed, [.. Series.Where(s => s.IsComplete)]);
+        OnPropertyChanged(nameof(ToCompleteText));
+        OnPropertyChanged(nameof(ProblemsText));
+        OnPropertyChanged(nameof(CompletedText));
+        UpdateOpenPosition();
+        ShowArt();
     }
+
+    private void ShowArt()
+    {
+        Art.Layout = OpenSeries is null ? ArtLayout.None : ArtLayout.Series;
+        _ = Art.ShowAsync(OpenSeries?.BackdropPath);
+        _ = Art.ReflectAsync(ShowShelves ? [Cover(ToComplete), Cover(Completed)] : [Cover(VisibleSeries)]);
+    }
+
+    private static string? Cover(IEnumerable<SeriesReportViewModel> series) => series.FirstOrDefault(s => s.PosterPath is not null)?.PosterPath;
 
     private bool Matches(SeriesReportViewModel series)
     {
@@ -254,20 +361,8 @@ public sealed partial class CollectionViewModel : ObservableObject
     private void Clear()
     {
         Series.Clear();
-        VisibleSeries.Clear();
-        SelectedSeries = null;
+        OpenSeries = LastOpened = null;
+        RefreshLists();
         HasResults = false;
-        NotifyTotals();
-    }
-
-    private void NotifyTotals()
-    {
-        OnPropertyChanged(nameof(CompleteCount));
-        OnPropertyChanged(nameof(IncompleteCount));
-        OnPropertyChanged(nameof(ProblemCount));
-        OnPropertyChanged(nameof(TotalMissing));
-        OnPropertyChanged(nameof(HasIncomplete));
-        OnPropertyChanged(nameof(HasProblems));
-        OnPropertyChanged(nameof(Summary));
     }
 }

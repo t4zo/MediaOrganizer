@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using Avalonia.Styling;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediaOrganizer.App.Services;
@@ -8,12 +10,69 @@ using MediaOrganizer.Core.Subtitles.Providers;
 
 namespace MediaOrganizer.App.ViewModels;
 
+/// <summary>Página com campos de texto que só valem quando a pessoa termina de editar.</summary>
+public interface ICommitsEdits
+{
+    void CommitEdits();
+}
+
+/// <summary>Uma opção de tema e os temas da miniatura dela (os dois, para "Sistema").</summary>
+public sealed record ThemeOption(string Name, IReadOnlyList<ThemeVariant> Variants);
+
+/// <summary>Tela Configurações, sem botão Salvar: escolhas valem na hora e textos, ao terminar a edição.</summary>
 public sealed partial class SettingsViewModel(
     ShellServices shell, SettingsStore settings, ProcessedStore processed, MetadataCache cache, DataPaths paths, TmdbClient tmdb,
     SubtitleProviderSet subtitleProviders, IHttpClientFactory httpFactory)
-    : ObservableObject
+    : ObservableObject, ICommitsEdits
 {
+    private static readonly HashSet<string> ChoiceNames =
+    [
+        nameof(RenameSubtitles), nameof(IncludeSpecials), nameof(LanguageModeIndex), nameof(HearingImpairedIndex), nameof(DownloadForcedSubtitles),
+        nameof(CheckEmbeddedSubtitles), nameof(IncludeMachineTranslated), nameof(HideSubtitleFiles), nameof(OpenSubtitlesEnabled), nameof(OpenSubtitlesSyncLimit),
+        nameof(SubDlEnabled), nameof(SubSourceEnabled), nameof(SubtitleOutputIndex), nameof(KeepOriginalAfterEmbed),
+    ];
+
+    private static readonly HashSet<string> TextNames =
+    [
+        nameof(ApiKey), nameof(IgnoredFolders), nameof(JunkPatterns), nameof(SubtitleLanguages), nameof(OpenSubtitlesApiKey), nameof(OpenSubtitlesUsername),
+        nameof(OpenSubtitlesPassword), nameof(SubDlApiKey), nameof(SubSourceApiKey), nameof(MkvMergePath), nameof(FfmpegPath),
+    ];
+
+    private bool _loading;
+    private bool _textChanged;
+
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (_loading || e.PropertyName is not { } name) return;
+        if (TextNames.Contains(name)) _textChanged = true;
+        else if (ChoiceNames.Contains(name)) Save();
+    }
+
+    /// <summary>Grava os textos editados. Chamado ao sair do campo, ao trocar de tela e ao fechar a janela.</summary>
+    public void CommitEdits()
+    {
+        if (_textChanged) Save();
+    }
+
     public const string OpenSubtitlesKeyUrl = "https://www.opensubtitles.com/consumers";
+
+    // ---- Aparência ----
+
+    public static IReadOnlyList<ThemeOption> ThemeOptions { get; } =
+        [new("Sistema", [ThemeVariant.Light, ThemeVariant.Dark]), new("Claro", [ThemeVariant.Light]), new("Escuro", [ThemeVariant.Dark])];
+
+    /// <summary>Na ordem de <see cref="AppTheme"/>; a escolha vale e é gravada na hora.</summary>
+    [ObservableProperty]
+    public partial int ThemeIndex { get; set; } = -1;
+
+    partial void OnThemeIndexChanged(int value)
+    {
+        var theme = (AppTheme)value;
+        if (!Enum.IsDefined(theme) || theme == settings.Current.Theme) return;
+        AppThemes.Apply(theme);
+        settings.Update(s => s.Theme = theme);
+    }
 
     // ---- Legendas ----
 
@@ -42,6 +101,10 @@ public sealed partial class SettingsViewModel(
     public partial bool HideSubtitleFiles { get; set; }
 
     public bool CanHideFiles => HiddenFile.IsSupported;
+
+    public string HideFilesText => CanHideFiles
+        ? "O nome não muda, então os players continuam encontrando a legenda. Para vê-las: “Itens ocultos” no Explorer ou Cmd+Shift+. no Finder."
+        : "No Linux não há como ocultar um arquivo sem renomeá-lo (o ponto no início faria os players não acharem a legenda).";
 
     public IReadOnlyList<string> LanguageModeOptions { get; } = ["Baixar todos os idiomas da lista", "Só o primeiro disponível (os seguintes são alternativa)"];
 
@@ -247,25 +310,37 @@ public sealed partial class SettingsViewModel(
     public partial bool IncludeSpecials { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IgnoredFoldersText))]
     public partial string IgnoredFolders { get; set; } = "";
 
+    public string IgnoredFoldersText => SplitLines(IgnoredFolders).Count switch { 0 => "nenhuma", 1 => "1 pasta", var n => $"{n} pastas" };
+
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(JunkPatternsText))]
     public partial string JunkPatterns { get; set; } = "";
+
+    public string JunkPatternsText => SplitLines(JunkPatterns).Count switch { 0 => "nenhum", 1 => "1 padrão", var n => $"{n} padrões" };
 
     [ObservableProperty]
     public partial string? KeyStatus { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(KeyRefused))]
     public partial bool? KeyValid { get; private set; }
+
+    public bool KeyRefused => KeyValid == false;
 
     [ObservableProperty]
     public partial int ProcessedCount { get; private set; }
 
     public string DataFolder => paths.Root;
 
+    /// <summary>Mostra o que está gravado, sem gravar nada.</summary>
     public SettingsViewModel Reloaded()
     {
+        _loading = true;
         var s = settings.Current;
+        ThemeIndex = (int)s.Theme;
         ApiKey = s.TmdbApiKey ?? "";
         RenameSubtitles = s.RenameSubtitles;
         IncludeSpecials = s.IncludeSpecials;
@@ -299,6 +374,7 @@ public sealed partial class SettingsViewModel(
         FfmpegStatus = null;
         KeyStatus = null;
         KeyValid = null;
+        (_loading, _textChanged) = (false, false);
         return this;
     }
 
@@ -317,17 +393,17 @@ public sealed partial class SettingsViewModel(
         }
     }
 
-    [RelayCommand]
     private void Save()
     {
-        settings.Update(s =>
+        var sites = SiteValues(settings.Current);
+        var saved = settings.Update(s =>
         {
             s.TmdbApiKey = ApiKey.Trim();
             s.RenameSubtitles = RenameSubtitles;
             s.IncludeSpecials = IncludeSpecials;
             s.IgnoredFolders = SplitLines(IgnoredFolders);
             s.JunkPatterns = SplitLines(JunkPatterns);
-            s.SubtitleLanguages = [.. Core.Subtitles.SubtitleLanguages.NormalizeList(SplitLines(SubtitleLanguages))];
+            s.SubtitleLanguages = [.. Core.Subtitles.SubtitleLanguages.NormalizeList(Split(SubtitleLanguages, ';', ',', '\n', '\r'))];
             s.SubtitleLanguageMode = (SubtitleLanguageMode)Math.Clamp(LanguageModeIndex, 0, 1);
             s.SubtitleHearingImpaired = (HearingImpairedPreference)Math.Clamp(HearingImpairedIndex, 0, 2);
             s.DownloadForcedSubtitles = DownloadForcedSubtitles;
@@ -349,10 +425,18 @@ public sealed partial class SettingsViewModel(
             s.FfmpegPath = Blank(FfmpegPath);
             s.KeepOriginalAfterEmbed = KeepOriginalAfterEmbed;
         });
-        subtitleProviders.ResetDisabled();
+        if (!sites.Equals(SiteValues(settings.Current))) subtitleProviders.ResetDisabled(); // a mudança já vale, mesmo sem gravar
+        if (!saved) return; // o texto continua pendente, para tentar de novo
+
+        _loading = true;
         SubtitleLanguages = string.Join(", ", settings.Current.SubtitleLanguages);
-        shell.ShowToast("Configurações salvas.");
+        (_loading, _textChanged) = (false, false);
     }
+
+    /// <summary>O que, ao mudar, dá outra chance aos sites desligados por erro.</summary>
+    private static object SiteValues(AppSettings s) =>
+        (s.OpenSubtitles.Enabled, s.OpenSubtitles.ApiKey, s.OpenSubtitles.Username, s.OpenSubtitles.Password, s.OpenSubtitles.SyncCheckLimit,
+            s.SubDl.Enabled, s.SubDl.ApiKey, s.SubSource.Enabled, s.SubSource.ApiKey);
 
     [RelayCommand]
     private Task OpenDataFolderAsync() => shell.RevealFolderAsync(paths.Root);
@@ -363,8 +447,15 @@ public sealed partial class SettingsViewModel(
     [RelayCommand]
     private void ClearCache()
     {
-        cache.Clear();
-        shell.ShowToast("Cache do TMDb limpo.");
+        try
+        {
+            cache.Clear();
+            shell.ShowToast("Cache do TMDb limpo.");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            shell.ShowToast("Parte do cache está em uso. Tente de novo.", isError: true);
+        }
     }
 
     [RelayCommand]
@@ -382,6 +473,8 @@ public sealed partial class SettingsViewModel(
 
     private static string? Blank(string text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
-    private static List<string> SplitLines(string text) =>
-        [.. text.Split(['\r', '\n', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase)];
+    private static List<string> SplitLines(string text) => Split(text, '\r', '\n', ',');
+
+    private static List<string> Split(string text, params char[] separators) =>
+        [.. text.Split(separators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase)];
 }

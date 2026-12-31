@@ -57,7 +57,8 @@ seguindo o padrão **`[Nome da Série] SXXEXX - [Nome do Episódio].[extensão o
 | **Filmes** | Renomeia para `Filme (Ano)/Filme (Ano).ext`, criando a pasta quando o arquivo está solto. |
 | **Especiais** | Episódios `S00E01` e pastas `Specials`/`Season 00` usam os títulos da temporada 0; especiais sem número são sugeridos pelo título e só são aplicados se você marcar. |
 | **Baixar legendas** | Encontra as legendas que faltam em `pt-BR` e `en` (configurável), contando as embutidas no MKV como “já tem”, busca no OpenSubtitles, SubDL e SubSource e baixa só as que você selecionar — ao lado do vídeo, ocultas, ou embutidas no MKV. |
-| **Coleção** | Lista, por série e temporada, todos os episódios com a situação de cada um (na pasta, faltando, não exibido), destacando os que faltam. Exporta os faltantes em CSV ou texto. |
+| **Coleção** | Mostra as capas das suas séries, primeiro as incompletas. Dentro de cada uma, todos os episódios por temporada com a situação de cada um (na pasta, faltando, não exibido). Exporta os faltantes em CSV ou texto. |
+| **Tema claro e escuro** | Acompanha o computador, ou fica sempre no que você escolher em **Configurações → Aparência**. |
 | **Conflitos** | Se dois arquivos ficariam com o mesmo nome, ou o nome já existe, a linha é bloqueada — nada é sobrescrito. |
 | **Portátil** | Configurações e histórico ficam numa pasta `data/` ao lado do executável. |
 
@@ -115,10 +116,10 @@ O arquivo `SHA256SUMS.txt` traz os checksums para conferir o download.
    3. Copie a **Chave da API** (v3) — ou o **Token de leitura da API** (v4); os dois funcionam.
 2. Abra o MediaOrganizer, cole a chave, clique em **Testar** e escolha a pasta da biblioteca (ex.: `E:\Series`, onde cada série está em uma subpasta).
 3. Na tela **Organizar**, clique em **Analisar** (ou `F5`).
-4. Revise cada pasta à esquerda:
+4. Revise cada pasta da lista à esquerda:
    - <kbd>4 de 4 para renomear</kbd> — pronta para aplicar.
    - <kbd>Confirme a correspondência</kbd> — o app não tem certeza da série; confira o título e clique em **Sim, está certo** ou **Escolher outra**.
-   - <kbd>Há conflitos</kbd> — dois arquivos ficariam com o mesmo nome; edite um deles ou desmarque.
+   - <kbd>Há conflitos para revisar</kbd> — dois arquivos ficariam com o mesmo nome; edite um deles ou desmarque.
 5. Clique em **Aplicar renomeações** (`Ctrl+Enter`). Para voltar atrás, use **Desfazer** na notificação ou na tela **Histórico**.
 
 <img src="docs/images/review.png" alt="Correspondência incerta" width="640" />
@@ -149,22 +150,28 @@ Quando houver chave e conexão, clique em **Analisar** de novo para receber os t
 
 ### Coleção: episódios faltando
 
-Na tela **Coleção**, clique em **Verificar** (`F5`). Para cada série identificada, o app compara os episódios da pasta com a lista oficial do TMDb e lista, por temporada, **todos** os episódios com a situação de cada um — na pasta, faltando ou ainda não exibido. A primeira temporada abre expandida; clique nas outras para ver os detalhes. Use **↻** para buscar novidades de séries em exibição e **Exportar** para salvar a lista em CSV (abre no Excel) ou texto.
+Na tela **Coleção**, clique em **Verificar** (`F5`). Para cada série identificada, o app compara os episódios da pasta com a lista oficial do TMDb e mostra as capas em duas prateleiras: **Para completar** e **Completas**. Os filtros no alto trocam as prateleiras por uma grade só.
 
 <img src="docs/images/collection.png" alt="Tela Coleção" width="640" />
 
+Clique numa capa para abrir a série: **todos** os episódios aparecem por temporada, com a situação de cada um — na pasta, faltando ou ainda não exibido. `Esc` volta para as capas, e `F5` busca novidades só dessa série.
+
+<img src="docs/images/series.png" alt="Série aberta na Coleção" width="640" />
+
+Se uma série não for reconhecida, abra-a e use **Identificar**. No alto da Coleção, **↻** busca novidades de todas as séries no TMDb, e o botão ao lado salva a lista de episódios faltando em CSV (abre no Excel) ou texto.
+
 ### Legendas: baixar as que faltam
 
-1. **Configure ao menos um site** em **Configurações → Legendas** (as chaves são gratuitas):
+1. **Configure ao menos um site** em **Configurações → Sites de legendas** (as chaves são gratuitas):
    - **OpenSubtitles.com** — crie a chave em [opensubtitles.com/consumers](https://www.opensubtitles.com/consumers). Usuário e senha são opcionais, mas sem login a cota diária de downloads é bem pequena. É o único que confere o *hash* do arquivo (sincronia garantida).
    - **SubDL** — chave na área de API da sua conta em [subdl.com](https://subdl.com). Consultado quando o OpenSubtitles não tem a legenda ou a cota acabou; também traz pacotes de temporada.
    - **SubSource** — chave no seu perfil em [subsource.net](https://subsource.net). Terceira opção.
-   - Use **Testar** em cada um.
+   - Use **Testar** em cada um. As mudanças são guardadas sozinhas: a tela **Configurações** não tem botão de salvar.
 2. Na tela **Legendas**, escolha Séries ou Filmes e clique em **Procurar** (`F5`). Buscar não gasta a cota: só o que você baixar conta.
 3. Revise: cada vídeo mostra o que já tem (inclusive as faixas embutidas no MKV) e, para cada idioma que falta, a legenda escolhida — dá para trocar por outra no menu. O selo **hash** indica que o site confirmou a legenda para aquele arquivo. Itens duvidosos (encontrados só pelo nome, ou quando já existe uma legenda `pt` sem região) começam desmarcados.
 4. Clique em **Baixar faltantes** (da série) ou **Baixar selecionadas** (`Ctrl+Enter`). Para voltar atrás, use **Desfazer** na notificação ou no **Histórico**.
 
-**Verificar sincronia.** Quando o vídeo já tem alguma legenda de texto (em qualquer idioma, como arquivo ou embutida no MKV), o botão **Verificar sincronia** do episódio procura opções também nos sites que a busca normal pulou (ela para no primeiro site com casamento confiável), baixa as opções de cada legenda que falta (do OpenSubtitles, até 5 por clique, ajustável em **Configurações → OpenSubtitles**; do SubDL e do SubSource, todas) e compara os tempos das falas com essa referência. Cada opção ganha um selo: **96%** (sincronizada), **12% · atrasada 2,0 s**, **outra taxa de quadros** ou **não confere** (outro corte ou episódio), e o menu passa a listar as mais precisas primeiro. O botão vira **Verificar mais (N)** enquanto houver opções sem verificar. A verificação gasta downloads da cota (a dica do botão mostra quantos), mas o arquivo fica em cache: baixar a opção depois não gasta de novo. Opções com **hash** não precisam ser baixadas. Quando a opção escolhida está deslocada (ou feita para outra taxa de quadros), aparece a caixa **Corrigir ao salvar (atrasada 0,4 s)**, já marcada: ao salvar ou embutir, os tempos de todas as falas (SRT, VTT ou ASS/SSA) são regravados com o ajuste medido, sem mexer no texto nem nos estilos; o cache guarda o original e o Histórico registra a correção. Nas sincronizadas com diferença de 0,2 s ou mais a caixa também aparece, mas desmarcada (a diferença pode ser da própria referência); as que não conferem nunca são corrigidas. Para usar uma faixa embutida como referência é preciso o MKVToolNix (`mkvextract`); faixas de imagem (PGS/VobSub) não servem. Sem nenhuma legenda de texto, a referência passa a ser o **áudio do vídeo**: com o [ffmpeg](https://ffmpeg.org/download.html) (no PATH ou em **Configurações → Sincronia pelo áudio**), o app decodifica a faixa de áudio original (pulando a dublagem no idioma da legenda; em 5.1, só o canal central, onde fica o diálogo) e detecta os trechos com voz. A análise lê o vídeo inteiro (de 10 s a 1 min por episódio, só na primeira vez; o resultado fica em cache) e é menos precisa que comparar com uma legenda, mas separa bem sincronizada, deslocada e outro episódio.
+**Verificar sincronia.** Quando o vídeo já tem alguma legenda de texto (em qualquer idioma, como arquivo ou embutida no MKV), o botão **Verificar sincronia** do episódio procura opções também nos sites que a busca normal pulou (ela para no primeiro site com casamento confiável), baixa as opções de cada legenda que falta (do OpenSubtitles, até 5 por clique, ajustável em **Configurações → Sites de legendas**; do SubDL e do SubSource, todas) e compara os tempos das falas com essa referência. Cada opção ganha um selo: **96%** (sincronizada), **12% · atrasada 2,0 s**, **outra taxa de quadros** ou **não confere** (outro corte ou episódio), e o menu passa a listar as mais precisas primeiro. O botão vira **Verificar mais (N)** enquanto houver opções sem verificar. A verificação gasta downloads da cota (a dica do botão mostra quantos), mas o arquivo fica em cache: baixar a opção depois não gasta de novo. Opções com **hash** não precisam ser baixadas. Quando a opção escolhida está deslocada (ou feita para outra taxa de quadros), aparece a caixa **Corrigir ao salvar (atrasada 0,4 s)**, já marcada: ao salvar ou embutir, os tempos de todas as falas (SRT, VTT ou ASS/SSA) são regravados com o ajuste medido, sem mexer no texto nem nos estilos; o cache guarda o original e o Histórico registra a correção. Nas sincronizadas com diferença de 0,2 s ou mais a caixa também aparece, mas desmarcada (a diferença pode ser da própria referência); as que não conferem nunca são corrigidas. Para usar uma faixa embutida como referência é preciso o MKVToolNix (`mkvextract`); faixas de imagem (PGS/VobSub) não servem. Sem nenhuma legenda de texto, a referência passa a ser o **áudio do vídeo**: com o [ffmpeg](https://ffmpeg.org/download.html) (no PATH ou em **Configurações → Embutir e sincronizar**), o app decodifica a faixa de áudio original (pulando a dublagem no idioma da legenda; em 5.1, só o canal central, onde fica o diálogo) e detecta os trechos com voz. A análise lê o vídeo inteiro (de 10 s a 1 min por episódio, só na primeira vez; o resultado fica em cache) e é menos precisa que comparar com uma legenda, mas separa bem sincronizada, deslocada e outro episódio.
 
 **Arquivos ocultos.** Por padrão, as legendas baixadas recebem o atributo de oculto (Windows e macOS), sem mudar o nome — os players continuam encontrando. Para vê-las: **Exibir → Itens ocultos** no Explorer ou `Cmd+Shift+.` no Finder. No Linux não há como ocultar sem renomear, então elas ficam visíveis. Desligue em **Configurações → Legendas**.
 
@@ -188,10 +195,10 @@ Tudo fica em `data/` **ao lado do executável** (no macOS, ao lado do `.app`), i
 
 | Arquivo | Conteúdo |
 | --- | --- |
-| `settings.json` | API key do TMDb, chaves dos sites de legenda, pastas ignoradas, padrões de lixo, correspondências escolhidas |
-| `processed.json` | Hash de cada pasta já processada ("nada foi alterado") |
+| `settings.json` | API key do TMDb, chaves dos sites de legenda, tema, pastas ignoradas, padrões de lixo, correspondências escolhidas |
+| `processed.json` | Hash de cada pasta já processada ("nada foi alterado") e os caminhos da capa e do fundo no TMDb |
 | `history/*.json` | Lotes aplicados (usados para desfazer) |
-| `cache/` | Respostas do TMDb (7 dias) e buscas de legendas (`cache/subtitles`, 1 dia) |
+| `cache/` | Respostas do TMDb (7 dias), buscas de legendas (`cache/subtitles`, 1 dia) e capas e fundos (`cache/images`, até 200 MB) |
 
 As chaves (e a senha do OpenSubtitles, se informada) ficam em texto puro em `settings.json`. Ao embutir legendas, o app também usa uma pasta oculta `.mediaorganizer` dentro de cada série para temporários e para os vídeos originais guardados.
 
@@ -199,7 +206,7 @@ Para usar outro local, defina a variável de ambiente `MEDIAORGANIZER_DATA`. Se 
 
 ## Perguntas frequentes
 
-**A série foi identificada errada.** Selecione a pasta e clique em **Alterar correspondência**; busque pelo título (de preferência o original ou em inglês). A escolha fica salva.
+**A série foi identificada errada.** Selecione a pasta e clique em **Alterar**; busque pelo título (de preferência o original ou em inglês). A escolha fica salva.
 
 **Um episódio ficou sem título.** O TMDb não tem esse episódio (ou a numeração difere). O arquivo é renomeado só com `SXXEXX` e aparece com um aviso; você pode digitar o título na prévia.
 

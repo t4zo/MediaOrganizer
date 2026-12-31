@@ -2,309 +2,343 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:MediaOrganizer.App.ViewModels"
              xmlns:app="using:MediaOrganizer.App"
+             xmlns:controls="using:MediaOrganizer.App.Controls"
              x:Class="MediaOrganizer.App.Views.SubtitlesView"
              x:DataType="vm:SubtitlesViewModel">
 
-  <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="24,20,24,20">
-
-    <!-- Cabeçalho -->
-    <StackPanel Spacing="12" Margin="0,0,0,14">
-      <DockPanel>
-        <TabStrip DockPanel.Dock="Right" SelectedIndex="{Binding KindIndex}" IsEnabled="{Binding !IsBusy}">
-          <TabStripItem>
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <PathIcon Data="{x:Static app:Icons.Tv}" />
-              <TextBlock Text="Séries" FontSize="14" />
-            </StackPanel>
-          </TabStripItem>
-          <TabStripItem>
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <PathIcon Data="{x:Static app:Icons.Movie}" />
-              <TextBlock Text="Filmes" FontSize="14" />
-            </StackPanel>
-          </TabStripItem>
-        </TabStrip>
-        <StackPanel VerticalAlignment="Center">
-          <TextBlock Classes="h1" Text="Legendas" />
-          <TextBlock Classes="muted" TextWrapping="Wrap"
-                     Text="Encontra as legendas que faltam (inclusive as embutidas no MKV contam como “já tem”) e baixa só as que você selecionar." />
+  <UserControl.Resources>
+    <!-- A barra da busca ou do download e, ao embutir, a do vídeo atual -->
+    <DataTemplate x:Key="ProgressTemplate" x:DataType="vm:SubtitlesViewModel">
+      <StackPanel Spacing="6">
+        <ProgressBar Value="{Binding Progress}" Maximum="100" Height="4" MinHeight="4" />
+        <TextBlock Classes="caption muted" Text="{Binding ProgressText}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ProgressText}" />
+        <StackPanel Spacing="6" IsVisible="{Binding HasCurrentProgress}">
+          <ProgressBar Value="{Binding CurrentProgress}" Maximum="100" Height="4" MinHeight="4" />
+          <TextBlock Classes="caption muted" Text="{Binding CurrentProgressText}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CurrentProgressText}" />
         </StackPanel>
-      </DockPanel>
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.Resources>
 
-      <Border Classes="card" Padding="12">
-        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="10">
-          <PathIcon Data="{x:Static app:Icons.Folder}" Classes="muted" Margin="4,0" />
-          <TextBox Grid.Column="1" Text="{Binding LibraryPath}" PlaceholderText="Pasta da biblioteca (ex.: E:\Series)" IsEnabled="{Binding !IsBusy}" />
-          <Button Grid.Column="2" Content="Escolher..." Command="{Binding ChooseFolderCommand}" IsEnabled="{Binding !IsBusy}" />
-          <Button Grid.Column="3" Classes="accent" Command="{Binding AnalyzeCommand}" IsVisible="{Binding !IsAnalyzing}"
-                  IsEnabled="{Binding !IsDownloading}" HotKey="F5" ToolTip.Tip="Procurar legendas (F5)" MinWidth="110">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <PathIcon Data="{x:Static app:Icons.Search}" />
-              <TextBlock Text="Procurar" />
-            </StackPanel>
-          </Button>
-          <Button Grid.Column="3" Command="{Binding AnalyzeCancelCommand}" IsVisible="{Binding IsAnalyzing}" Content="Cancelar" MinWidth="110" />
-          <Button Grid.Column="4" Classes="subtle" Command="{Binding RefreshAllCommand}" IsEnabled="{Binding !IsBusy}"
+  <UserControl.Styles>
+    <Style Selector="controls|MediaPage:compact TextBlock.summary">
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="Grid.subtitle">
+      <Setter Property="Margin" Value="28,6,0,0" />
+    </Style>
+    <Style Selector="controls|MediaPage:compact Grid.subtitle">
+      <Setter Property="Margin" Value="0,6,0,0" />
+    </Style>
+  </UserControl.Styles>
+
+  <controls:MediaPage HasResults="{Binding HasResults}">
+
+    <controls:MediaPage.Toolbar>
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+        <TextBlock Classes="h1" Text="Legendas" VerticalAlignment="Center" />
+        <controls:GlassPanel Grid.Column="1" Margin="0,0,4,0">
+          <TabStrip Classes="segmented" SelectedIndex="{Binding KindIndex}" IsEnabled="{Binding !IsBusy}">
+            <TabStripItem>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="{x:Static app:Icons.Tv}" />
+                <TextBlock Text="Séries" />
+              </StackPanel>
+            </TabStripItem>
+            <TabStripItem>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="{x:Static app:Icons.Movie}" />
+                <TextBlock Text="Filmes" />
+              </StackPanel>
+            </TabStripItem>
+          </TabStrip>
+        </controls:GlassPanel>
+        <controls:GlassPanel Grid.Column="2">
+          <Panel>
+            <Button Classes="subtle" Command="{Binding AnalyzeCommand}" IsVisible="{Binding !IsAnalyzing}" IsEnabled="{Binding !IsDownloading}"
+                    HotKey="F5" ToolTip.Tip="Procurar legendas (F5)" Padding="16,0" FontWeight="SemiBold">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="{x:Static app:Icons.Search}" />
+                <TextBlock Text="Procurar" />
+              </StackPanel>
+            </Button>
+            <Button Classes="subtle" Command="{Binding AnalyzeCancelCommand}" IsVisible="{Binding IsAnalyzing}" Content="Cancelar"
+                    Padding="16,0" FontWeight="SemiBold" />
+          </Panel>
+        </controls:GlassPanel>
+        <controls:GlassPanel Grid.Column="3">
+          <Button Classes="subtle icon" Command="{Binding RefreshAllCommand}" IsEnabled="{Binding !IsBusy}"
+                  AutomationProperties.Name="Procurar de novo nos sites"
                   ToolTip.Tip="Procurar de novo nos sites, ignorando o cache (legendas novas para episódios recentes)">
             <PathIcon Data="{x:Static app:Icons.Refresh}" />
           </Button>
-        </Grid>
-      </Border>
-    </StackPanel>
+        </controls:GlassPanel>
+      </Grid>
+    </controls:MediaPage.Toolbar>
 
-    <!-- Avisos dos sites (sem chave, cota esgotada...) -->
-    <ItemsControl Grid.Row="1" ItemsSource="{Binding Notices}" IsVisible="{Binding HasNotices}" Margin="0,0,0,14">
-      <ItemsControl.ItemsPanel>
-        <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
-      </ItemsControl.ItemsPanel>
-      <ItemsControl.ItemTemplate>
-        <DataTemplate x:DataType="x:String">
-          <Border Classes="banner warning">
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-              <PathIcon Data="{x:Static app:Icons.Alert}" Classes="warning" />
-              <TextBlock Grid.Column="1" Text="{Binding}" TextWrapping="Wrap" VerticalAlignment="Center" />
-              <Button Grid.Column="2" Classes="subtle" Content="Configurações"
-                      Command="{Binding $parent[UserControl].((vm:SubtitlesViewModel)DataContext).OpenSettingsCommand}" />
-            </Grid>
-          </Border>
-        </DataTemplate>
-      </ItemsControl.ItemTemplate>
-    </ItemsControl>
+    <controls:MediaPage.LibraryBar>
+      <controls:PathPill HorizontalAlignment="Left" Text="{Binding LibraryPath}" PlaceholderText="Pasta da biblioteca (ex.: E:\Series)"
+                         ChooseCommand="{Binding ChooseFolderCommand}" IsEnabled="{Binding !IsBusy}" />
+    </controls:MediaPage.LibraryBar>
 
-    <!-- Progresso -->
-    <StackPanel Grid.Row="2" Spacing="6" IsVisible="{Binding IsBusy}" Margin="0,0,0,14">
-      <ProgressBar Value="{Binding Progress}" Maximum="100" Height="4" MinHeight="4" />
-      <TextBlock Classes="caption" Text="{Binding ProgressText}" />
-      <StackPanel Spacing="4" IsVisible="{Binding HasCurrentProgress}" Margin="0,2,0,0">
-        <ProgressBar Value="{Binding CurrentProgress}" Maximum="100" Height="4" MinHeight="4" />
-        <TextBlock Classes="caption" Text="{Binding CurrentProgressText}" TextTrimming="CharacterEllipsis" />
-      </StackPanel>
-    </StackPanel>
+    <controls:MediaPage.ListTools>
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <controls:GlassPanel>
+          <TextBox Text="{Binding SearchText}" PlaceholderText="Buscar" AutomationProperties.Name="Buscar pasta">
+            <TextBox.InnerLeftContent>
+              <PathIcon Data="{x:Static app:Icons.Search}" Margin="14,0,0,0" />
+            </TextBox.InnerLeftContent>
+          </TextBox>
+        </controls:GlassPanel>
+        <controls:GlassPanel Grid.Column="1">
+          <ComboBox ItemsSource="{Binding FilterOptions}" SelectedIndex="{Binding FilterIndex}" MaxWidth="124"
+                    AutomationProperties.Name="Mostrar pastas" />
+        </controls:GlassPanel>
+      </Grid>
+    </controls:MediaPage.ListTools>
 
-    <!-- Estado vazio -->
-    <Border Grid.Row="3" Classes="card" IsVisible="{Binding !HasResults}">
-      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" MaxWidth="480" IsVisible="{Binding !IsAnalyzing}">
-        <PathIcon Data="{x:Static app:Icons.Subtitle}" Width="56" Height="56" Classes="accent" HorizontalAlignment="Center" />
-        <TextBlock Classes="h2" Text="Faltam legendas?" HorizontalAlignment="Center" />
-        <TextBlock Classes="muted" TextWrapping="Wrap" TextAlignment="Center"
-                   Text="Clique em Procurar. Buscar não gasta a cota diária dos sites: só o que você baixar conta. Títulos ainda não identificados são buscados no TMDb; se a correspondência for incerta, use “Identificar”." />
-      </StackPanel>
-    </Border>
-
-    <!-- Resultados -->
-    <Grid Grid.Row="3" ColumnDefinitions="340,*" ColumnSpacing="14" IsVisible="{Binding HasResults}">
-
-      <!-- Lista de pastas -->
-      <Border Classes="card" Padding="10">
+    <controls:MediaPage.List>
+      <Border Classes="card" Padding="6" ClipToBounds="True">
         <DockPanel>
-          <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="4,2,4,8">
-            <TextBox Text="{Binding SearchText}" PlaceholderText="Filtrar por nome..." />
-            <ComboBox ItemsSource="{Binding FilterOptions}" SelectedIndex="{Binding FilterIndex}" HorizontalAlignment="Stretch" />
-            <WrapPanel ItemSpacing="6" LineSpacing="6">
-              <Border Classes="badge review" IsVisible="{Binding HasMissing}"><TextBlock Text="{Binding MissingFolderCount, StringFormat='{}{0} com faltantes'}" /></Border>
-              <Border Classes="badge done"><TextBlock Text="{Binding CompleteCount, StringFormat='{}{0} completas'}" /></Border>
-              <Border Classes="badge problem" IsVisible="{Binding HasProblems}"><TextBlock Text="{Binding ProblemCount, StringFormat='{}{0} com problema'}" /></Border>
+          <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="10,8,10,10">
+            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ProgressTemplate}" IsVisible="{Binding IsBusy}" />
+            <WrapPanel ItemSpacing="10" LineSpacing="2">
+              <TextBlock Classes="status review" IsVisible="{Binding HasMissing}" Text="{Binding MissingFolderCount, StringFormat='{}{0} com faltantes'}" />
+              <TextBlock Classes="status done" Text="{Binding CompleteCount, StringFormat='{}{0} completas'}" />
+              <TextBlock Classes="status problem" IsVisible="{Binding HasProblems}" Text="{Binding ProblemCount, StringFormat='{}{0} com problema'}" />
             </WrapPanel>
           </StackPanel>
 
           <ListBox Classes="folders" ItemsSource="{Binding VisibleFolders}" SelectedItem="{Binding SelectedFolder}">
+            <ListBox.ItemsPanel>
+              <ItemsPanelTemplate>
+                <VirtualizingStackPanel controls:MediaPage.HasEndRoom="True" />
+              </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:SubtitleFolderViewModel">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                  <Border Width="36" Height="54" CornerRadius="4" ClipToBounds="True" Background="{DynamicResource SubtleBrush}">
-                    <Panel>
-                      <PathIcon Data="{x:Static app:Icons.Tv}" Classes="muted" IsVisible="{Binding Poster, Converter={x:Static ObjectConverters.IsNull}}" />
-                      <Image Source="{Binding Poster}" Stretch="UniformToFill" />
-                    </Panel>
-                  </Border>
-                  <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Name}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                      <Border Classes="badge" Classes.done="{Binding IsComplete}" Classes.review="{Binding IsMissing}" Classes.problem="{Binding IsProblem}">
-                        <TextBlock Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
-                      </Border>
-                    </StackPanel>
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" ToolTip.Tip="{Binding Name}">
+                  <controls:PosterImage Width="40" Height="60" CornerRadius="7" Path="{Binding PosterPath}" Icon="{x:Static app:Icons.Tv}" />
+                  <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Classes="h3" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="status" Classes.review="{Binding IsMissing}" Classes.problem="{Binding IsProblem}"
+                               Text="{Binding StatusText}" TextWrapping="Wrap" MaxLines="2" />
                     <TextBlock Classes="caption" Text="{Binding FoundText}" IsVisible="{Binding IsMissing}" />
                   </StackPanel>
+                  <Panel Grid.Column="2" VerticalAlignment="Center">
+                    <PathIcon Data="{x:Static app:Icons.Subtitle}" Classes="warning" IsVisible="{Binding IsMissing}" />
+                    <PathIcon Data="{x:Static app:Icons.Check}" Classes="success" IsVisible="{Binding IsComplete}" />
+                    <PathIcon Data="{x:Static app:Icons.Error}" Classes="danger" IsVisible="{Binding IsProblem}" />
+                  </Panel>
                 </Grid>
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
         </DockPanel>
       </Border>
+    </controls:MediaPage.List>
 
-      <!-- Detalhe -->
-      <Border Grid.Column="1" Classes="card" Padding="0">
+    <controls:MediaPage.Hero>
+      <Panel>
+        <StackPanel x:DataType="vm:SubtitleFolderViewModel" DataContext="{Binding SelectedFolder}" Spacing="4"
+                    IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <controls:HeroTitle Text="{Binding Name}" ToolTip.Tip="{Binding Name}" />
+          <TextBlock Text="{Binding Subtitle}" ToolTip.Tip="{Binding Subtitle}" FontSize="15" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+      </Panel>
+    </controls:MediaPage.Hero>
+
+    <controls:MediaPage.HeroActions>
+      <Panel>
+        <StackPanel x:DataType="vm:SubtitleFolderViewModel" DataContext="{Binding SelectedFolder}" Orientation="Horizontal" Spacing="8"
+                    IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <controls:GlassPanel IsVisible="{Binding CanIdentify}">
+            <Button Classes="subtle collapsible" Command="{Binding IdentifyCommand}" Padding="16,0" FontWeight="SemiBold"
+                    AutomationProperties.Name="Identificar" ToolTip.Tip="Escolher o título no TMDb">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="{x:Static app:Icons.Edit}" />
+                <TextBlock Text="Identificar" />
+              </StackPanel>
+            </Button>
+          </controls:GlassPanel>
+          <controls:GlassPanel>
+            <Button Classes="subtle icon" Command="{Binding RefreshCommand}" AutomationProperties.Name="Procurar de novo esta pasta"
+                    ToolTip.Tip="Procurar de novo nos sites (ignora o cache)">
+              <PathIcon Data="{x:Static app:Icons.Refresh}" />
+            </Button>
+          </controls:GlassPanel>
+        </StackPanel>
+      </Panel>
+    </controls:MediaPage.HeroActions>
+
+    <!-- Avisos dos sites (sem chave, cota esgotada...) -->
+    <controls:MediaPage.Notices>
+      <ItemsControl ItemsSource="{Binding Notices}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <Border Classes="notice">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                <PathIcon Data="{x:Static app:Icons.Alert}" Classes="warning" />
+                <TextBlock Grid.Column="1" Text="{Binding}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <Button Grid.Column="2" Content="Configurações" VerticalAlignment="Center"
+                        Command="{Binding $parent[UserControl].((vm:SubtitlesViewModel)DataContext).OpenSettingsCommand}" />
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </controls:MediaPage.Notices>
+
+    <controls:MediaPage.Body>
+      <Border Classes="card" Padding="0" ClipToBounds="True">
         <Panel>
-          <TextBlock Classes="muted" Text="Selecione uma série ou filme à esquerda." HorizontalAlignment="Center" VerticalAlignment="Center"
+          <TextBlock Classes="muted" Text="Selecione uma série ou filme à esquerda." HorizontalAlignment="Center" Margin="18,32"
                      IsVisible="{Binding SelectedFolder, Converter={x:Static ObjectConverters.IsNull}}" />
-          <DockPanel DataContext="{Binding SelectedFolder}" IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <DockPanel x:DataType="vm:SubtitleFolderViewModel">
+          <DockPanel x:DataType="vm:SubtitleFolderViewModel" DataContext="{Binding SelectedFolder}"
+                     IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
 
-              <Border DockPanel.Dock="Top" Padding="18,16" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1">
-                <StackPanel Spacing="12">
-                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                    <Border Width="60" Height="90" CornerRadius="6" ClipToBounds="True" Background="{DynamicResource SubtleBrush}">
-                      <Panel>
-                        <PathIcon Data="{x:Static app:Icons.Tv}" Classes="muted" Width="24" Height="24" IsVisible="{Binding Poster, Converter={x:Static ObjectConverters.IsNull}}" />
-                        <Image Source="{Binding Poster}" Stretch="UniformToFill" />
-                      </Panel>
-                    </Border>
-                    <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                      <TextBlock Classes="h2" Text="{Binding Name}" TextWrapping="Wrap" />
-                      <TextBlock Classes="caption" Text="{Binding FolderName, StringFormat='Pasta: {0}'}" />
-                      <TextBlock Classes="caption" Text="{Binding FoundText}" IsVisible="{Binding IsMissing}" />
-                      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="3" MinHeight="3" Margin="0,4,0,0" />
+            <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="3" MinHeight="3" CornerRadius="0" />
+
+            <Border DockPanel.Dock="Top" Classes="banner" IsVisible="{Binding HasMessage}" Margin="14">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                <PathIcon Data="{x:Static app:Icons.Info}" Classes.danger="{Binding IsProblem}" />
+                <TextBlock Grid.Column="1" Text="{Binding Message}" TextWrapping="Wrap" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+
+            <!-- Idioma, seleção e ações da pasta -->
+            <Border DockPanel.Dock="Top" Padding="14,8" BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,0,0,1"
+                    IsVisible="{Binding HasTools}">
+              <StackPanel Spacing="4">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding IsMissing}">
+                  <ComboBox MinWidth="170" HorizontalAlignment="Left" AutomationProperties.Name="Idioma"
+                            ItemsSource="{Binding $parent[UserControl].((vm:SubtitlesViewModel)DataContext).LanguageOptions}"
+                            SelectedIndex="{Binding $parent[UserControl].((vm:SubtitlesViewModel)DataContext).LanguageIndex}" />
+                  <Button Grid.Column="1" Classes="accent" Command="{Binding DownloadCommand}" IsEnabled="{Binding HasSelection}"
+                          MinHeight="40" CornerRadius="20" ToolTip.Tip="Baixar as legendas selecionadas desta pasta">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <PathIcon Data="{x:Static app:Icons.Download}" />
+                      <TextBlock Text="{Binding SelectedCount, StringFormat='Baixar faltantes ({0})'}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="2" Spacing="8" VerticalAlignment="Top" HorizontalAlignment="Right">
-                      <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
-                        <Button Classes="subtle" Command="{Binding IdentifyCommand}" IsVisible="{Binding CanIdentify}" ToolTip.Tip="Escolher o título no TMDb">
-                          <StackPanel Orientation="Horizontal" Spacing="6">
-                            <PathIcon Data="{x:Static app:Icons.Edit}" />
-                            <TextBlock Text="Identificar" />
-                          </StackPanel>
-                        </Button>
-                        <Button Classes="subtle" Command="{Binding EmbedExistingCommand}" IsVisible="{Binding CanEmbedExisting}"
-                                ToolTip.Tip="Embutir no MKV as legendas que já estão na pasta (os arquivos saem da pasta; dá para desfazer)">
-                          <StackPanel Orientation="Horizontal" Spacing="6">
-                            <PathIcon Data="{x:Static app:Icons.Video}" />
-                            <TextBlock Text="Embutir existentes" />
-                          </StackPanel>
-                        </Button>
-                        <Button Classes="subtle" Command="{Binding RefreshCommand}" ToolTip.Tip="Procurar de novo nos sites (ignora o cache)">
-                          <PathIcon Data="{x:Static app:Icons.Refresh}" />
-                        </Button>
-                      </StackPanel>
-                      <Button Classes="accent" Command="{Binding DownloadCommand}" IsEnabled="{Binding HasSelection}"
-                              ToolTip.Tip="Baixar as legendas selecionadas desta pasta">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                          <PathIcon Data="{x:Static app:Icons.Download}" />
-                          <TextBlock Text="{Binding SelectedCount, StringFormat='Baixar faltantes ({0})'}" />
-                        </StackPanel>
-                      </Button>
-                    </StackPanel>
-                  </Grid>
+                  </Button>
+                </Grid>
+                <WrapPanel IsVisible="{Binding HasLinks}">
+                  <Panel IsVisible="{Binding HasSelectable}">
+                    <Button Classes="subtle link" MinHeight="32" Content="Selecionar todas" Command="{Binding SelectAllCommand}" CommandParameter="{x:True}"
+                            IsVisible="{Binding !AllSelected}" />
+                    <Button Classes="subtle link" MinHeight="32" Content="Desmarcar todas" Command="{Binding SelectAllCommand}" CommandParameter="{x:False}"
+                            IsVisible="{Binding AllSelected}" />
+                  </Panel>
+                  <Button Classes="subtle link" MinHeight="32" Content="Embutir existentes" Command="{Binding EmbedExistingCommand}" IsVisible="{Binding CanEmbedExisting}"
+                          ToolTip.Tip="Embutir no MKV as legendas que já estão na pasta (os arquivos saem da pasta; dá para desfazer)" />
+                </WrapPanel>
+              </StackPanel>
+            </Border>
 
-                  <Border Classes="banner" Classes.danger="{Binding IsProblem}" IsVisible="{Binding HasMessage}">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                      <PathIcon Data="{x:Static app:Icons.Info}" />
-                      <TextBlock Grid.Column="1" Text="{Binding Message}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                    </Grid>
-                  </Border>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="18,16" IsVisible="{Binding IsComplete}">
+              <PathIcon Data="{x:Static app:Icons.Check}" Classes="success" />
+              <TextBlock Grid.Column="1" Classes="muted" TextWrapping="Wrap" Text="Todos os vídeos já têm as legendas nos idiomas escolhidos." />
+            </Grid>
 
-                  <DockPanel IsVisible="{Binding IsMissing}">
-                    <ComboBox DockPanel.Dock="Left" MinWidth="170"
-                              ItemsSource="{Binding $parent[UserControl].((vm:SubtitlesViewModel)DataContext).LanguageOptions}"
-                              SelectedIndex="{Binding $parent[UserControl].((vm:SubtitlesViewModel)DataContext).LanguageIndex}" />
-                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
-                      <TextBlock Classes="caption" Text="Selecionar:" VerticalAlignment="Center" Margin="0,0,4,0" />
-                      <Button Classes="subtle" Content="Todas" Command="{Binding SelectAllCommand}" CommandParameter="{x:True}" />
-                      <Button Classes="subtle" Content="Nenhuma" Command="{Binding SelectAllCommand}" CommandParameter="{x:False}" />
-                    </StackPanel>
-                  </DockPanel>
-                </StackPanel>
-              </Border>
-
-              <TextBlock DockPanel.Dock="Top" Classes="muted" Margin="18,24" HorizontalAlignment="Center" TextWrapping="Wrap"
-                         IsVisible="{Binding IsComplete}" Text="Todos os vídeos já têm as legendas nos idiomas escolhidos." />
-
-              <ScrollViewer Padding="10,0,10,10">
-                <ItemsControl ItemsSource="{Binding VisibleVideos}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:SubtitleVideoViewModel">
-                      <StackPanel Spacing="4" Margin="0,10,0,0">
-                        <DockPanel Margin="8,0">
-                          <Panel DockPanel.Dock="Right" IsVisible="{Binding HasCandidates}">
-                            <Button Classes="subtle" Command="{Binding VerifySyncCommand}" IsVisible="{Binding !IsVerifying}"
+            <ScrollViewer>
+              <ItemsControl ItemsSource="{Binding VisibleVideos}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel controls:MediaPage.HasEndRoom="True" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:SubtitleVideoViewModel">
+                    <Border Classes="fileRow" Padding="18,10">
+                      <StackPanel Spacing="2">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                          <PathIcon Data="{x:Static app:Icons.Video}" Classes="muted" />
+                          <TextBlock Grid.Column="1" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" FontWeight="SemiBold"
+                                     TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                          <Panel Grid.Column="2" IsVisible="{Binding HasCandidates}" Margin="0,0,-12,0">
+                            <Button Classes="subtle link" Command="{Binding VerifySyncCommand}" IsVisible="{Binding !IsVerifying}"
                                     IsEnabled="{Binding CanVerify}" ToolTip.Tip="{Binding VerifyTip}" ToolTip.ShowOnDisabled="True"
-                                    Padding="8,3">
-                              <StackPanel Orientation="Horizontal" Spacing="6">
-                                <PathIcon Data="{x:Static app:Icons.Checklist}" Width="14" Height="14" />
-                                <TextBlock Text="{Binding VerifyText}" FontSize="12" />
-                              </StackPanel>
-                            </Button>
-                            <Button Classes="subtle" Command="{Binding VerifySyncCancelCommand}" IsVisible="{Binding IsVerifying}"
-                                    Content="Cancelar" FontSize="12" Padding="8,3" />
+                                    Content="{Binding VerifyText}" />
+                            <Button Classes="subtle link" Command="{Binding VerifySyncCancelCommand}" IsVisible="{Binding IsVerifying}" Content="Cancelar" />
                           </Panel>
-                          <StackPanel Orientation="Horizontal" Spacing="8">
-                            <PathIcon Data="{x:Static app:Icons.Video}" Classes="muted" Width="14" Height="14" />
-                            <TextBlock Text="{Binding Title}" FontWeight="Medium" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                          </StackPanel>
-                        </DockPanel>
-                        <TextBlock Classes="caption" Text="{Binding ExistingText}" Margin="30,0,8,2" />
-                        <TextBlock Classes="caption" Text="{Binding SyncSummary}" IsVisible="{Binding HasSyncSummary}" Margin="30,0,8,2" />
-                        <ProgressBar Value="{Binding VerifyProgress}" Maximum="1" IsVisible="{Binding IsVerifying}" Height="3" MinHeight="3"
-                                     Margin="30,0,8,2" />
+                        </Grid>
+                        <TextBlock Classes="caption" Text="{Binding ExistingText}" TextWrapping="Wrap" Margin="28,0,0,0" />
+                        <TextBlock Classes="caption" Text="{Binding SyncSummary}" TextWrapping="Wrap" IsVisible="{Binding HasSyncSummary}" Margin="28,0,0,0" />
+                        <ProgressBar Value="{Binding VerifyProgress}" Maximum="1" IsVisible="{Binding IsVerifying}" Height="3" MinHeight="3" Margin="28,6,0,4" />
                         <ItemsControl ItemsSource="{Binding VisibleItems}">
                           <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:SubtitleItemViewModel">
-                              <Border Classes="row" Classes.dimmed="{Binding !CanSelect}">
-                                <Grid ColumnDefinitions="Auto,90,*,Auto" ColumnSpacing="10">
-                                  <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect}" VerticalAlignment="Top" Margin="0,4,0,0" />
-                                  <StackPanel Grid.Column="1" VerticalAlignment="Top" Margin="0,8,0,0" Spacing="2">
-                                    <TextBlock Text="{Binding LanguageText}" FontFamily="monospace" FontWeight="Medium" />
-                                  </StackPanel>
-                                  <StackPanel Grid.Column="2" Spacing="4">
-                                    <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedOption}" IsVisible="{Binding HasOptions}"
-                                              HorizontalAlignment="Stretch">
-                                      <ComboBox.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:CandidateOption">
-                                          <TextBlock Text="{Binding Display}" TextTrimming="CharacterEllipsis" />
-                                        </DataTemplate>
-                                      </ComboBox.ItemTemplate>
-                                    </ComboBox>
-                                    <TextBlock Classes="muted" Text="{Binding StatusText}" IsVisible="{Binding !HasOptions}" Margin="0,8,0,0" />
-                                    <TextBlock Classes="caption" Text="{Binding Message}" TextWrapping="Wrap" IsVisible="{Binding HasMessage}"
-                                               Foreground="{DynamicResource WarningBrush}" />
-                                    <TextBlock Classes="caption" Text="{Binding SyncError}" TextWrapping="Wrap" IsVisible="{Binding HasSyncError}" />
-                                    <CheckBox IsChecked="{Binding FixSync}" IsVisible="{Binding CanFixSync}" Content="{Binding FixSyncText}"
-                                              ToolTip.Tip="Regrava os tempos da legenda com o ajuste medido na verificação (o texto não muda)." />
-                                  </StackPanel>
-                                  <Panel Grid.Column="3" VerticalAlignment="Top" Margin="0,8,0,0" ToolTip.Tip="{Binding StatusText}">
-                                    <Border Classes="badge done" IsVisible="{Binding HashMatch}" ToolTip.Tip="O site confirmou que a legenda é deste arquivo (hash): sincronia praticamente garantida.">
-                                      <TextBlock Text="hash" />
-                                    </Border>
-                                    <Border Classes="badge" Classes.done="{Binding SyncGood}" Classes.review="{Binding SyncWarn}"
-                                            Classes.problem="{Binding SyncBad}" IsVisible="{Binding HasSync}" ToolTip.Tip="{Binding SyncTip}">
-                                      <TextBlock Text="{Binding SyncText}" />
-                                    </Border>
-                                    <PathIcon Data="{x:Static app:Icons.Alert}" Classes="muted" IsVisible="{Binding IsNotFound}" />
-                                    <PathIcon Data="{x:Static app:Icons.Error}" Classes="danger" IsVisible="{Binding IsProblem}" />
-                                  </Panel>
-                                </Grid>
-                              </Border>
+                              <Grid Classes="subtitle" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="12">
+                                <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect}" AutomationProperties.Name="{Binding LanguageName}"
+                                          MinWidth="0" VerticalAlignment="Top" Margin="0,4,0,0" />
+                                <TextBlock Grid.Column="1" Text="{Binding LanguageText}" MinWidth="44" FontWeight="Medium" VerticalAlignment="Top" Margin="0,11,0,0" />
+                                <StackPanel Grid.Column="2" Spacing="4">
+                                  <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedOption}" IsVisible="{Binding HasOptions}"
+                                            HorizontalAlignment="Stretch" AutomationProperties.Name="Legenda escolhida">
+                                    <ComboBox.ItemTemplate>
+                                      <DataTemplate x:DataType="vm:CandidateOption">
+                                        <TextBlock Text="{Binding Display}" ToolTip.Tip="{Binding Display}" TextTrimming="CharacterEllipsis" />
+                                      </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                  </ComboBox>
+                                  <TextBlock Classes="muted" Text="{Binding StatusText}" IsVisible="{Binding !HasOptions}" Margin="0,10" />
+                                  <TextBlock Classes="caption warning" Text="{Binding Message}" TextWrapping="Wrap" IsVisible="{Binding HasMessage}" />
+                                  <TextBlock Classes="caption" Text="{Binding SyncError}" TextWrapping="Wrap" IsVisible="{Binding HasSyncError}" />
+                                  <CheckBox IsChecked="{Binding FixSync}" IsVisible="{Binding CanFixSync}" Content="{Binding FixSyncText}"
+                                            ToolTip.Tip="Regrava os tempos da legenda com o ajuste medido na verificação (o texto não muda)." />
+                                </StackPanel>
+                                <Panel Grid.Column="3" MinWidth="32" VerticalAlignment="Top" Margin="0,11,0,0" ToolTip.Tip="{Binding StatusText}">
+                                  <TextBlock Classes="status done" Text="hash" IsVisible="{Binding HashMatch}"
+                                             ToolTip.Tip="O site confirmou que a legenda é deste arquivo (hash): sincronia praticamente garantida." />
+                                  <TextBlock Classes="status" Classes.done="{Binding SyncGood}" Classes.review="{Binding SyncWarn}" Classes.problem="{Binding SyncBad}"
+                                             Text="{Binding SyncText}" IsVisible="{Binding HasSync}" ToolTip.Tip="{Binding SyncTip}" />
+                                  <PathIcon Data="{x:Static app:Icons.Alert}" Classes="muted" IsVisible="{Binding IsNotFound}" />
+                                  <PathIcon Data="{x:Static app:Icons.Error}" Classes="danger" IsVisible="{Binding IsProblem}" />
+                                </Panel>
+                              </Grid>
                             </DataTemplate>
                           </ItemsControl.ItemTemplate>
                         </ItemsControl>
                       </StackPanel>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </ScrollViewer>
-            </DockPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
           </DockPanel>
         </Panel>
       </Border>
-    </Grid>
+    </controls:MediaPage.Body>
 
-    <!-- Rodapé: resumo e baixar tudo -->
-    <Border Grid.Row="4" Classes="card" Padding="14,10" IsVisible="{Binding HasResults}" Margin="0,14,0,0">
-      <DockPanel>
-        <Button DockPanel.Dock="Right" Classes="accent" Command="{Binding DownloadSelectedCommand}" Padding="18,8" HotKey="Ctrl+Enter"
-                ToolTip.Tip="Baixar as legendas selecionadas de todas as pastas (Ctrl+Enter)">
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <PathIcon Data="{x:Static app:Icons.Download}" Foreground="White" />
-            <TextBlock Text="Baixar selecionadas" FontWeight="SemiBold" />
-          </StackPanel>
-        </Button>
-        <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding OutputOptions}" SelectedIndex="{Binding OutputIndex}" Margin="0,0,10,0"
-                  VerticalAlignment="Center" IsEnabled="{Binding !IsBusy}" ToolTip.Tip="Onde colocar as legendas baixadas" />
-        <StackPanel VerticalAlignment="Center" Spacing="2">
-          <TextBlock Text="{Binding Summary}" FontWeight="Medium" />
-          <TextBlock Classes="caption" Text="{Binding QuotaText}" IsVisible="{Binding HasQuota}" />
+    <!-- Cota e destino das legendas embaixo, na largura toda: a barra cresce com eles -->
+    <controls:MediaPage.BottomBar>
+      <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" Margin="0,8,0,10">
+        <TextBlock Classes="summary" Text="{Binding Summary}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <ComboBox Grid.Column="1" ItemsSource="{Binding OutputOptions}" SelectedIndex="{Binding OutputIndex}" VerticalAlignment="Center" Padding="12,0,0,0"
+                  IsEnabled="{Binding !IsBusy}" ToolTip.Tip="Onde colocar as legendas baixadas" AutomationProperties.Name="Onde colocar as legendas baixadas" />
+        <Button Grid.Column="2" Classes="accent" Content="Baixar selecionadas" Command="{Binding DownloadSelectedCommand}" HotKey="Ctrl+Enter"
+                VerticalAlignment="Center" ToolTip.Tip="Baixar as legendas selecionadas de todas as pastas (Ctrl+Enter)" />
+        <WrapPanel Grid.Row="1" Grid.ColumnSpan="3" ItemSpacing="14" Margin="0,2,15,0">
+          <TextBlock Classes="caption" Text="{Binding QuotaText}" TextWrapping="Wrap" IsVisible="{Binding HasQuota}" />
           <TextBlock Classes="caption" Text="{Binding OutputHint}" TextWrapping="Wrap" />
-        </StackPanel>
-      </DockPanel>
-    </Border>
-  </Grid>
+        </WrapPanel>
+      </Grid>
+    </controls:MediaPage.BottomBar>
+
+    <controls:MediaPage.Empty>
+      <Border Classes="card">
+        <Panel>
+          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" MaxWidth="480" IsVisible="{Binding !IsBusy}">
+            <PathIcon Data="{x:Static app:Icons.Subtitle}" Width="56" Height="56" Classes="accent" HorizontalAlignment="Center" />
+            <TextBlock Classes="h2" Text="Faltam legendas?" HorizontalAlignment="Center" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" TextAlignment="Center"
+                       Text="Encontra as legendas que faltam (inclusive as embutidas no MKV contam como “já tem”) e baixa só as que você selecionar." />
+            <TextBlock Classes="muted" TextWrapping="Wrap" TextAlignment="Center"
+                       Text="Clique em Procurar. Buscar não gasta a cota diária dos sites: só o que você baixar conta. Títulos ainda não identificados são buscados no TMDb; se a correspondência for incerta, use “Identificar”." />
+          </StackPanel>
+          <ContentControl VerticalAlignment="Center" MaxWidth="440" Content="{Binding}" ContentTemplate="{StaticResource ProgressTemplate}" IsVisible="{Binding IsBusy}" />
+        </Panel>
+      </Border>
+    </controls:MediaPage.Empty>
+  </controls:MediaPage>
 </UserControl>

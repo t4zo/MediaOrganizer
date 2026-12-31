@@ -1,3 +1,4 @@
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediaOrganizer.App.Services;
@@ -12,10 +13,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
 {
     private readonly IServiceProvider _services;
 
-    public MainWindowViewModel(IServiceProvider services, ShellServices shell, SettingsStore settings)
+    public MainWindowViewModel(IServiceProvider services, ShellServices shell, SettingsStore settings, ImageLoader images)
     {
         _services = services;
         Shell = shell;
+        Images = images;
+        settings.SaveFailed += e => OnUiThread(() => shell.ShowToast($"Não foi possível gravar as configurações: {e.Message}", isError: true));
         shell.NavigationRequested += page => SelectedNav = NavItems.First(n => n.Page == page);
 
         if (string.IsNullOrWhiteSpace(settings.Current.TmdbApiKey) && !settings.Current.SkipTmdbKey)
@@ -29,7 +32,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
+    private static void OnUiThread(Action action)
+    {
+        if (Dispatcher.UIThread.CheckAccess()) action();
+        else Dispatcher.UIThread.Post(action);
+    }
+
     public ShellServices Shell { get; }
+
+    public ImageLoader Images { get; }
 
     public IReadOnlyList<NavItem> NavItems { get; } =
     [
@@ -44,13 +55,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public partial NavItem? SelectedNav { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PageArt))]
     public partial object? CurrentPage { get; private set; }
+
+    public PageArt? PageArt => (CurrentPage as IHasPageArt)?.Art;
 
     [ObservableProperty]
     public partial bool IsOnboarding { get; private set; }
 
     partial void OnSelectedNavChanged(NavItem? value)
     {
+        CommitEdits();
         if (value is null) return;
         IsOnboarding = false;
         CurrentPage = value.Page switch
@@ -63,7 +78,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
         };
     }
 
-    /// <summary>Esc fecha o diálogo aberto.</summary>
+    /// <summary>Grava o texto que ainda está sendo editado: trocar de tela ou fechar a janela não tira o foco do campo antes.</summary>
+    public void CommitEdits() => (CurrentPage as ICommitsEdits)?.CommitEdits();
+
+    /// <summary>Esc fecha o diálogo aberto; sem diálogo, volta da vista aberta na página.</summary>
     [RelayCommand]
-    private void CloseDialog() => Shell.Dialog?.Cancel();
+    private void CloseDialog()
+    {
+        if (Shell.Dialog is { } dialog) dialog.Cancel();
+        else (CurrentPage as IHandlesBack)?.TryGoBack();
+    }
 }

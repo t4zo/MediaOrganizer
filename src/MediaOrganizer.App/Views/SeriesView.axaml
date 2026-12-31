@@ -1,0 +1,191 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MediaOrganizer.App.ViewModels"
+             xmlns:app="using:MediaOrganizer.App"
+             xmlns:controls="using:MediaOrganizer.App.Controls"
+             xmlns:views="using:MediaOrganizer.App.Views"
+             x:Class="MediaOrganizer.App.Views.SeriesView"
+             x:DataType="vm:CollectionViewModel">
+
+  <UserControl.Styles>
+    <!-- As margens descontam a folga da linha: a perna de um g desce até perto do subtítulo -->
+    <Style Selector="TextBlock.seriesTitle">
+      <Setter Property="Margin" Value="-4,49,0,-11" />
+    </Style>
+    <Style Selector="views|SeriesView.compact TextBlock.seriesTitle">
+      <Setter Property="FontSize" Value="40" />
+      <Setter Property="LetterSpacing" Value="-1.4" />
+      <Setter Property="Margin" Value="-2,58,0,-5" />
+    </Style>
+    <Style Selector="controls|GlassPanel.tall">
+      <Setter Property="CornerRadius" Value="22" />
+    </Style>
+    <Style Selector="controls|GlassPanel.tall > Button">
+      <Setter Property="MinHeight" Value="42" />
+      <Setter Property="CornerRadius" Value="21" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="controls|GlassPanel.tall > Button.icon">
+      <Setter Property="Width" Value="42" />
+      <Setter Property="Height" Value="42" />
+    </Style>
+    <Style Selector="TextBlock.situation">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- A página inteira rola sobre a arte, que fica parada -->
+  <ScrollViewer x:Name="Scroller" Focusable="True" FocusAdorner="{x:Null}">
+    <StackPanel Margin="24,18,24,24">
+
+      <ThemeVariantScope Theme="{StaticResource OverArt}">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+          <controls:GlassPanel>
+            <Button Classes="subtle" Padding="12,0,18,0" FontWeight="SemiBold" Command="{Binding BackCommand}" ToolTip.Tip="Voltar para a coleção (Esc)">
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <PathIcon Data="{x:Static app:Icons.ChevronRight}" RenderTransform="rotate(180deg)" />
+                <TextBlock Text="Coleção" />
+              </StackPanel>
+            </Button>
+          </controls:GlassPanel>
+          <controls:GlassPanel Grid.Column="2">
+            <Button Classes="subtle icon" Command="{Binding PreviousCommand}" ToolTip.Tip="Série anterior" AutomationProperties.Name="Série anterior">
+              <PathIcon Data="{x:Static app:Icons.ChevronRight}" RenderTransform="rotate(-90deg)" />
+            </Button>
+          </controls:GlassPanel>
+          <controls:GlassPanel Grid.Column="3">
+            <Button Classes="subtle icon" Command="{Binding NextCommand}" ToolTip.Tip="Próxima série" AutomationProperties.Name="Próxima série">
+              <PathIcon Data="{x:Static app:Icons.ChevronRight}" RenderTransform="rotate(90deg)" />
+            </Button>
+          </controls:GlassPanel>
+        </Grid>
+      </ThemeVariantScope>
+
+      <StackPanel x:Name="Details" DataContext="{Binding OpenSeries}">
+        <StackPanel x:DataType="vm:SeriesReportViewModel">
+          <ThemeVariantScope Theme="{StaticResource OverArt}">
+            <StackPanel>
+              <TextBlock x:Name="SeriesTitle" Classes="seriesTitle" HorizontalAlignment="Left"
+                         Text="{Binding Name}" ToolTip.Tip="{Binding Name}" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,10,0,22">
+                <StackPanel Spacing="16" VerticalAlignment="Bottom">
+                  <TextBlock x:Name="Totals" FontSize="15" FontWeight="Medium" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis"
+                             Text="{Binding TotalsText}" />
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <controls:GlassPanel Classes="tall" IsVisible="{Binding HasShow}">
+                      <Button Classes="subtle" Padding="17,0" Command="{Binding IdentifyCommand}"
+                              ToolTip.Tip="{Binding FolderName, StringFormat='Escolher no TMDb a série da pasta “{0}”'}">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                          <PathIcon Data="{x:Static app:Icons.Edit}" />
+                          <TextBlock Text="Identificar" />
+                        </StackPanel>
+                      </Button>
+                    </controls:GlassPanel>
+                    <controls:GlassPanel Classes="tall" IsVisible="{Binding HasShow}">
+                      <Button Classes="subtle icon" Command="{Binding OpenTmdbCommand}" ToolTip.Tip="Abrir no site do TMDb"
+                              AutomationProperties.Name="Abrir no site do TMDb">
+                        <PathIcon Data="{x:Static app:Icons.External}" />
+                      </Button>
+                    </controls:GlassPanel>
+                    <controls:GlassPanel Classes="tall">
+                      <Button Classes="subtle icon" Command="{Binding RefreshCommand}" IsEnabled="{Binding !IsBusy}"
+                              ToolTip.Tip="Atualizar esta série do TMDb, ignorando o cache (F5)" AutomationProperties.Name="Atualizar esta série">
+                        <PathIcon Data="{x:Static app:Icons.Refresh}" />
+                      </Button>
+                    </controls:GlassPanel>
+                    <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Width="120" Height="4" MinHeight="4" Margin="8,0" VerticalAlignment="Center" />
+                  </StackPanel>
+                </StackPanel>
+
+                <controls:GlassPanel Grid.Column="1" Height="68" CornerRadius="34" Padding="14,0,24,0" VerticalAlignment="Bottom" IsVisible="{Binding HasShow}">
+                  <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+                    <controls:ProgressRing Width="48" Height="48" Value="{Binding ProgressPercent}"
+                                           Stroke="{DynamicResource AccentTextBrush}" Track="{DynamicResource FillBrush}" />
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock FontSize="15" FontWeight="SemiBold" Text="{Binding InFolderText}" />
+                      <TextBlock Classes="status" Classes.review="{Binding IsIncomplete}" Classes.done="{Binding IsComplete}" Text="{Binding StatusText}" />
+                    </StackPanel>
+                  </StackPanel>
+                </controls:GlassPanel>
+              </Grid>
+
+              <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,14" IsVisible="{Binding !HasMessage}">
+                <controls:GlassPanel x:Name="TabsPanel">
+                  <TabStrip x:Name="Tabs" Classes="segmented" AutomationProperties.Name="Temporada">
+                    <TabStrip.ItemTemplate>
+                      <DataTemplate x:DataType="vm:SeasonReportViewModel">
+                        <TextBlock Text="{Binding Title}" ToolTip.Tip="{Binding StateText}" />
+                      </DataTemplate>
+                    </TabStrip.ItemTemplate>
+                  </TabStrip>
+                </controls:GlassPanel>
+                <controls:GlassPanel x:Name="ListPanel">
+                  <ComboBox x:Name="List" MinWidth="240" FontWeight="SemiBold" AutomationProperties.Name="Temporada">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:SeasonReportViewModel">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                          <TextBlock Text="{Binding Title}" />
+                          <TextBlock Classes="muted" FontWeight="Normal" Text="{Binding StateText}" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                </controls:GlassPanel>
+                <controls:GlassPanel Grid.Column="2" Height="40" Padding="18,0">
+                  <TextBlock Text="{Binding SelectedSeason.SummaryText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </controls:GlassPanel>
+              </Grid>
+            </StackPanel>
+          </ThemeVariantScope>
+
+          <!-- Episódios -->
+          <Border Classes="card" Padding="18,0,0,4" IsVisible="{Binding !HasMessage}">
+            <StackPanel>
+              <TextBlock Classes="muted" Margin="0,12,18,2" Text="Os especiais não contam no progresso da série." IsVisible="{Binding SelectedSeason.IsSpecials}" />
+              <Grid ColumnDefinitions="9*,57*,17*,17*" Height="36">
+                <TextBlock Classes="caption" Text="Número" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="caption" Text="Título" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Classes="caption" Text="Exibição" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="3" Classes="caption" Text="Situação" VerticalAlignment="Center" />
+              </Grid>
+              <ItemsControl ItemsSource="{Binding SelectedSeason.Episodes}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:EpisodeRowViewModel">
+                    <Border Height="43" BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,1,0,0">
+                      <Grid ColumnDefinitions="9*,57*,17*,17*">
+                        <TextBlock Classes="muted" Text="{Binding Number}" FontFeatures="tnum" VerticalAlignment="Center" />
+                        <SelectableTextBlock Grid.Column="1" Margin="0,0,18,0" FontSize="15" FontWeight="SemiBold" Text="{Binding Title}"
+                                             TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Classes="muted" Text="{Binding DateText}" FontFeatures="tnum" VerticalAlignment="Center" />
+                        <Grid Grid.Column="3" ColumnDefinitions="15,*" ColumnSpacing="7" Margin="0,0,14,0" VerticalAlignment="Center" ToolTip.Tip="{Binding StateTip}">
+                          <PathIcon Width="14" Height="14" Data="{x:Static app:Icons.Tick}" Classes.success="{Binding IsPresent}"
+                                    Classes.accent="{Binding IsPresentNotAired}" IsVisible="{Binding IsInFolder}" />
+                          <TextBlock Grid.Column="1" Classes="status situation" Classes.done="{Binding IsPresent}" Classes.changes="{Binding IsPresentNotAired}"
+                                     Classes.review="{Binding IsMissing}" Classes.muted="{Binding IsMuted}" Text="{Binding StateText}" />
+                        </Grid>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <!-- Sem correspondência, com erro ou sem episódios -->
+          <Border Classes="card" Padding="24" IsVisible="{Binding HasMessage}">
+            <StackPanel Spacing="16">
+              <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+              <Button Classes="accent" Content="Identificar" Command="{Binding IdentifyCommand}" IsVisible="{Binding IsUnmatched}"
+                      ToolTip.Tip="{Binding FolderName, StringFormat='Escolher no TMDb a série da pasta “{0}”'}" />
+              <Button Classes="accent" Content="Tentar de novo" Command="{Binding RefreshCommand}" IsVisible="{Binding IsError}" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
