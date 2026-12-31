@@ -58,9 +58,8 @@ public sealed class MetadataCache(string directory, TimeSpan timeToLive)
         if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
     }
 
-    private string FileFor(string key)
-    {
-        var hash = XxHash128.Hash(Encoding.UTF8.GetBytes(key));
-        return Path.Combine(directory, Convert.ToHexStringLower(hash) + ".json");
-    }
+    private string FileFor(string key) => Path.Combine(directory, HashOf(key) + ".json");
+
+    /// <summary>Nome de arquivo para uma chave de cache.</summary>
+    internal static string HashOf(string key) => Convert.ToHexStringLower(XxHash128.Hash(Encoding.UTF8.GetBytes(key)));
 }

@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:MediaOrganizer.App.ViewModels"
              xmlns:app="using:MediaOrganizer.App"
+             xmlns:controls="using:MediaOrganizer.App.Controls"
              x:Class="MediaOrganizer.App.Views.CollectionView"
              x:DataType="vm:CollectionViewModel">
 
@@ -84,12 +85,7 @@
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:SeriesReportViewModel">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                  <Border Width="36" Height="54" CornerRadius="4" ClipToBounds="True" Background="{DynamicResource FillBrush}">
-                    <Panel>
-                      <PathIcon Data="{x:Static app:Icons.Tv}" Classes="muted" IsVisible="{Binding Poster, Converter={x:Static ObjectConverters.IsNull}}" />
-                      <Image Source="{Binding Poster}" Stretch="UniformToFill" />
-                    </Panel>
-                  </Border>
+                  <controls:PosterImage Width="36" Height="54" CornerRadius="4" Path="{Binding PosterPath}" Icon="{x:Static app:Icons.Tv}" />
                   <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Name}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
                     <ProgressBar Value="{Binding ProgressPercent}" Maximum="100" Height="4" MinHeight="4" IsVisible="{Binding HasShow}" />
@@ -118,12 +114,7 @@
               <Border DockPanel.Dock="Top" Padding="18,16" BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,0,0,1">
                 <StackPanel Spacing="12">
                   <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                    <Border Width="60" Height="90" CornerRadius="6" ClipToBounds="True" Background="{DynamicResource FillBrush}">
-                      <Panel>
-                        <PathIcon Data="{x:Static app:Icons.Tv}" Classes="muted" Width="24" Height="24" IsVisible="{Binding Poster, Converter={x:Static ObjectConverters.IsNull}}" />
-                        <Image Source="{Binding Poster}" Stretch="UniformToFill" />
-                      </Panel>
-                    </Border>
+                    <controls:PosterImage Width="60" Height="90" CornerRadius="6" Path="{Binding PosterPath}" Icon="{x:Static app:Icons.Tv}" />
                     <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
                       <TextBlock Classes="h2" Text="{Binding Name}" TextWrapping="Wrap" />
                       <TextBlock Classes="caption" Text="{Binding FolderName, StringFormat='Pasta: {0}'}" />

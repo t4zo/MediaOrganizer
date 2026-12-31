@@ -1,5 +1,4 @@
 using System.Globalization;
-using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediaOrganizer.Core.Collection;
@@ -54,13 +53,10 @@ public sealed partial class SeriesReportViewModel : ObservableObject
     public string ProgressText => Report.Aired == 0 ? "Nenhum episódio exibido" : $"{Report.Present}/{Report.Aired} episódios";
     public double ProgressPercent => Report.Aired == 0 ? 0 : Report.Present * 100.0 / Report.Aired;
 
-    [ObservableProperty]
-    public partial Bitmap? Poster { get; private set; }
+    public string? PosterPath => Report.Show?.PosterPath;
 
     [ObservableProperty]
     public partial bool IsBusy { get; set; }
-
-    internal async Task LoadPosterAsync(Services.PosterLoader loader) => Poster = await loader.LoadAsync(Report.Show?.PosterUrl);
 
     internal void Replace(SeriesReport report)
     {

@@ -380,8 +380,15 @@ public sealed partial class SettingsViewModel(
     [RelayCommand]
     private void ClearCache()
     {
-        cache.Clear();
-        shell.ShowToast("Cache do TMDb limpo.");
+        try
+        {
+            cache.Clear();
+            shell.ShowToast("Cache do TMDb limpo.");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            shell.ShowToast("Parte do cache está em uso. Tente de novo.", isError: true);
+        }
     }
 
     [RelayCommand]

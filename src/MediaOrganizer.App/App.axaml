@@ -23,6 +23,7 @@
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="avares://MediaOrganizer/Styles/Tokens.axaml" />
         <ResourceInclude Source="avares://MediaOrganizer/Controls/GlassPanel.axaml" />
+        <ResourceInclude Source="avares://MediaOrganizer/Controls/PosterImage.axaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Application.Resources>

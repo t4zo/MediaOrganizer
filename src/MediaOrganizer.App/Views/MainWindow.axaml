@@ -6,6 +6,7 @@
         x:Class="MediaOrganizer.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="MediaOrganizer"
+        controls:PosterImage.Loader="{Binding Images}"
         Icon="/Assets/app.ico"
         Width="1280" Height="820" MinWidth="980" MinHeight="620"
         WindowStartupLocation="CenterScreen"

@@ -29,13 +29,12 @@ public sealed partial class SubtitlesViewModel : ObservableObject
     private readonly SubtitleDownloader _downloader;
     private readonly SubtitleProviderSet _providers;
     private readonly MediaMatcher _matcher;
-    private readonly PosterLoader _posters;
     private readonly UndoService _undo;
     private readonly SubtitleEmbedder _embedder;
     private readonly SubtitleSyncChecker _syncChecker;
 
     public SubtitlesViewModel(ShellServices shell, SettingsStore settings, LibraryAnalyzer library, SubtitleAnalyzer analyzer,
-        SubtitleDownloader downloader, SubtitleProviderSet providers, MediaMatcher matcher, PosterLoader posters, UndoService undo,
+        SubtitleDownloader downloader, SubtitleProviderSet providers, MediaMatcher matcher, UndoService undo,
         SubtitleEmbedder embedder, SubtitleSyncChecker syncChecker)
     {
         _shell = shell;
@@ -45,7 +44,6 @@ public sealed partial class SubtitlesViewModel : ObservableObject
         _downloader = downloader;
         _providers = providers;
         _matcher = matcher;
-        _posters = posters;
         _undo = undo;
         _embedder = embedder;
         _syncChecker = syncChecker;
@@ -251,7 +249,6 @@ public sealed partial class SubtitlesViewModel : ObservableObject
             {
                 var vm = new SubtitleFolderViewModel(plan, this);
                 Insert(vm);
-                _ = vm.LoadPosterAsync(_posters);
                 done++;
                 Progress = done * 100.0 / folders.Count;
                 ProgressText = $"Procurando legendas {done} de {folders.Count} — {plan.Folder.Name}";
@@ -409,7 +406,7 @@ public sealed partial class SubtitlesViewModel : ObservableObject
 
     internal async Task IdentifyAsync(SubtitleFolderViewModel folder)
     {
-        var dialog = new MatchDialogViewModel(folder.Plan.Folder, _matcher, _posters, folder.Plan.Match);
+        var dialog = new MatchDialogViewModel(folder.Plan.Folder, _matcher, folder.Plan.Match);
         if (await _shell.ShowDialogAsync(dialog) is not { } chosen) return;
 
         _settings.SetMatch(folder.Plan.Folder.MatchKey, chosen.Id);
@@ -426,7 +423,6 @@ public sealed partial class SubtitlesViewModel : ObservableObject
                 ? _library.Scan(plan.RootPath, plan.Kind).FirstOrDefault(f => f.IsLooseFile && f.Name == plan.Name) ?? plan
                 : _library.CreateScanner().ScanFolder(plan.Kind, plan.RootPath, plan.Path);
             folder.Replace(await _analyzer.AnalyzeFolderAsync(current, refresh, CancellationToken.None));
-            await folder.LoadPosterAsync(_posters);
         }
         catch (TmdbAuthenticationException e)
         {

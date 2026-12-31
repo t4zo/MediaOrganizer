@@ -26,17 +26,15 @@ public sealed partial class CollectionViewModel : ObservableObject
     private readonly LibraryAnalyzer _library;
     private readonly CollectionAnalyzer _analyzer;
     private readonly MediaMatcher _matcher;
-    private readonly PosterLoader _posters;
 
     public CollectionViewModel(ShellServices shell, SettingsStore settings, LibraryAnalyzer library, CollectionAnalyzer analyzer,
-        MediaMatcher matcher, PosterLoader posters)
+        MediaMatcher matcher)
     {
         _shell = shell;
         _settings = settings;
         _library = library;
         _analyzer = analyzer;
         _matcher = matcher;
-        _posters = posters;
         LibraryPath = settings.Current.LastKind == MediaKind.Series ? settings.Current.LastLibraryPath ?? "" : "";
     }
 
@@ -126,7 +124,6 @@ public sealed partial class CollectionViewModel : ObservableObject
             {
                 var vm = new SeriesReportViewModel(report, this);
                 Insert(vm);
-                _ = vm.LoadPosterAsync(_posters);
                 done++;
                 Progress = done * 100.0 / folders.Count;
                 ProgressText = $"Verificando {done} de {folders.Count} — {report.Folder.Name}";
@@ -185,7 +182,7 @@ public sealed partial class CollectionViewModel : ObservableObject
 
     internal async Task IdentifyAsync(SeriesReportViewModel series)
     {
-        var dialog = new MatchDialogViewModel(series.Report.Folder, _matcher, _posters, series.Report.Show);
+        var dialog = new MatchDialogViewModel(series.Report.Folder, _matcher, series.Report.Show);
         if (await _shell.ShowDialogAsync(dialog) is not { } chosen) return;
 
         _settings.SetMatch(series.Report.Folder.MatchKey, chosen.Id);
@@ -199,7 +196,6 @@ public sealed partial class CollectionViewModel : ObservableObject
         {
             var folder = _library.CreateScanner().ScanFolder(MediaKind.Series, series.Report.Folder.RootPath, series.Report.Folder.Path);
             series.Replace(await _analyzer.AnalyzeSeriesAsync(folder, refresh, CancellationToken.None));
-            await series.LoadPosterAsync(_posters);
         }
         catch (TmdbAuthenticationException e)
         {

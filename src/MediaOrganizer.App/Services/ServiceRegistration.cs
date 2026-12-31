@@ -31,13 +31,15 @@ internal static class ServiceRegistration
                 http.DefaultRequestHeaders.UserAgent.ParseAdd("MediaOrganizer/1.3.0");
             })
             .AddStandardResilienceHandler();
-        services.AddHttpClient(nameof(PosterLoader)).AddStandardResilienceHandler();
+        services.AddHttpClient(nameof(ImageLoader)).AddStandardResilienceHandler();
 
         services.AddSingleton(sp => new TmdbClient(
             sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(TmdbClient)),
             () => sp.GetRequiredService<SettingsStore>().Current.TmdbApiKey,
             sp.GetRequiredService<MetadataCache>()));
-        services.AddSingleton(sp => new PosterLoader(sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(PosterLoader))));
+        services.AddSingleton(sp => new ImageLoader(
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(ImageLoader)),
+            new ImageCache(Path.Combine(paths.CacheDirectory, "images"), ImageCache.DefaultMaxBytes)));
 
         // Sites de legenda: sem o handler de resiliência padrão, porque nesses sites um 429/406 pode ser cota esgotada
         // (ProviderHttp repete só falhas de rede/5xx e 429 com Retry-After curto).

@@ -1,5 +1,4 @@
 using System.Globalization;
-using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediaOrganizer.Core.Subtitles;
@@ -61,13 +60,10 @@ public sealed partial class SubtitleFolderViewModel : ObservableObject
 
     public string FoundText => Plan.MissingCount == 0 ? "" : string.Create(CultureInfo.CurrentCulture, $"{Plan.FoundCount} de {Plan.MissingCount} encontradas");
 
-    [ObservableProperty]
-    public partial Bitmap? Poster { get; private set; }
+    public string? PosterPath => Plan.Match?.PosterPath;
 
     [ObservableProperty]
     public partial bool IsBusy { get; set; }
-
-    internal async Task LoadPosterAsync(Services.PosterLoader loader) => Poster = await loader.LoadAsync(Plan.Match?.PosterUrl);
 
     internal void Replace(FolderSubtitlePlan plan)
     {

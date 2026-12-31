@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediaOrganizer.Core.Planning;
@@ -37,8 +36,7 @@ public sealed partial class FolderViewModel : ObservableObject
     public bool HasMessage => !string.IsNullOrEmpty(Plan.Message);
     public bool HasJunk => Junk.Count > 0;
 
-    [ObservableProperty]
-    public partial Bitmap? Poster { get; private set; }
+    public string? PosterPath => Plan.Art?.PosterPath;
 
     [ObservableProperty]
     public partial bool IsBusy { get; set; }
@@ -87,8 +85,6 @@ public sealed partial class FolderViewModel : ObservableObject
         foreach (var item in Items.Where(i => _owner.ShowUnchangedFiles || !i.IsUnchanged)) VisibleItems.Add(item);
         OnPropertyChanged(nameof(HasVisibleItems));
     }
-
-    internal async Task LoadPosterAsync(Services.PosterLoader loader) => Poster = await loader.LoadAsync(Plan.Match?.PosterUrl);
 
     [RelayCommand]
     private Task ChangeMatchAsync() => _owner.ChangeMatchAsync(this);

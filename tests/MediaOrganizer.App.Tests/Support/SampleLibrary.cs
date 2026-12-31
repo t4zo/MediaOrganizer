@@ -1,6 +1,8 @@
 using MediaOrganizer.App.Services;
 using MediaOrganizer.App.ViewModels;
+using MediaOrganizer.Core.Metadata;
 using MediaOrganizer.Core.State;
+using SkiaSharp;
 
 namespace MediaOrganizer.App.Tests.Support;
 
@@ -30,15 +32,43 @@ internal static class SampleLibrary
             app.Library.File(file);
 
         app.Tmdb.Search("Dark", "en-US", (70523, "Dark", "Dark", "de"))
-            .ShowWithSeasons(70523, "Dark", "de", 1, 2)
+            .ShowWithSeasons(70523, "Dark", "de", Art(app, "dark", 200), 1, 2)
             .SeasonWithDates(70523, 1, "de", Episodes("Geheimnisse", "Lügen", "Gestern und Heute", "Doppelleben", "Wahrheiten"))
             .SeasonWithDates(70523, 2, "de", Episodes("Anfänge und Enden", "Dunkle Materie", "Gespenster"))
             .Search("Chernobyl", "en-US", (87108, "Chernobyl", "Chernobyl", "en"))
-            .ShowWithSeasons(87108, "Chernobyl", "en", 1)
+            .ShowWithSeasons(87108, "Chernobyl", "en", Art(app, "chernobyl", 80), 1)
             .SeasonWithDates(87108, 1, "en-US", Episodes("1:23:45", "Please Remain Calm"))
             .Search("Severance", "en-US", (95396, "Severance", "Severance", "en"))
-            .ShowWithSeasons(95396, "Severance", "en", 1)
+            .ShowWithSeasons(95396, "Severance", "en", Art(app, "severance", 330), 1)
             .SeasonWithDates(95396, 1, "en-US", Episodes("Good News About Hell", "Half Loop", "In Perpetuity"));
+    }
+
+    private static MediaArt Art(AppHarness app, string name, float hue)
+    {
+        app.Net.Images[$"w154/{name}.png"] = Draw(154, 231, hue);
+        app.Net.Images[$"w342/{name}.png"] = Draw(342, 513, hue);
+        app.Net.Images[$"w1280/{name}-fundo.png"] = Draw(1280, 720, hue);
+        return new MediaArt($"/{name}.png", $"/{name}-fundo.png");
+    }
+
+    /// <summary>Uma "foto" com claro, escuro e formas grandes, para julgar o véu e o desfoque.</summary>
+    private static byte[] Draw(int width, int height, float hue)
+    {
+        using var bitmap = new SKBitmap(width, height);
+        using var canvas = new SKCanvas(bitmap);
+        using var sky = SKShader.CreateLinearGradient(default, new SKPoint(width, height), [SKColor.FromHsl(hue, 60, 75), SKColor.FromHsl(hue + 40, 70, 15)], SKShaderTileMode.Clamp);
+        using var paint = new SKPaint { IsAntialias = true, Shader = sky };
+        canvas.DrawRect(0, 0, width, height, paint);
+        paint.Shader = null;
+        paint.Color = SKColor.FromHsl(hue + 20, 90, 92);
+        canvas.DrawCircle(width * 0.72f, height * 0.3f, height * 0.16f, paint);
+        for (var i = 0; i < 7; i++)
+        {
+            paint.Color = SKColor.FromHsl(hue + i * 9, 45, 12 + i * 4);
+            canvas.DrawRect(width * i / 7f, height * (0.45f + 0.07f * (i * 3 % 5)), width / 6f, height, paint);
+        }
+        using var data = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
     }
 
     private static (int, string, string?)[] Episodes(params string[] names) =>

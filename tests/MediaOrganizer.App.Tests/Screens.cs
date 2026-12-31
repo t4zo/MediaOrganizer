@@ -19,6 +19,8 @@ public sealed class Screens
     public Task Pages(string theme) => Ui.Run(async () =>
     {
         using var app = await SampleLibrary.OpenAsync(theme: theme == "escuro" ? AppTheme.Dark : AppTheme.Light);
+        await AppHarness.WaitAsync(() => app.Net.ImageRequests.Count >= 3);
+        await Task.Delay(300, TestContext.Current.CancellationToken);
         app.Shot($"organizar-{theme}");
         app.Go(Page.Collection);
         app.Shot($"colecao-{theme}");

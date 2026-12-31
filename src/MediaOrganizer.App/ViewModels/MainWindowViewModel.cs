@@ -12,10 +12,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
 {
     private readonly IServiceProvider _services;
 
-    public MainWindowViewModel(IServiceProvider services, ShellServices shell, SettingsStore settings)
+    public MainWindowViewModel(IServiceProvider services, ShellServices shell, SettingsStore settings, ImageLoader images)
     {
         _services = services;
         Shell = shell;
+        Images = images;
         shell.NavigationRequested += page => SelectedNav = NavItems.First(n => n.Page == page);
 
         if (string.IsNullOrWhiteSpace(settings.Current.TmdbApiKey) && !settings.Current.SkipTmdbKey)
@@ -30,6 +31,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     public ShellServices Shell { get; }
+
+    public ImageLoader Images { get; }
 
     public IReadOnlyList<NavItem> NavItems { get; } =
     [

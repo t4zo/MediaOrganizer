@@ -1,8 +1,6 @@
 using System.Collections.ObjectModel;
-using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using MediaOrganizer.App.Services;
 using MediaOrganizer.Core;
 using MediaOrganizer.Core.Metadata;
 using MediaOrganizer.Core.Parsing;
@@ -14,13 +12,11 @@ namespace MediaOrganizer.App.ViewModels;
 public sealed partial class MatchDialogViewModel : DialogViewModel<MediaCandidate>
 {
     private readonly MediaMatcher _matcher;
-    private readonly PosterLoader _posters;
     private readonly MediaKind _kind;
 
-    public MatchDialogViewModel(LibraryFolder folder, MediaMatcher matcher, PosterLoader posters, MediaCandidate? current)
+    public MatchDialogViewModel(LibraryFolder folder, MediaMatcher matcher, MediaCandidate? current)
     {
         _matcher = matcher;
-        _posters = posters;
         _kind = folder.Kind;
         FolderName = folder.Name;
 
@@ -72,9 +68,7 @@ public sealed partial class MatchDialogViewModel : DialogViewModel<MediaCandidat
             Results.Clear();
             foreach (var candidate in results.Take(20))
             {
-                var vm = new CandidateViewModel(candidate, candidate.Id == CurrentId);
-                Results.Add(vm);
-                _ = vm.LoadPosterAsync(_posters);
+                Results.Add(new CandidateViewModel(candidate, candidate.Id == CurrentId));
             }
 
             Selected = Results.FirstOrDefault(r => r.IsCurrent) ?? Results.FirstOrDefault();
@@ -109,9 +103,5 @@ public sealed partial class CandidateViewModel(MediaCandidate candidate, bool is
     public string Title => Candidate.DisplayName;
     public string? Original => Candidate.OriginalTitle != Candidate.Title ? Candidate.OriginalTitle : null;
     public string? Overview => Candidate.Overview;
-
-    [ObservableProperty]
-    public partial Bitmap? Poster { get; private set; }
-
-    internal async Task LoadPosterAsync(PosterLoader loader) => Poster = await loader.LoadAsync(Candidate.PosterUrl);
+    public string? PosterPath => Candidate.PosterPath;
 }

@@ -30,7 +30,6 @@ public sealed partial class OrganizeViewModel : ObservableObject
     private readonly HistoryStore _history;
     private readonly UndoService _undo;
     private readonly MediaMatcher _matcher;
-    private readonly PosterLoader _posters;
 
     /// <summary>
     /// Chaves das pastas em que o usuário aceitou os títulos dos arquivos porque o TMDb não respondeu. Vale também para as
@@ -41,7 +40,7 @@ public sealed partial class OrganizeViewModel : ObservableObject
     private CancellationTokenSource? _analysis;
 
     public OrganizeViewModel(ShellServices shell, SettingsStore settings, LibraryAnalyzer analyzer, RenameExecutor executor,
-        HistoryStore history, UndoService undo, MediaMatcher matcher, PosterLoader posters)
+        HistoryStore history, UndoService undo, MediaMatcher matcher)
     {
         _shell = shell;
         _settings = settings;
@@ -50,7 +49,6 @@ public sealed partial class OrganizeViewModel : ObservableObject
         _history = history;
         _undo = undo;
         _matcher = matcher;
-        _posters = posters;
 
         LibraryPath = settings.Current.LastLibraryPath ?? "";
         IsMovies = settings.Current.LastKind == MediaKind.Movie;
@@ -215,7 +213,6 @@ public sealed partial class OrganizeViewModel : ObservableObject
             {
                 var folder = scanned[plan.Folder];
                 folder.Replace(plan);
-                _ = folder.LoadPosterAsync(_posters);
                 ReportProgress(++done, scanned.Count, plan);
             }
         }
@@ -266,7 +263,6 @@ public sealed partial class OrganizeViewModel : ObservableObject
         {
             var folder = new FolderViewModel(plan, this);
             InsertSorted(folder);
-            _ = folder.LoadPosterAsync(_posters);
             ReportProgress(++done, folders.Count, plan);
         }
 
@@ -393,7 +389,7 @@ public sealed partial class OrganizeViewModel : ObservableObject
 
     internal async Task ChangeMatchAsync(FolderViewModel folder)
     {
-        var dialog = new MatchDialogViewModel(folder.Plan.Folder, _matcher, _posters, folder.Plan.Match);
+        var dialog = new MatchDialogViewModel(folder.Plan.Folder, _matcher, folder.Plan.Match);
         if (await _shell.ShowDialogAsync(dialog) is not { } chosen) return;
         await RunFolderAsync(folder, chosen, force: true);
     }
@@ -461,7 +457,6 @@ public sealed partial class OrganizeViewModel : ObservableObject
         {
             var options = new AnalyzeOptions(RenameSubtitles, force, Offline: !HasTmdbKey && chosen is null);
             folder.Replace(await _analyzer.AnalyzeFolderAsync(Rescan(folder.Plan.Folder), options, chosen, CancellationToken.None));
-            await folder.LoadPosterAsync(_posters);
         }
         catch (TmdbAuthenticationException e)
         {

@@ -98,8 +98,6 @@ public sealed record MediaCandidate(
 
     public MediaArt Art => new(PosterPath, BackdropPath);
 
-    public string? PosterUrl => PosterPath is null ? null : $"https://image.tmdb.org/t/p/w154{PosterPath}";
-
     public string WebUrl => Kind == MediaKind.Series
         ? $"https://www.themoviedb.org/tv/{Id}"
         : $"https://www.themoviedb.org/movie/{Id}";

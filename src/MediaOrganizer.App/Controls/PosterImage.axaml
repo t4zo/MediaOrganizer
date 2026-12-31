@@ -1,0 +1,25 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:MediaOrganizer.App.Controls">
+
+  <ControlTheme x:Key="{x:Type controls:PosterImage}" TargetType="controls:PosterImage">
+    <Setter Property="Background" Value="{DynamicResource FillBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border ClipToBounds="True" CornerRadius="{TemplateBinding CornerRadius}" Background="{TemplateBinding Background}">
+          <Panel>
+            <!-- O ícone acompanha o tamanho do pôster -->
+            <Viewbox IsVisible="{TemplateBinding Source, Converter={x:Static ObjectConverters.IsNull}}">
+              <Panel Width="100" Height="150">
+                <PathIcon Width="38" Height="38" Data="{TemplateBinding Icon}" Foreground="{TemplateBinding Foreground}" />
+              </Panel>
+            </Viewbox>
+            <Image Source="{TemplateBinding Source}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality" />
+          </Panel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+</ResourceDictionary>
