@@ -9,6 +9,12 @@ public enum PackageKind { WindowsExe, LinuxTarGz, MacZip }
 /// <param name="AssetName">O arquivo da versão publicada que serve para este sistema.</param>
 public sealed record InstalledApp(string Path, PackageKind Kind, string AssetName)
 {
+    /// <summary>O arquivo que o sistema executa. Dentro do <c>.app</c> ele se chama sempre assim, com qualquer nome do pacote.</summary>
+    internal string Executable => ExecutableOf(Path, Kind);
+
+    internal static string ExecutableOf(string path, PackageKind kind) =>
+        kind == PackageKind.MacZip ? System.IO.Path.Combine(path, "Contents", "MacOS", "MediaOrganizer") : path;
+
     /// <summary>O app em execução, ou <c>null</c> se ele não sabe se trocar.</summary>
     public static InstalledApp? Current()
     {

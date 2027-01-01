@@ -59,3 +59,10 @@ jobs:
 
       - name: Publicação com trimming (${{ matrix.rid }})
         run: dotnet publish src/MediaOrganizer.App/MediaOrganizer.App.csproj -c Release -r ${{ matrix.rid }} -o artifacts/ci-publish -warnaserror
+
+      # Abre o programa publicado e o troca por outra cópia, como a atualização faz.
+      - name: Atualização de verdade
+        shell: bash
+        run: |
+          export MEDIAORGANIZER_PUBLISHED="artifacts/ci-publish/MediaOrganizer${{ runner.os == 'Windows' && '.exe' || '' }}"
+          ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} dotnet run --project tests/MediaOrganizer.App.Tests -c Release --no-build -- -explicit only -method "*UpdatesForReal"

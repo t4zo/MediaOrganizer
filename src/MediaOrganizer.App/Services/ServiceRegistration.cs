@@ -96,6 +96,7 @@ internal static class ServiceRegistration
         // Quem limita é a falta de dados (StallTimeout), não a duração: a conexão pode ser lenta.
         services.AddHttpClient(nameof(UpdateDownloader), http => http.Timeout = Timeout.InfiniteTimeSpan);
         services.AddSingleton(sp => new UpdateDownloader(sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(UpdateDownloader)), paths.UpdateDirectory));
+        services.AddSingleton<IUpdateInstaller>(sp => new UpdateInstaller(sp.GetRequiredService<UpdateDownloader>(), InstalledApp.Current(), paths.UpdateDirectory));
 
         services.AddSingleton<ShellServices>();
         services.AddSingleton<UndoService>();
