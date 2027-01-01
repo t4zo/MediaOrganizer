@@ -432,8 +432,9 @@ Pasta `data/`, resolvida nesta ordem:
 3. Confere o tamanho e o SHA-256. Só depois abre o pacote; no macOS, com o `ditto`, que preserva a assinatura.
 4. Espera terminar o que mexe em arquivos: renomear, desfazer, mandar lixo para a Lixeira, baixar ou embutir legendas e remover vídeos originais.
 5. Abre o programa novo com `--finish-update <app> <processo antigo> <arquivo de aviso>`. Ele cria o arquivo de aviso e espera o processo antigo fechar. O antigo só fecha depois de ver o aviso, por até 30 s.
-6. O novo copia a si mesmo para `<app>.new` e troca. No macOS, o pacote antigo vira `<app>.old` e volta se a troca falhar. Por fim ele abre o app no lugar de sempre, com `--updated` ou `--update-failed`, e fecha.
-7. O app aberto assim apaga `update/`, `<app>.new` e `<app>.old` e conta o que aconteceu.
+6. O novo copia a si mesmo para `<app>.new`, guarda o antigo em `<app>.old`, troca e abre o app no lugar de sempre, com `--updated`.
+7. Ao abrir a janela, o app aberto assim apaga `<app>.new`, `<app>.old` e `update/` e conta o que aconteceu. O sumiço de `<app>.old` é o sinal de que a troca terminou, e quem trocou fecha. Toda versão futura precisa manter esse passo.
+8. Se a troca falhar, o sistema recusar o programa no lugar definitivo ou ele fechar com erro antes de abrir a janela (até 30 s), quem trocou põe `<app>.old` de volta e abre a versão antiga com `--update-failed`.
 
 O app não se troca quando roda do código-fonte, num processador sem arquivo publicado, no macOS fora de um `.app`, ou sem permissão para gravar na pasta onde está. Nesses casos "Atualizar" abre a página da versão.
 
@@ -446,6 +447,6 @@ O app não se troca quando roda do código-fonte, num processador sem arquivo pu
 | A versão não traz um arquivo que sirva | continua oferecendo a versão | sim |
 | O sistema não abriu o programa novo | "O sistema não deixou abrir a versão nova. Baixe pela página." | sim |
 | Outra janela do mesmo app está aberta | "Feche a outra janela do MediaOrganizer e tente de novo." | não |
-| A troca falhou depois de fechar | "Não foi possível trocar o programa. Baixe a versão nova pela página." | sim |
+| A troca falhou, ou a versão nova não abriu no lugar | "Não foi possível trocar o programa. Baixe a versão nova pela página." | sim |
 
 O app nunca remove a marca de quarentena nem contorna um bloqueio do sistema.

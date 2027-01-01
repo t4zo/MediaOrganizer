@@ -68,21 +68,61 @@ public static class UpdateHandover
             old?.WaitForExit();
         }
 
-        string result;
-        try
-        {
-            Replace(self.Path, target);
-            result = DoneArgument;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            result = FailedArgument;
-        }
-        Open(target, self.Kind, result);
+        SwapAndOpen(self.Path, target, self.Kind);
         return 0;
     }
 
-    /// <summary>Copia o programa novo para o lugar do antigo. Se não der, o antigo continua lá.</summary>
+    /// <summary>Troca e abre. Se a troca falhar ou a versão nova não abrir no lugar, quem abre é a antiga.</summary>
+    internal static void SwapAndOpen(string program, string target, PackageKind kind)
+    {
+        try
+        {
+            Replace(program, target);
+            if (OpensInPlace(target, kind)) return;
+            Restore(target);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Abre o que está no lugar. Sem uma troca completa, ele é o antigo e a cópia pode estar pela metade.
+        }
+
+        try
+        {
+            Retry(() => Open(target, kind, FailedArgument).Dispose());
+        }
+        catch (Win32Exception)
+        {
+            // O sistema não abre nem a antiga: ela está no lugar, e não há mais o que fazer daqui.
+        }
+    }
+
+    /// <summary>Abre a versão nova no lugar e espera a janela dela: ao abrir, ela apaga a cópia da antiga (<see cref="CleanUp"/>).</summary>
+    private static bool OpensInPlace(string target, PackageKind kind)
+    {
+        Process? opened = null;
+        try
+        {
+            Retry(() => opened = Open(target, kind, DoneArgument));
+        }
+        catch (Win32Exception)
+        {
+            return false;
+        }
+        using var process = opened!;
+
+        // No macOS quem abre é o sistema: o programa aparece um pouco depois, em outro processo.
+        var running = kind != PackageKind.MacZip;
+        for (var clock = Stopwatch.StartNew(); clock.Elapsed < OpenTimeout; Thread.Sleep(250))
+        {
+            var wasRunning = running;
+            running = kind == PackageKind.MacZip ? Running(InstalledApp.ExecutableOf(target, kind)).Count > 0 : !process.HasExited;
+            if (!Exists(target + ".old")) return true; // depois de olhar o processo: a janela pode abrir e fechar em seguida
+            if (wasRunning && !running) return kind != PackageKind.MacZip && process.ExitCode == 0;
+        }
+        return running;
+    }
+
+    /// <summary>Copia o programa novo para o lugar do antigo, que fica em "&lt;app&gt;.old". Se não der, o antigo continua no lugar.</summary>
     internal static void Replace(string program, string target)
     {
         var (fresh, old) = (target + ".new", target + ".old");
@@ -92,6 +132,8 @@ public static class UpdateHandover
             if (!Directory.Exists(target))
             {
                 File.Copy(program, fresh);
+                Delete(old);
+                File.Copy(target, old);
                 Retry(() => File.Move(fresh, target, overwrite: true));
                 return;
             }
@@ -105,7 +147,7 @@ public static class UpdateHandover
             }
             catch
             {
-                Directory.Move(old, target);
+                Retry(() => Directory.Move(old, target));
                 throw;
             }
         }
@@ -114,15 +156,37 @@ public static class UpdateHandover
             TryDelete(fresh);
             throw;
         }
-        TryDelete(old); // se não der, o app apaga ao abrir
+    }
+
+    /// <summary>Põe a cópia da versão antiga de volta. Sem cópia, não há o que desfazer.</summary>
+    internal static void Restore(string target)
+    {
+        var (fresh, old) = (target + ".new", target + ".old");
+        if (File.Exists(old))
+        {
+            Retry(() => File.Move(old, target, overwrite: true));
+            return;
+        }
+        if (!Directory.Exists(old)) return;
+
+        if (Directory.Exists(target)) Retry(() => Directory.Move(target, fresh));
+        Directory.Move(old, target);
+        TryDelete(fresh);
     }
 
     /// <summary>Apaga o que uma atualização deixou: a pasta de download e, ao lado do app, "&lt;app&gt;.new" e "&lt;app&gt;.old".</summary>
     public static void CleanUp(InstalledApp app, string updateDirectory)
     {
-        TryDelete(updateDirectory);
         TryDelete(app.Path + ".new");
-        TryDelete(app.Path + ".old");
+        TryDelete(app.Path + ".old"); // avisa quem trocou, que ainda roda da pasta de download, de que já pode fechar
+        try
+        {
+            Retry(() => Delete(updateDirectory));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // A próxima atualização limpa.
+        }
     }
 
     /// <summary>Os processos abertos a partir deste arquivo.</summary>
@@ -168,33 +232,33 @@ public static class UpdateHandover
         }
     }
 
-    private static void Open(string target, PackageKind kind, string argument)
+    /// <returns>O programa aberto ou, no macOS, o "open", que já terminou.</returns>
+    private static Process Open(string target, PackageKind kind, string argument)
     {
-        if (kind != PackageKind.MacZip)
-        {
-            using var _ = Process.Start(target, [argument]);
-            return;
-        }
+        if (kind != PackageKind.MacZip) return Process.Start(target, [argument]);
 
         // O "open" não repassa as variáveis de ambiente.
         string[] data = Environment.GetEnvironmentVariable(DataPaths.EnvironmentVariable) is { Length: > 0 } custom
             ? ["--env", $"{DataPaths.EnvironmentVariable}={custom}"]
             : [];
-        using var open = Process.Start("/usr/bin/open", ["-n", target, .. data, "--args", argument]);
+        var open = Process.Start("/usr/bin/open", ["-n", target, .. data, "--args", argument]);
         open.WaitForExit();
+        if (open.ExitCode == 0) return open;
+        open.Dispose();
+        throw new Win32Exception("O sistema não abriu o app.");
     }
 
     /// <summary>No Windows o antivírus pode segurar o arquivo por um instante depois que o programa fecha.</summary>
-    private static void Retry(Action move)
+    private static void Retry(Action action)
     {
         for (var attempt = 1; ; attempt++)
         {
             try
             {
-                move();
+                action();
                 return;
             }
-            catch (Exception e) when (attempt < 20 && (e is IOException or UnauthorizedAccessException))
+            catch (Exception e) when (attempt < 20 && (e is IOException or UnauthorizedAccessException or Win32Exception))
             {
                 Thread.Sleep(250);
             }
@@ -207,6 +271,8 @@ public static class UpdateHandover
         foreach (var file in Directory.EnumerateFiles(source)) File.Copy(file, Path.Combine(destination, Path.GetFileName(file)));
         foreach (var folder in Directory.EnumerateDirectories(source)) CopyDirectory(folder, Path.Combine(destination, Path.GetFileName(folder)));
     }
+
+    private static bool Exists(string path) => File.Exists(path) || Directory.Exists(path);
 
     private static void Delete(string path)
     {

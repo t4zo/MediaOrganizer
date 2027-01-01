@@ -37,7 +37,8 @@ public sealed class UpdateHandoverTests : IDisposable
         UpdateHandover.Replace(program, target);
 
         Assert.Equal("nova", File.ReadAllText(target));
-        Assert.Equal(["Meu Organizador"], Names("app"));
+        Assert.Equal(["Meu Organizador", "Meu Organizador.old"], Names("app"));
+        Assert.Equal("antiga", File.ReadAllText(target + ".old")); // até a nova abrir
         Assert.True(File.Exists(program)); // a nova ainda está rodando de lá
         if (!OperatingSystem.IsWindows()) Assert.Equal(Executable, File.GetUnixFileMode(target));
     }
@@ -52,11 +53,15 @@ public sealed class UpdateHandoverTests : IDisposable
 
         UpdateHandover.Replace(Path.Combine(_library.Root, "novo", "Y.app"), Path.Combine(_library.Root, "app", "X.app"));
 
-        Assert.Equal(["X.app/Contents/Info.plist", "X.app/Contents/MacOS/MediaOrganizer"], Names("app"));
+        Assert.Equal(["X.app.old/Contents/MacOS/MediaOrganizer", "X.app.old/Contents/Resources/so-na-antiga", "X.app/Contents/Info.plist", "X.app/Contents/MacOS/MediaOrganizer"], Names("app"));
         var executable = Path.Combine(_library.Root, "app", "X.app", "Contents", "MacOS", "MediaOrganizer");
         Assert.Equal("nova", File.ReadAllText(executable));
         if (!OperatingSystem.IsWindows()) Assert.Equal(Executable, File.GetUnixFileMode(executable));
-        Assert.Equal(["X.app"], Directory.GetFileSystemEntries(Path.Combine(_library.Root, "app")).Select(Path.GetFileName));
+
+        UpdateHandover.Restore(Path.Combine(_library.Root, "app", "X.app"));
+
+        Assert.Equal(["X.app/Contents/MacOS/MediaOrganizer", "X.app/Contents/Resources/so-na-antiga"], Names("app"));
+        Assert.Equal("antiga", File.ReadAllText(executable));
     }
 
     [Theory]
@@ -70,6 +75,79 @@ public sealed class UpdateHandoverTests : IDisposable
 
         Assert.Equal([file], Names());
         Assert.Equal("antiga", File.ReadAllText(Path.Combine(_library.Root, file)));
+    }
+
+    /// <summary>Um programa que anota como foi aberto.</summary>
+    private static string Script(string name, string then) => $"#!/bin/sh\necho {name} $1 >> \"$(dirname \"$0\")/aberturas\"\n{then}\n";
+
+    /// <summary>A troca deu certo, mas o sistema recusa a versão nova no lugar definitivo ou ela quebra ao abrir.</summary>
+    [Theory]
+    [InlineData(false, "")]
+    [InlineData(true, "exit 134")]
+    public async Task IfTheNewOneDoesNotOpenInPlaceTheOldOneComesBack(bool starts, string then)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Usa um script de shell.");
+        var old = Script("antiga", "");
+        var target = Write("app/Nome", old, executable: true);
+        var program = Write("novo/MediaOrganizer", Script("nova", then), executable: starts);
+
+        UpdateHandover.SwapAndOpen(program, target, PackageKind.LinuxTarGz);
+
+        var openings = Path.Combine(_library.Root, "app", "aberturas");
+        string[] expected = starts ? ["nova --updated", "antiga --update-failed"] : ["antiga --update-failed"];
+        for (var i = 0; i < 50 && (!File.Exists(openings) || (await File.ReadAllLinesAsync(openings, Ct)).Length < expected.Length); i++) await Task.Delay(100, Ct);
+        Assert.Equal(expected, await File.ReadAllLinesAsync(openings, Ct));
+        Assert.Equal(["Nome", "aberturas"], Names("app"));
+        Assert.Equal(old, await File.ReadAllTextAsync(target, Ct));
+        if (!OperatingSystem.IsWindows()) Assert.Equal(Executable, File.GetUnixFileMode(target));
+    }
+
+    /// <summary>Sem troca, o que está em ".old" não serve: pode ser uma cópia pela metade ou de outra vez.</summary>
+    [Fact]
+    public void WithoutASwapTheCopyIsNotUsed()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Usa um script de shell.");
+        var old = Script("antiga", "");
+        var target = Write("app/Nome", old, executable: true);
+        Write("app/Nome.old", "pela metade");
+
+        UpdateHandover.SwapAndOpen(Path.Combine(_library.Root, "não existe"), target, PackageKind.LinuxTarGz);
+
+        Assert.Equal(old, File.ReadAllText(target));
+    }
+
+    /// <summary>A janela da versão nova abriu quando ela apaga a cópia da antiga.</summary>
+    [Fact]
+    public void WhenTheNewOneOpensItStays()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Usa um script de shell.");
+        var target = Write("app/Nome", "antiga", executable: true);
+        var program = Write("novo/MediaOrganizer", Script("nova", "sleep 0.5; rm \"$0.old\"; exit 1"), executable: true);
+
+        UpdateHandover.SwapAndOpen(program, target, PackageKind.LinuxTarGz);
+
+        Assert.Equal(["Nome", "aberturas"], Names("app"));
+        Assert.Equal(["nova --updated"], File.ReadAllLines(Path.Combine(_library.Root, "app", "aberturas")));
+        Assert.Contains("nova", File.ReadAllText(target), StringComparison.Ordinal);
+    }
+
+    /// <summary>Quem trocou ainda está rodando de lá quando a versão nova abre, e o Windows não deixa apagar.</summary>
+    [Fact]
+    public async Task CleanUpWaitsForWhoIsStillClosing()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Só o Windows impede de apagar um arquivo em uso.");
+        var target = Write("Nome", "");
+        Write("Nome.old", "");
+        var update = Path.Combine(_library.Root, "update");
+        var held = new FileStream(Write("update/MediaOrganizer.exe", ""), FileMode.Open, FileAccess.Read, FileShare.None);
+
+        var cleaning = Task.Run(() => UpdateHandover.CleanUp(new InstalledApp(target, PackageKind.WindowsExe, ""), update), Ct);
+        await Task.Delay(500, Ct);
+        Assert.False(File.Exists(target + ".old")); // é o sinal para ele fechar
+        await held.DisposeAsync();
+        await cleaning;
+
+        Assert.Equal(["Nome"], Names());
     }
 
     [Fact]

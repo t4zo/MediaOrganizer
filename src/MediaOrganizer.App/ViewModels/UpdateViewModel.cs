@@ -55,14 +55,14 @@ public sealed partial class UpdateViewModel(UpdateChecker checker, IUpdateInstal
     {
         if (args.Contains(UpdateHandover.DoneArgument))
         {
-            installer.CleanUp();
             shell.ShowToast($"MediaOrganizer atualizado para a versão {AppVersion.Text}.");
+            await Task.Run(installer.CleanUp); // pode esperar quem trocou fechar
         }
         else if (args.Contains(UpdateHandover.FailedArgument))
         {
-            installer.CleanUp();
             shell.ShowToast("Não foi possível trocar o programa. Baixe a versão nova pela página.", isError: true);
             await OpenNotesAsync();
+            await Task.Run(installer.CleanUp);
         }
 
         if (!IsAutomatic) return;
@@ -123,7 +123,7 @@ public sealed partial class UpdateViewModel(UpdateChecker checker, IUpdateInstal
         }
         catch
         {
-            installer.CleanUp();
+            await Task.Run(installer.CleanUp, CancellationToken.None);
             throw;
         }
 

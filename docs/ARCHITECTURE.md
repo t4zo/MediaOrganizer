@@ -102,11 +102,13 @@ UpdateDownloader: baixa, confere o SHA-256, abre o pacote
 ShellServices.WhenIdleAsync: espera o que mexe em arquivos
 UpdateHandover.StartAsync ───── --finish-update ─────▶ Finish: cria o aviso
    vê o aviso e fecha ◀───────────────────────────────┘ espera a antiga fechar
-                                                        Replace: copia para <app>.new e troca
-   app no lugar de sempre ◀─── --updated ou --update-failed ─── abre e sai
+                                                        Replace: guarda <app>.old e troca
+   app no lugar de sempre ◀─── --updated ou --update-failed ─── abre; se não abrir,
+                                                        Restore: volta <app>.old
 ```
 
 - **Quem troca é a versão nova.** Mexer no arquivo de um programa .NET de arquivo único enquanto ele está aberto o derruba, e no Windows nem é possível. A antiga também só fecha depois de a nova provar que abre: se o sistema a bloquear, nada mudou.
+- **A cópia da antiga só some quando a janela da nova abre** (`UpdateHandover.CleanUp`, chamado por `UpdateViewModel.StartAsync`). Até lá, quem trocou fica de olho e desfaz se ela não abrir.
 - `Program.Main` trata `--finish-update` antes de criar a janela ou tocar na pasta de dados.
 - Tudo o que mexe em arquivos da biblioteca roda dentro de `using (shell.BeginWork())`. Uma operação nova desse tipo precisa fazer o mesmo, ou a atualização pode cortá-la no meio.
 - O teste `UpdatesForReal` abre um programa publicado e o troca de verdade; o CI faz isso nos três sistemas.
