@@ -27,7 +27,7 @@ public sealed partial class MainWindow : Window
 
     protected override void OnClosing(WindowClosingEventArgs e)
     {
-        (DataContext as MainWindowViewModel)?.CommitEdits();
+        (DataContext as MainWindowViewModel)?.SaveBeforeClosing();
         base.OnClosing(e);
     }
 

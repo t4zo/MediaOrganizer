@@ -12,10 +12,12 @@ public sealed record NavItem(Page Page, string Title, Avalonia.Media.Geometry Ic
 public sealed partial class MainWindowViewModel : ObservableObject
 {
     private readonly IServiceProvider _services;
+    private readonly SettingsStore _settings;
 
     public MainWindowViewModel(IServiceProvider services, ShellServices shell, SettingsStore settings, ImageLoader images)
     {
         _services = services;
+        _settings = settings;
         Shell = shell;
         Images = images;
         settings.SaveFailed += e => OnUiThread(() => shell.ShowToast($"Não foi possível gravar as configurações: {e.Message}", isError: true));
@@ -78,8 +80,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
         };
     }
 
-    /// <summary>Grava o texto que ainda está sendo editado: trocar de tela ou fechar a janela não tira o foco do campo antes.</summary>
+    /// <summary>Grava o texto que ainda está sendo editado: trocar de tela não tira o foco do campo antes.</summary>
     public void CommitEdits() => (CurrentPage as ICommitsEdits)?.CommitEdits();
+
+    /// <summary>Última chance de gravar: o que está em edição e o que não pôde ser gravado antes.</summary>
+    public void SaveBeforeClosing()
+    {
+        CommitEdits();
+        _settings.SavePending();
+    }
 
     /// <summary>Esc fecha o diálogo aberto; sem diálogo, volta da vista aberta na página.</summary>
     [RelayCommand]

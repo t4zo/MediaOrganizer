@@ -42,6 +42,20 @@ public sealed class SettingsTests
         Assert.Equal((1, 2, 1), Indexes(app.Get<SettingsViewModel>()));
     });
 
+    [Fact]
+    public Task ChoiceThatCouldNotBeSavedIsSavedWhenTheWindowCloses() => Ui.Run(() =>
+    {
+        using var app = Open();
+        File.Delete(app.Library.Data.SettingsFile);
+        Directory.CreateDirectory(app.Library.Data.SettingsFile);
+        app.Get<SettingsViewModel>().IncludeSpecials = false;
+        Directory.Delete(app.Library.Data.SettingsFile);
+
+        app.Window.Close();
+
+        Assert.False(Saved(app).IncludeSpecials);
+    });
+
     public static TheoryData<string, object> Choices => new()
     {
         { nameof(SettingsViewModel.RenameSubtitles), false },

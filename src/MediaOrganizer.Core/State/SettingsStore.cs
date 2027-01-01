@@ -4,6 +4,7 @@ namespace MediaOrganizer.Core.State;
 public sealed class SettingsStore(DataPaths paths)
 {
     private readonly Lock _lock = new();
+    private bool _pending;
 
     public AppSettings Current { get; private set; } = JsonStore.Load(paths.SettingsFile, CoreJsonContext.Default.AppSettings, () => new AppSettings());
 
@@ -23,15 +24,27 @@ public sealed class SettingsStore(DataPaths paths)
             try
             {
                 JsonStore.Save(paths.SettingsFile, Current, CoreJsonContext.Default.AppSettings);
+                _pending = false;
                 return true;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
+                _pending = true;
                 failure = e;
             }
         }
         SaveFailed?.Invoke(failure);
         return false;
+    }
+
+    /// <summary>Tenta de novo, se a última gravação falhou.</summary>
+    public void SavePending()
+    {
+        lock (_lock)
+        {
+            if (!_pending) return;
+        }
+        Update(_ => { });
     }
 
     public int? GetMatch(string matchKey)
