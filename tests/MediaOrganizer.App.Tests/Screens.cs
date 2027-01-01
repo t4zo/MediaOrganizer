@@ -322,6 +322,31 @@ public sealed class Screens
         }
     });
 
+    /// <summary>O aviso no menu e o grupo "Sobre", com versão nova e durante o download.</summary>
+    [Theory(Explicit = true)]
+    [InlineData("claro")]
+    [InlineData("escuro")]
+    public Task Update(string theme) => Ui.Run(async () =>
+    {
+        foreach (var (size, width, height) in new[] { ("g", 1280, 820), ("p", 980, 620) })
+        {
+            var installer = new FakeInstaller { Hold = new TaskCompletionSource() };
+            using var app = new AppHarness(a => a.Net.LatestRelease = "v99.0.0", width, height, theme == "escuro" ? AppTheme.Dark : AppTheme.Light,
+                services: s => s.AddSingleton<MediaOrganizer.Core.Updates.IUpdateInstaller>(installer));
+            await AppHarness.WaitAsync(() => app.Shell.Updates.ShowsNotice);
+            app.Shell.Updates.ShowCommand.Execute(null);
+            app.Shot($"atual-nova-{size}-{theme}");
+            app.Shell.Updates.UpdateCommand.Execute(null);
+            await AppHarness.WaitAsync(() => installer.Progress is not null);
+            installer.Progress!.Report(0.4);
+            await AppHarness.WaitAsync(() => app.Shell.Updates.Status!.EndsWith("40%", StringComparison.Ordinal));
+            app.Shot($"atual-baixando-{size}-{theme}");
+            app.Shell.Updates.UpdateCancelCommand.Execute(null);
+            app.Shell.Shell.ShowToast("Não foi possível trocar o programa. Baixe a versão nova pela página.", isError: true);
+            app.Shot($"atual-falhou-{size}-{theme}");
+        }
+    });
+
     [Theory(Explicit = true)]
     [InlineData("claro")]
     [InlineData("escuro")]

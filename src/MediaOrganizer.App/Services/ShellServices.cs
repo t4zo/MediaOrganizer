@@ -32,6 +32,49 @@ public sealed partial class ShellServices : ObservableObject
     [ObservableProperty]
     public partial ToastViewModel? Toast { get; private set; }
 
+    private int _work;
+    private TaskCompletionSource _idle = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>Há arquivos da pessoa sendo mexidos: o app não pode fechar para se atualizar.</summary>
+    public bool IsWorking => _work > 0;
+
+    /// <summary>Marca um trecho que mexe em arquivos, até o <c>Dispose</c>. Só na thread da interface.</summary>
+    public IDisposable BeginWork()
+    {
+        if (_work++ == 0)
+        {
+            _idle = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            OnPropertyChanged(nameof(IsWorking));
+        }
+        return new Work(this);
+    }
+
+    public Task WhenIdleAsync(CancellationToken ct) => IsWorking ? _idle.Task.WaitAsync(ct) : Task.CompletedTask;
+
+    private void EndWork()
+    {
+        if (--_work > 0) return;
+        OnPropertyChanged(nameof(IsWorking));
+        _idle.TrySetResult();
+    }
+
+    private sealed class Work(ShellServices shell) : IDisposable
+    {
+        private bool _ended;
+
+        public void Dispose()
+        {
+            if (_ended) return;
+            _ended = true;
+            shell.EndWork();
+        }
+    }
+
+    public void CloseWindow() => (Host as Window)?.Close();
+
+    /// <summary>Quem abre um endereço no navegador; <c>null</c> usa o sistema.</summary>
+    public Func<Uri, Task>? UrlOpener { get; set; }
+
     public event Action<Page>? NavigationRequested;
 
     public void Navigate(Page page) => NavigationRequested?.Invoke(page);
@@ -87,7 +130,8 @@ public sealed partial class ShellServices : ObservableObject
 
     public async Task OpenUrlAsync(string url)
     {
-        if (Host?.Launcher is { } launcher) await launcher.LaunchUriAsync(new Uri(url));
+        if (UrlOpener is { } opener) await opener(new Uri(url));
+        else if (Host?.Launcher is { } launcher) await launcher.LaunchUriAsync(new Uri(url));
     }
 
     /// <summary>Pede ao usuário onde salvar e grava o texto em UTF-8 com BOM (abre corretamente no Excel).</summary>

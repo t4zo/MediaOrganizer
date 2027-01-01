@@ -367,10 +367,11 @@ public sealed class SettingsTests
     });
 
     [Fact]
-    public Task AllCommandsAreReachable() => Ui.Run(() =>
+    public Task AllCommandsAreReachable() => Ui.Run(async () =>
     {
-        using var app = Open();
+        using var app = Open(arrange: a => a.Net.LatestRelease = "v99.0.0");
         var s = app.Get<SettingsViewModel>();
+        await AppHarness.WaitAsync(() => s.Updates.HasNewVersion);
 
         var seen = ViewChecks.Commands(View(app));
 
@@ -382,13 +383,14 @@ public sealed class SettingsTests
             ("OpenTmdb", s.OpenTmdbCommand), ("OpenOpenSubtitles", s.OpenOpenSubtitlesCommand), ("OpenSubDl", s.OpenSubDlCommand),
             ("OpenSubSource", s.OpenSubSourceCommand), ("OpenMkvToolNix", s.OpenMkvToolNixCommand), ("OpenFfmpeg", s.OpenFfmpegCommand),
             ("OpenDataFolder", s.OpenDataFolderCommand), ("ClearCache", s.ClearCacheCommand), ("ClearProcessed", s.ClearProcessedCommand),
+            ("CheckForUpdate", s.Updates.CheckCommand), ("Update", s.Updates.UpdateCommand), ("OpenNotes", s.Updates.OpenNotesCommand),
         }.Where(c => !seen.Contains(c.Command)).Select(c => c.Name));
         Assert.Contains(Visible<TextBlock>(app), t => t.Text == "As alterações valem a partir da próxima análise.");
     });
 
-    private static AppHarness Open(Action<AppSettings>? settings = null)
+    private static AppHarness Open(Action<AppSettings>? settings = null, Action<AppHarness>? arrange = null)
     {
-        var app = new AppHarness(settings: settings);
+        var app = new AppHarness(arrange, settings: settings);
         app.Go(Page.Settings);
         return app;
     }

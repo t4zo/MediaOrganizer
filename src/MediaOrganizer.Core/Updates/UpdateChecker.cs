@@ -13,12 +13,16 @@ public sealed class UpdateChecker(GitHubReleases releases, string stateFile, Tim
     /// <summary>A versão nova conhecida, ou <c>null</c> se a atual é a mais nova (ou nada foi consultado).</summary>
     public Version? Available => GitHubReleases.VersionOf(_state.Latest) is { } latest && latest > _current ? latest : null;
 
+    /// <summary>A versão mais nova com os arquivos dela, depois de uma consulta que deu certo nesta execução.</summary>
+    public Release? Latest { get; private set; }
+
     /// <summary>Consulta agora.</summary>
     /// <returns><c>false</c> se não deu para saber; o que já se sabia continua valendo.</returns>
     public async Task<bool> CheckAsync(CancellationToken ct = default)
     {
         if (await releases.LatestAsync(ct).ConfigureAwait(false) is not { } release) return false;
 
+        Latest = release;
         _state = new UpdateState { CheckedAt = time.GetUtcNow(), Latest = release.Version.ToString() };
         try
         {

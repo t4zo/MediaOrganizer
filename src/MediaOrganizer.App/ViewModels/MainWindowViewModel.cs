@@ -14,12 +14,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly IServiceProvider _services;
     private readonly SettingsStore _settings;
 
-    public MainWindowViewModel(IServiceProvider services, ShellServices shell, SettingsStore settings, ImageLoader images)
+    public MainWindowViewModel(IServiceProvider services, ShellServices shell, SettingsStore settings, ImageLoader images, UpdateViewModel updates)
     {
         _services = services;
         _settings = settings;
         Shell = shell;
         Images = images;
+        Updates = updates;
         settings.SaveFailed += e => OnUiThread(() => shell.ShowToast($"Não foi possível gravar as configurações: {e.Message}", isError: true));
         shell.NavigationRequested += page => SelectedNav = NavItems.First(n => n.Page == page);
 
@@ -43,6 +44,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public ShellServices Shell { get; }
 
     public ImageLoader Images { get; }
+
+    public UpdateViewModel Updates { get; }
 
     public IReadOnlyList<NavItem> NavItems { get; } =
     [

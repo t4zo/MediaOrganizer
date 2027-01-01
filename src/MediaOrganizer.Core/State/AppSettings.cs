@@ -44,6 +44,9 @@ public sealed class AppSettings
 
     public AppTheme Theme { get; set; } = AppTheme.System;
 
+    /// <summary>Consultar o GitHub, no máximo uma vez por dia, e avisar quando sair uma versão nova.</summary>
+    public bool CheckForUpdates { get; set; } = true;
+
     public MediaKind LastKind { get; set; } = MediaKind.Series;
 
     public bool RenameSubtitles { get; set; } = true;

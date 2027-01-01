@@ -100,6 +100,7 @@ internal static class ServiceRegistration
 
         services.AddSingleton<ShellServices>();
         services.AddSingleton<UndoService>();
+        services.AddSingleton<UpdateViewModel>();
         services.AddSingleton<MainWindowViewModel>();
         services.AddSingleton<OrganizeViewModel>();
         services.AddSingleton<CollectionViewModel>();

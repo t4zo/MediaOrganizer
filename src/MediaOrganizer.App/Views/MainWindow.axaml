@@ -38,6 +38,20 @@
         <TextBlock DockPanel.Dock="Bottom" TextWrapping="Wrap" Margin="8,0" FontSize="10.5"
                    Text="Dados de séries e filmes fornecidos pelo TMDb. Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB." />
 
+        <!-- Versão nova: o texto fica na cor principal porque o roxo não tem contraste sobre o reflexo das capas -->
+        <Panel DockPanel.Dock="Bottom" IsVisible="{Binding !IsOnboarding}">
+          <Button Classes="subtle" Command="{Binding Updates.ShowCommand}" IsVisible="{Binding Updates.ShowsNotice}"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,8" Margin="0,0,0,14" CornerRadius="14">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <PathIcon Data="{x:Static app:Icons.Download}" Classes="accent" />
+              <StackPanel>
+                <TextBlock Text="{Binding Updates.NewVersionText}" FontWeight="SemiBold" FontSize="13" />
+                <TextBlock Text="Já disponível" FontSize="12" />
+              </StackPanel>
+            </StackPanel>
+          </Button>
+        </Panel>
+
         <ListBox Classes="nav" ItemsSource="{Binding NavItems}" SelectedItem="{Binding SelectedNav}"
                  IsVisible="{Binding !IsOnboarding}">
           <ListBox.ItemTemplate>

@@ -19,6 +19,7 @@ public sealed partial class HistoryViewModel(HistoryStore history, UndoService u
                 "Remover", destructive: true))
             return;
 
+        using var work = shell.BeginWork();
         try
         {
             await Task.Run(() => embedder.RemoveBackups(batch.Journal));

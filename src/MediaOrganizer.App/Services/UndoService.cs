@@ -27,7 +27,11 @@ public sealed class UndoService(ShellServices shell, RenameExecutor executor, Li
                 "Desfazer"))
             return false;
 
-        var result = await Task.Run(() => executor.Undo(journal));
+        ExecutionResult result;
+        using (shell.BeginWork())
+        {
+            result = await Task.Run(() => executor.Undo(journal));
+        }
         analyzer.ForgetProcessed(journal.FolderKeys);
 
         if (result.Failed == 0)

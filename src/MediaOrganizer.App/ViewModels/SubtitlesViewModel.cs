@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediaOrganizer.App.Services;
 using MediaOrganizer.Core;
+using MediaOrganizer.Core.Execution;
 using MediaOrganizer.Core.Metadata;
 using MediaOrganizer.Core.State;
 using MediaOrganizer.Core.Subtitles;
@@ -340,7 +341,11 @@ public sealed partial class SubtitlesViewModel : ObservableObject, IHasPageArt
                 return;
             }
 
-            var result = await _downloader.ApplyAsync(LibraryPath, kind, description, downloads, output, progress);
+            ExecutionResult result;
+            using (_shell.BeginWork())
+            {
+                result = await _downloader.ApplyAsync(LibraryPath, kind, description, downloads, output, progress);
+            }
 
             if (result.Failed == 0)
             {
@@ -392,8 +397,12 @@ public sealed partial class SubtitlesViewModel : ObservableObject, IHasPageArt
         try
         {
             var progress = BatchProgressFor("Embutindo");
-            var result = await _downloader.EmbedExistingAsync(LibraryPath, IsMovies ? MediaKind.Movie : MediaKind.Series,
-                $"Legendas embutidas: {folder.Name} ({videos.Count})", videos, progress);
+            ExecutionResult result;
+            using (_shell.BeginWork())
+            {
+                result = await _downloader.EmbedExistingAsync(LibraryPath, IsMovies ? MediaKind.Movie : MediaKind.Series,
+                    $"Legendas embutidas: {folder.Name} ({videos.Count})", videos, progress);
+            }
 
             if (result.Failed == 0)
                 _shell.ShowToast($"Legendas embutidas em {result.Succeeded} vídeo(s).", actionText: "Desfazer",
