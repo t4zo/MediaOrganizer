@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using MediaOrganizer.App.Tests.Support;
+using MediaOrganizer.Core;
 
 namespace MediaOrganizer.App.Tests;
 
@@ -15,6 +16,14 @@ public sealed partial class SourceRulesTests
         Assert.Empty(Lines("", "*.*")
             .Where(l => l.Text.Contains("BackdropEffect", StringComparison.Ordinal) && !l.Place.StartsWith("Controls/GlassPanel.", StringComparison.Ordinal))
             .Select(l => l.Place));
+
+    /// <summary>O número se repete nos scripts. Errado, o aviso de versão nova apareceria para todo mundo.</summary>
+    [Fact]
+    public void VersionIsTheSameEverywhere()
+    {
+        Assert.Contains($"VERSION:-{AppVersion.Text}}}", File.ReadAllText(RepoRoot.Combine("build.sh")), StringComparison.Ordinal);
+        Assert.Contains($"$Version = '{AppVersion.Text}'", File.ReadAllText(RepoRoot.Combine("build.ps1")), StringComparison.Ordinal);
+    }
 
     private static IEnumerable<(string Place, string Text)> Lines(string directory, string pattern)
     {

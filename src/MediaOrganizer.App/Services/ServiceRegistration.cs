@@ -7,6 +7,7 @@ using MediaOrganizer.Core.Planning;
 using MediaOrganizer.Core.State;
 using MediaOrganizer.Core.Subtitles;
 using MediaOrganizer.Core.Subtitles.Providers;
+using MediaOrganizer.Core.Updates;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MediaOrganizer.App.Services;
@@ -28,7 +29,7 @@ internal static class ServiceRegistration
         services.AddHttpClient(nameof(TmdbClient), http =>
             {
                 http.BaseAddress = TmdbClient.BaseAddress;
-                http.DefaultRequestHeaders.UserAgent.ParseAdd("MediaOrganizer/1.4.0");
+                http.DefaultRequestHeaders.UserAgent.ParseAdd($"MediaOrganizer/{AppVersion.Text}");
             })
             .AddStandardResilienceHandler();
         services.AddHttpClient(nameof(ImageLoader)).AddStandardResilienceHandler();
@@ -85,6 +86,12 @@ internal static class ServiceRegistration
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<CollectionAnalyzer>();
         services.AddSingleton(sp => new RenameExecutor(sp.GetRequiredService<HistoryStore>(), embedUndo: sp.GetRequiredService<SubtitleEmbedder>()));
+
+        // Sem novas tentativas: a consulta é um favor, não pode atrasar nem incomodar.
+        services.AddHttpClient(nameof(GitHubReleases), http => http.Timeout = TimeSpan.FromSeconds(10));
+        services.AddSingleton(sp => new GitHubReleases(sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(GitHubReleases))));
+        services.AddSingleton(sp => new UpdateChecker(
+            sp.GetRequiredService<GitHubReleases>(), paths.UpdateFile, sp.GetRequiredService<TimeProvider>(), AppVersion.Current));
 
         services.AddSingleton<ShellServices>();
         services.AddSingleton<UndoService>();

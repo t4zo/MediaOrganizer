@@ -20,6 +20,10 @@ public sealed class DataPaths
     public string SettingsFile => Path.Combine(Root, "settings.json");
     public string ProcessedFile => Path.Combine(Root, "processed.json");
     public string HistoryDirectory => Path.Combine(Root, "history");
+    public string UpdateFile => Path.Combine(Root, "update.json");
+
+    /// <summary>Onde a versão nova é baixada.</summary>
+    public string UpdateDirectory => Path.Combine(Root, "update");
     public string CacheDirectory => Path.Combine(Root, "cache");
 
     public static DataPaths Resolve()
