@@ -24,6 +24,9 @@ public class PosterList : ListBox
         AddHandler(TappedEvent, (_, e) => Open(CardFrom(e.Source)));
     }
 
+    /// <summary>Um cartão desta lista vai ser aberto.</summary>
+    public event EventHandler? Opened;
+
     /// <summary>Recebe o item do cartão aberto.</summary>
     public ICommand? OpenCommand
     {
@@ -95,7 +98,9 @@ public class PosterList : ListBox
 
     private void Open(PosterListItem? card)
     {
-        if (card is not null && ItemFromContainer(card) is { } item && OpenCommand is { } command && command.CanExecute(item)) command.Execute(item);
+        if (card is null || ItemFromContainer(card) is not { } item || OpenCommand is not { } command || !command.CanExecute(item)) return;
+        Opened?.Invoke(this, EventArgs.Empty);
+        command.Execute(item);
     }
 }
 

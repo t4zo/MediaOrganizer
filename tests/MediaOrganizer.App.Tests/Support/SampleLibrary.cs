@@ -77,6 +77,26 @@ internal static class SampleLibrary
         }
     }
 
+    /// <summary>Uma série em exibição: o primeiro episódio está na pasta, e os dados vêm depois dele.</summary>
+    public static void Airing(AppHarness app, int id, string name, params (int Episode, string Name, string? AirDate)[] episodes)
+    {
+        app.Library.File($"{name}/{name} S01E01.mkv");
+        app.Tmdb.Search(name, "en-US", (id, name, name, "en"))
+            .ShowWithSeasons(id, name, "en", Art(app, $"serie{id}", id * 50), 1)
+            .SeasonWithDates(id, 1, "en-US", [(1, "Pilot", "2019-05-01"), .. episodes]);
+    }
+
+    /// <summary>Estreias para quem está em 2 de janeiro de 2026, uma sexta-feira.</summary>
+    public static void ArrangeAiring(AppHarness app)
+    {
+        Airing(app, 1, "Silo", (2, "Order", "2026-01-02"));
+        Airing(app, 2, "Severance", (2, "Half Loop", "2026-01-03"));
+        Airing(app, 3, "Andor", (2, "B", "2026-01-03"));
+        Airing(app, 4, "Fallout", (2, "The Target", "2026-01-11"), (3, "The Head", "2026-01-11"), (4, "The Ghouls", "2026-01-11"));
+        Airing(app, 5, "Dark");
+        Airing(app, 6, "Longe", (2, "Depois", "2026-02-02"));
+    }
+
     /// <summary>Legendas com faltantes (Dark), completa (Chernobyl), nada encontrado (Severance) e sem correspondência.</summary>
     public static async Task<AppHarness> OpenSubtitlesAsync(FakeSubtitleProvider site, int width = 1280, int height = 820, AppTheme theme = AppTheme.Light,
         Action<AppHarness>? arrange = null, Action<AppSettings>? settings = null, Action<IServiceCollection>? services = null)

@@ -9,6 +9,7 @@ namespace MediaOrganizer.App.ViewModels;
 public sealed partial class SeriesReportViewModel : ObservableObject
 {
     private readonly CollectionViewModel _owner;
+    private DateOnly _today;
 
     public SeriesReportViewModel(SeriesReport report, CollectionViewModel owner)
     {
@@ -81,6 +82,24 @@ public sealed partial class SeriesReportViewModel : ObservableObject
         Report.Aired == 1 ? "1 episódio" : $"{Report.Aired} episódios",
     }.OfType<string>());
 
+    /// <summary>"Hoje", "Amanhã", "Domingo" ou "10 de jan".</summary>
+    public string NextDayText => Next is { } next ? ReleaseText.Day(next.Date, _today) : "";
+
+    public string NextEpisodesText => Next is { } next ? ReleaseText.Episodes(next.Episodes) : "";
+    public string NextHelpText => $"{NextDayText}, {NextEpisodesText}";
+
+    /// <summary>O que estreia nos próximos dias e ainda não está na pasta.</summary>
+    public NextRelease? Next { get; private set; }
+
+    /// <summary>As datas são relativas a hoje, e o app pode ficar aberto de um dia para o outro.</summary>
+    internal void SetToday(DateOnly today)
+    {
+        if (_today == today) return;
+        _today = today;
+        Next = NextRelease.Of(Report, today);
+        foreach (var name in new[] { nameof(Next), nameof(NextDayText), nameof(NextEpisodesText), nameof(NextHelpText) }) OnPropertyChanged(name);
+    }
+
     public double ProgressPercent => Report.Aired == 0 ? 0 : Report.Present * 100.0 / Report.Aired;
 
     public string? PosterPath => Report.Show?.PosterPath;
@@ -93,6 +112,7 @@ public sealed partial class SeriesReportViewModel : ObservableObject
     {
         Report = report;
         var season = SelectedSeason?.Season.Season;
+        Next = NextRelease.Of(report, _today);
         AllSeasons = BuildSeasons(report);
         SelectedSeason = Season(season);
         OnPropertyChanged(string.Empty);

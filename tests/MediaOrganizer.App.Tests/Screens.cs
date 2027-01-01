@@ -14,6 +14,7 @@ using MediaOrganizer.App.Views;
 using MediaOrganizer.Core.Metadata;
 using MediaOrganizer.Core.State;
 using MediaOrganizer.Core.Subtitles;
+using Microsoft.Extensions.DependencyInjection;
 using Page = MediaOrganizer.App.Services.Page;
 
 namespace MediaOrganizer.App.Tests;
@@ -121,7 +122,7 @@ public sealed class Screens
         {
             var collection = app.Get<CollectionViewModel>();
             await ShotAsync(app, "muitas");
-            var shelf = app.Window.GetVisualDescendants().OfType<Shelf>().First();
+            var shelf = app.Window.GetVisualDescendants().OfType<Shelf>().First(s => s.IsEffectivelyVisible);
             shelf.GetVisualDescendants().OfType<ScrollViewer>().First().Offset = new Avalonia.Vector(600, 0);
             app.Window.MouseMove(shelf.TranslatePoint(new Point(400, 200), app.Window)!.Value);
             await ShotAsync(app, "rolada");
@@ -140,6 +141,14 @@ public sealed class Screens
         {
             foreach (var key in a.Net.Images.Keys.ToList()) a.Net.Images[key] = AppHarness.SolidImage(100, 150, Avalonia.Media.Colors.White);
         })) await ShotAsync(app, "brancas");
+
+        using (var app = new AppHarness(SampleLibrary.ArrangeAiring, width, height, appTheme,
+            services: s => s.AddSingleton<TimeProvider>(new Clock(new DateTimeOffset(2026, 1, 2, 12, 0, 0, TimeSpan.Zero)))))
+        {
+            app.Go(Page.Collection);
+            await app.Get<CollectionViewModel>().AnalyzeCommand.ExecuteAsync(null);
+            await ShotAsync(app, "estreias");
+        }
     });
 
     [Theory(Explicit = true)]

@@ -72,7 +72,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         IsOnboarding = false;
         CurrentPage = value.Page switch
         {
-            Page.Collection => _services.GetRequiredService<CollectionViewModel>(),
+            Page.Collection => _services.GetRequiredService<CollectionViewModel>().Refreshed(),
             Page.Subtitles => _services.GetRequiredService<SubtitlesViewModel>(),
             Page.History => _services.GetRequiredService<HistoryViewModel>().Refreshed(),
             Page.Settings => _services.GetRequiredService<SettingsViewModel>().Reloaded(),
@@ -82,6 +82,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>Grava o texto que ainda está sendo editado: trocar de tela não tira o foco do campo antes.</summary>
     public void CommitEdits() => (CurrentPage as ICommitsEdits)?.CommitEdits();
+
+    /// <summary>A janela pode ter passado a noite aberta.</summary>
+    public void WindowActivated() => (CurrentPage as CollectionViewModel)?.Refreshed();
 
     /// <summary>Última chance de gravar: o que está em edição e o que não pôde ser gravado antes.</summary>
     public void SaveBeforeClosing()

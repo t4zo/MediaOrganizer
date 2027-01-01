@@ -19,7 +19,7 @@ public sealed class CollectionTests : IDisposable
         _settings = new SettingsStore(_library.Data);
         _settings.Update(s => s.TmdbApiKey = "test-key");
         var client = new TmdbClient(new HttpClient(_tmdb), () => _settings.Current.TmdbApiKey);
-        _analyzer = new CollectionAnalyzer(client, _settings, new FixedTime(Today));
+        _analyzer = new CollectionAnalyzer(client, _settings, new Clock(Today));
 
         _tmdb
             .ShowWithSeasons(100, "Test Show", "en", 0, 1, 2)
@@ -29,12 +29,6 @@ public sealed class CollectionTests : IDisposable
     }
 
     public void Dispose() => _library.Dispose();
-
-    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
-        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
-    }
 
     private async Task<SeriesReport> AnalyzeAsync()
     {
@@ -51,7 +45,7 @@ public sealed class CollectionTests : IDisposable
         _tmdb.Search("Test Show", "en-US", (100, "Test Show", "Test Show", "en"));
         var client = new TmdbClient(new HttpClient(_tmdb), () => _settings.Current.TmdbApiKey);
         var identifier = new LibraryAnalyzer(new MediaMatcher(client), new Planning.RenamePlanner(client), _settings, new ProcessedStore(_library.Data));
-        var analyzer = new CollectionAnalyzer(client, _settings, new FixedTime(Today), identifier);
+        var analyzer = new CollectionAnalyzer(client, _settings, new Clock(Today), identifier);
         var folder = Assert.Single(new LibraryScanner([], new JunkDetector([]), includeSpecials: true).Scan(_library.Root, MediaKind.Series));
 
         var report = await analyzer.AnalyzeSeriesAsync(folder, refresh: false, TestContext.Current.CancellationToken);

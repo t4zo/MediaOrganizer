@@ -30,12 +30,34 @@
         </StackPanel>
       </StackPanel>
     </DataTemplate>
+
+    <DataTemplate x:Key="UpcomingCard" x:DataType="vm:SeriesReportViewModel">
+      <StackPanel Spacing="9">
+        <Panel>
+          <Border CornerRadius="{Binding #Poster.CornerRadius}" BoxShadow="{DynamicResource PosterShadow}" />
+          <controls:PosterImage x:Name="Poster" Size="W342" Path="{Binding PosterPath}" Icon="{x:Static app:Icons.Tv}" />
+          <ThemeVariantScope Theme="{StaticResource OverArt}">
+            <Border Height="28" Margin="8" Padding="11,0" CornerRadius="14" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                    Background="{DynamicResource PosterBadgeBrush}">
+              <TextBlock Text="{Binding NextDayText}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </Border>
+          </ThemeVariantScope>
+        </Panel>
+        <StackPanel Margin="2,0">
+          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+          <TextBlock Classes="status muted" Text="{Binding NextEpisodesText}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding NextEpisodesText}" />
+        </StackPanel>
+      </StackPanel>
+    </DataTemplate>
   </UserControl.Resources>
 
   <UserControl.Styles>
     <Style Selector="controls|PosterListItem" x:DataType="vm:SeriesReportViewModel">
       <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
       <Setter Property="AutomationProperties.HelpText" Value="{Binding CardText}" />
+    </Style>
+    <Style Selector="controls|Shelf.upcoming controls|PosterListItem" x:DataType="vm:SeriesReportViewModel">
+      <Setter Property="AutomationProperties.HelpText" Value="{Binding NextHelpText}" />
     </Style>
     <Style Selector="controls|PosterList">
       <Setter Property="ItemTemplate" Value="{StaticResource SeriesCard}" />
@@ -45,6 +67,9 @@
       <Setter Property="ItemTemplate" Value="{StaticResource SeriesCard}" />
       <Setter Property="OpenCommand" Value="{Binding OpenCommand}" />
       <Setter Property="Margin" Value="0,-12,0,0" /> <!-- a prateleira já tem folga para a sombra -->
+    </Style>
+    <Style Selector="controls|Shelf.upcoming">
+      <Setter Property="ItemTemplate" Value="{StaticResource UpcomingCard}" />
     </Style>
     <Style Selector="controls|Shelf.large controls|PosterListItem">
       <Setter Property="Width" Value="214" />
@@ -97,6 +122,14 @@
             </MultiBinding>
           </ScrollViewer.IsVisible>
           <StackPanel Margin="0,26,0,0">
+            <StackPanel IsVisible="{Binding !!Upcoming.Count}">
+              <StackPanel Orientation="Horizontal" Spacing="12" Margin="24,0">
+                <TextBlock x:Name="UpcomingTitle" Classes="h2" Text="Próximos episódios" />
+                <TextBlock Classes="muted" Text="nos próximos 30 dias" VerticalAlignment="Bottom" Margin="0,0,0,2" />
+              </StackPanel>
+              <controls:Shelf x:Name="UpcomingShelf" Classes="small upcoming" ItemsSource="{Binding Upcoming}"
+                              AutomationProperties.LabeledBy="{Binding #UpcomingTitle}" />
+            </StackPanel>
             <StackPanel IsVisible="{Binding !!ToComplete.Count}">
               <StackPanel Orientation="Horizontal" Spacing="12" Margin="24,0">
                 <TextBlock x:Name="ToCompleteTitle" Classes="h2" Text="Para completar" />

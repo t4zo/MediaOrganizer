@@ -54,6 +54,14 @@ public sealed class TempLibrary : IDisposable
     }
 }
 
+/// <summary>Relógio que só anda quando o teste manda, no fuso UTC.</summary>
+public sealed class Clock(DateTimeOffset now) : TimeProvider
+{
+    public DateTimeOffset Now { get; set; } = now;
+    public override DateTimeOffset GetUtcNow() => Now;
+    public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+}
+
 /// <summary>TMDb falso: responde por "caminho?language=xx" (a query é casada por prefixo).</summary>
 public sealed class FakeTmdb : HttpMessageHandler
 {

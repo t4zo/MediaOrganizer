@@ -16,6 +16,7 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         ToastCard.LayoutUpdated += (_, _) => KeepToastAboveTheBottomBar();
+        Activated += (_, _) => (DataContext as MainWindowViewModel)?.WindowActivated();
     }
 
     private void KeepToastAboveTheBottomBar()
