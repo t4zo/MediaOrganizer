@@ -1,6 +1,6 @@
 # MediaOrganizer 1.5: próximos episódios, atualização pelo app e pendências
 
-Estado: **aprovado em 01/01/2027**, com os nomes dos botões de Configurações trocados pelo usuário e, depois, a atualização com um clique incluída a pedido dele. Ainda não implementado.
+Estado: **aprovado em 01/01/2027**, com os nomes dos botões de Configurações trocados pelo usuário e, depois, a atualização com um clique incluída a pedido dele. Implementado na versão 1.5.0.
 
 | Coleção | Configurações → Sobre |
 | --- | --- |

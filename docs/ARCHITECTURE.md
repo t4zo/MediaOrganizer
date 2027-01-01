@@ -20,11 +20,12 @@
 │   ├─ Naming:    FileNameSanitizer, NameFormatter                                     │
 │   ├─ Planning:  RenamePlanner, FileNamePlanner, SubtitleMatcher, ConflictDetector    │
 │   ├─ Execution: RenameExecutor, HistoryStore, RecycleBin                             │
+│   ├─ Updates:   UpdateChecker, UpdateDownloader, UpdateHandover, UpdateInstaller     │
 │   └─ State:     DataPaths, SettingsStore, ProcessedStore, JsonStore                  │
 └──────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Core** não conhece a interface: pode ser reutilizado por uma CLI, um serviço ou testes. Todo I/O de rede passa por `TmdbClient` e pelos provedores de legenda (cada um recebe um `HttpClient`, o que permite simular os serviços nos testes).
+- **Core** não conhece a interface: pode ser reutilizado por uma CLI, um serviço ou testes. Todo I/O de rede passa por `TmdbClient`, pelos provedores de legenda e por `GitHubReleases`/`UpdateDownloader` (cada um recebe um `HttpClient`, o que permite simular os serviços nos testes).
 - **App** só orquestra: mostra planos, coleta edições e chama o Core. Nenhuma regra de nomeação vive na UI.
 
 ## Fluxo principal
@@ -90,6 +91,26 @@ Scan ──▶ correspondência memorizada? ──não──▶ busca do Organiz
 - `SubtitleEmbedder` nunca escreve sobre o vídeo: gera um temporário em `.mediaorganizer/tmp`, confere as faixas com o `MatroskaReader` e troca, guardando o original em `.mediaorganizer/originals`. O mkvmerge roda por trás de `IMkvMergeRunner` (falso nos testes).
 - Desfazer: `RenameExecutor.Undo` trata `Create` (Lixeira) e delega `Embed` a `IEmbedUndo` (o `SubtitleEmbedder`).
 
+## Fluxo da atualização
+
+```
+   versão antiga                                        versão nova (em data/update/)
+   ─────────────                                        ─────────────────────────────
+GitHubReleases ──▶ UpdateChecker (1x por dia) ──▶ aviso
+        clique em Atualizar
+UpdateDownloader: baixa, confere o SHA-256, abre o pacote
+ShellServices.WhenIdleAsync: espera o que mexe em arquivos
+UpdateHandover.StartAsync ───── --finish-update ─────▶ Finish: cria o aviso
+   vê o aviso e fecha ◀───────────────────────────────┘ espera a antiga fechar
+                                                        Replace: copia para <app>.new e troca
+   app no lugar de sempre ◀─── --updated ou --update-failed ─── abre e sai
+```
+
+- **Quem troca é a versão nova.** Mexer no arquivo de um programa .NET de arquivo único enquanto ele está aberto o derruba, e no Windows nem é possível. A antiga também só fecha depois de a nova provar que abre: se o sistema a bloquear, nada mudou.
+- `Program.Main` trata `--finish-update` antes de criar a janela ou tocar na pasta de dados.
+- Tudo o que mexe em arquivos da biblioteca roda dentro de `using (shell.BeginWork())`. Uma operação nova desse tipo precisa fazer o mesmo, ou a atualização pode cortá-la no meio.
+- O teste `UpdatesForReal` abre um programa publicado e o troca de verdade; o CI faz isso nos três sistemas.
+
 ## Decisões
 
 | Decisão | Motivo |
@@ -105,6 +126,8 @@ Scan ──▶ correspondência memorizada? ──não──▶ busca do Organiz
 | Nunca sobrescrever / Lixeira em vez de apagar | Operações sobre a biblioteca do usuário precisam ser reversíveis. |
 | Fingerprint sem data de modificação e com chave relativa | Funciona com o mesmo HD em sistemas diferentes. |
 | Dados em `data/` ao lado do executável | App portátil; mesmo comportamento em todos os sistemas. |
+| Atualização própria, sem biblioteca | São poucos passos e quatro arquivos publicados; as bibliotecas do ramo pedem instalador ou um formato próprio de pacote. |
+| Só executa o que confere com o SHA-256 do GitHub, vindo do endereço deste repositório | O app não é assinado, então essa é a garantia de que o arquivo é o publicado. |
 | `System.Text.Json` com source generation | Sem reflexão: compatível com trimming e publicação em arquivo único. |
 | `Microsoft.Extensions.Http.Resilience` | Retentativas com backoff para limites de taxa do TMDb (HTTP 429). |
 | Casos de teste em JSON (`docs/test-cases.json`) | A mesma suíte valida a implementação C# e qualquer port futuro. |

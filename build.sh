@@ -17,7 +17,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT="$ROOT/src/MediaOrganizer.App/MediaOrganizer.App.csproj"
 DIST="$ROOT/dist"
 PUBLISH_ROOT="$ROOT/artifacts/publish"
-VERSION="${VERSION:-1.4.0}"
+VERSION="${VERSION:-1.5.0}"
 # O Info.plist do macOS aceita só números ("1.1.0-rc.1" vira "1.1.0").
 PLIST_VERSION="${VERSION%%-*}"
 CONFIGURATION="${CONFIGURATION:-Release}"

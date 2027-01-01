@@ -57,7 +57,8 @@ seguindo o padrão **`[Nome da Série] SXXEXX - [Nome do Episódio].[extensão o
 | **Filmes** | Renomeia para `Filme (Ano)/Filme (Ano).ext`, criando a pasta quando o arquivo está solto. |
 | **Especiais** | Episódios `S00E01` e pastas `Specials`/`Season 00` usam os títulos da temporada 0; especiais sem número são sugeridos pelo título e só são aplicados se você marcar. |
 | **Baixar legendas** | Encontra as legendas que faltam em `pt-BR` e `en` (configurável), contando as embutidas no MKV como “já tem”, busca no OpenSubtitles, SubDL e SubSource e baixa só as que você selecionar — ao lado do vídeo, ocultas, ou embutidas no MKV. |
-| **Coleção** | Mostra as capas das suas séries, primeiro as incompletas. Dentro de cada uma, todos os episódios por temporada com a situação de cada um (na pasta, faltando, não exibido). Exporta os faltantes em CSV ou texto. |
+| **Coleção** | Mostra o que estreia nos próximos 30 dias e as capas das suas séries, primeiro as incompletas. Dentro de cada uma, todos os episódios por temporada com a situação de cada um (na pasta, faltando, não exibido). Exporta os faltantes em CSV ou texto. |
+| **Atualização com um clique** | Avisa quando sai uma versão nova. Você clica em **Atualizar** e o app baixa, confere, se troca e abre de novo. |
 | **Tema claro e escuro** | Acompanha o computador, ou fica sempre no que você escolher em **Configurações → Aparência**. |
 | **Conflitos** | Se dois arquivos ficariam com o mesmo nome, ou o nome já existe, a linha é bloqueada — nada é sobrescrito. |
 | **Portátil** | Configurações e histórico ficam numa pasta `data/` ao lado do executável. |
@@ -110,6 +111,15 @@ O arquivo `SHA256SUMS.txt` traz os checksums para conferir o download.
    ```
    Se a permissão de execução se perder (ex.: ao copiar por um pendrive), rode `chmod +x MediaOrganizer`.
 
+## Atualizar o app
+
+A partir da versão 1.5, quando sai uma versão nova aparece um aviso no fim do menu. Clique nele, ou abra **Configurações → Sobre**, e escolha **Atualizar**. O app baixa a versão do seu sistema, confere o arquivo, fecha e abre de novo já atualizado. Suas configurações e o histórico continuam como estavam.
+
+- Nada é baixado nem instalado sem o seu clique. Se o app estiver renomeando ou baixando legendas, ele termina antes de reiniciar.
+- **Se não der certo**, a versão que você tem continua funcionando, e o app abre a página de [Releases](../../releases/latest) para você baixar e substituir o arquivo à mão. Isso também acontece quando ele não pode gravar na pasta onde está.
+- **No macOS**, mova o app para a pasta **Aplicativos** antes da primeira atualização: aberto direto da pasta de downloads, o sistema não deixa que ele se troque.
+- **Quem tem a 1.4 ou mais antiga** precisa baixar a 1.5 pela página uma vez.
+
 ## Primeiros passos
 
 <img src="docs/images/onboarding.png" alt="Tela de boas-vindas" width="640" />
@@ -154,7 +164,13 @@ Quando houver chave e conexão, clique em **Analisar** de novo para receber os t
 
 ### Coleção: episódios faltando
 
-Na tela **Coleção**, clique em **Verificar** (`F5`). Para cada série identificada, o app compara os episódios da pasta com a lista oficial do TMDb e mostra as capas em duas prateleiras: **Para completar** e **Completas**. Os filtros no alto trocam as prateleiras por uma grade só.
+Na tela **Coleção**, clique em **Verificar** (`F5`). Para cada série identificada, o app compara os episódios da pasta com a lista oficial do TMDb e mostra as séries em três prateleiras:
+
+- **Próximos episódios**: o que estreia de hoje até daqui a 30 dias e ainda não está na pasta, do mais próximo ao mais distante. As datas são as do TMDb, que costuma usar o dia de estreia no país de origem. Sem nenhuma estreia, a prateleira não aparece.
+- **Para completar**: séries com episódios faltando.
+- **Completas**.
+
+Os filtros no alto trocam as prateleiras por uma grade só.
 
 <img src="docs/images/collection.png" alt="Tela Coleção" width="640" />
 
@@ -202,6 +218,8 @@ Tudo fica em `data/` **ao lado do executável** (no macOS, ao lado do `.app`), i
 | `settings.json` | API key do TMDb, chaves dos sites de legenda, tema, pastas ignoradas, padrões de lixo, correspondências escolhidas |
 | `processed.json` | Hash de cada pasta já processada ("nada foi alterado") e os caminhos da capa e do fundo no TMDb |
 | `history/*.json` | Lotes aplicados (usados para desfazer) |
+| `update.json` | Quando o GitHub foi consultado pela última vez e qual é a versão mais nova |
+| `update/` | A versão nova enquanto é baixada e trocada; some depois |
 | `cache/` | Respostas do TMDb (7 dias), buscas de legendas (`cache/subtitles`, 1 dia) e capas e fundos (`cache/images`, até 200 MB) |
 
 As chaves (e a senha do OpenSubtitles, se informada) ficam em texto puro em `settings.json`. Ao embutir legendas, o app também usa uma pasta oculta `.mediaorganizer` dentro de cada série para temporários e para os vídeos originais guardados.
@@ -221,6 +239,12 @@ Para usar outro local, defina a variável de ambiente `MEDIAORGANIZER_DATA`. Se 
 **Baixei as legendas mas não vejo os arquivos.** Elas estão ocultas (veja **Arquivos ocultos** acima). O player encontra normalmente.
 
 **"Cota diária esgotada".** Os sites limitam downloads por dia; o app passa a usar o próximo site configurado. No OpenSubtitles, informar usuário e senha aumenta a cota.
+
+**O app acessa a internet para quê?** Para três coisas:
+
+- **TMDb**: títulos, datas e capas.
+- **Sites de legendas**: só os que você configurar.
+- **GitHub**: no máximo uma vez por dia, ao abrir, para saber se há versão nova. Vai só a versão do app, nenhum dado seu. Desligue em **Configurações → Sobre → Avisar quando sair uma versão nova**; o botão **Buscar atualização** continua funcionando.
 
 **Quero reprocessar tudo.** Use o botão ↻ ao lado de **Analisar** (reanalisa inclusive pastas sem alterações) ou **Configurações → Esquecer pastas processadas**.
 

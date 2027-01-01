@@ -33,7 +33,7 @@ dotnet test --project tests/MediaOrganizer.App.Tests
 
 Os testes não acessam a internet: o TMDb é simulado. Os do Core cobrem o parser (com os casos de [`docs/test-cases.json`](test-cases.json)), legendas, conflitos, fingerprint, aplicar/desfazer e filmes, usando bibliotecas temporárias em disco. Os da App abrem as telas de verdade sem mostrar janela e conferem comandos, posições e contraste.
 
-Dois grupos de testes da App só rodam a pedido:
+Três grupos de testes da App só rodam a pedido:
 
 ```bash
 # fotos de todas as telas e estados em artifacts/telas/ (fora do git), para conferir a olho
@@ -41,6 +41,10 @@ dotnet test --project tests/MediaOrganizer.App.Tests --filter-method "*Screens.*
 
 # recria as imagens de docs/images/ (Windows PowerShell: $env:DOCS_IMAGES = "1"; dotnet test …)
 DOCS_IMAGES=1 dotnet test --project tests/MediaOrganizer.App.Tests --filter-method "*DocsImages.*"
+
+# abre um programa publicado (seção 4) e o troca por outra cópia, como a atualização faz; precisa de uma tela
+MEDIAORGANIZER_PUBLISHED=artifacts/publish/linux-x64/MediaOrganizer \
+  dotnet test --project tests/MediaOrganizer.App.Tests --filter-method "*UpdatesForReal" --explicit only
 ```
 
 ## 3. Rodar em modo de desenvolvimento
@@ -120,11 +124,11 @@ Na primeira execução é criada a pasta `data/` ao lado do executável (ou ao l
 
 ### CI (`.github/workflows/ci.yml`)
 
-A cada push em `main` e em todo pull request, o GitHub Actions compila (`-warnaserror`), roda os testes e valida a publicação com trimming em **Windows, macOS e Linux**. O status aparece no selo "CI" do README e nos PRs.
+A cada push em `main` e em todo pull request, o GitHub Actions compila (`-warnaserror`), roda os testes, valida a publicação com trimming e troca o programa publicado por outra cópia, como a atualização faz, em **Windows, macOS e Linux**. O status aparece no selo "CI" do README e nos PRs.
 
 ### Publicando uma versão (`.github/workflows/release.yml`)
 
-1. Garanta que `main` está verde no CI.
+1. Atualize o número em `Directory.Build.props`, `build.sh` e `build.ps1` (um teste confere que os três são iguais) e garanta que `main` está verde no CI.
 2. Crie e envie a tag:
    ```bash
    git checkout main && git pull
@@ -138,6 +142,8 @@ A cada push em `main` e em todo pull request, o GitHub Actions compila (`-warnas
    - `SHA256SUMS.txt`
    - notas da versão geradas automaticamente a partir dos PRs/commits.
 4. Tags com hífen (ex.: `v1.1.0-rc.1`) viram **pré-lançamento** — use para validar antes da versão final. O `Info.plist` do macOS recebe só a parte numérica (`1.1.0`).
+
+Os apps instalados comparam a própria versão com a tag da última publicação e baixam os arquivos pelos nomes acima. Não mude esses nomes: as versões antigas deixariam de se atualizar.
 
 Para refazer uma publicação, apague a release e a tag (`gh release delete v1.1.0 --cleanup-tag`) e envie a tag de novo.
 
