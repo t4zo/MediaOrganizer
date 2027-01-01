@@ -223,12 +223,20 @@ public sealed partial class SubtitlesViewModel : ObservableObject, IHasPageArt
 
     private bool CanAnalyze() => !IsAnalyzing && Directory.Exists(LibraryPath);
 
-    [RelayCommand(CanExecute = nameof(CanAnalyze), IncludeCancelCommand = true)]
+    [RelayCommand(CanExecute = nameof(CanAnalyze))]
     private Task AnalyzeAsync(CancellationToken ct) => RunAsync(refresh: false, ct);
 
     /// <summary>Busca de novo nos sites, ignorando o cache (legendas novas para episódios recentes).</summary>
     [RelayCommand(CanExecute = nameof(CanAnalyze))]
-    private Task RefreshAllAsync() => RunAsync(refresh: true, CancellationToken.None);
+    private Task RefreshAllAsync(CancellationToken ct) => RunAsync(refresh: true, ct);
+
+    /// <summary>Interrompe o que estiver em andamento, tenha começado por um botão ou pelo outro.</summary>
+    [RelayCommand]
+    private void AnalyzeCancel()
+    {
+        AnalyzeCommand.Cancel();
+        RefreshAllCommand.Cancel();
+    }
 
     private async Task RunAsync(bool refresh, CancellationToken ct)
     {
