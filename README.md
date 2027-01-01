@@ -84,7 +84,11 @@ O arquivo `SHA256SUMS.txt` traz os checksums para conferir o download.
 
 1. Baixe o `.zip` do seu processador e dê dois cliques para descompactar: aparece `MediaOrganizer-arm64.app` (ou `-x64.app`).
 2. Mova para a pasta **Aplicativos**.
-3. Na primeira vez, clique com o botão direito no app → **Abrir** → **Abrir**. Se o macOS disser que o app "está danificado", rode no Terminal:
+3. Dê dois cliques no app. Na primeira vez, o macOS avisa que não foi possível verificar se ele está livre de malware, porque o app não é assinado com uma conta de desenvolvedor da Apple. Feche o aviso **sem** mover o app para o Lixo e libere a abertura:
+   - **macOS 15 ou mais novo:** em **Ajustes do Sistema → Privacidade e Segurança**, desça até **Segurança** e clique em **Abrir Mesmo Assim** (em inglês, *System Settings → Privacy & Security → Open Anyway*). O botão só aparece por cerca de uma hora depois da tentativa de abrir o app.
+   - **macOS 14 ou mais antigo:** clique com o botão direito no app → **Abrir** → **Abrir**.
+
+   Se preferir o Terminal, ou se o macOS disser que o app "está danificado", rode (no Intel, troque `arm64` por `x64`):
    ```bash
    xattr -dr com.apple.quarantine /Applications/MediaOrganizer-arm64.app
    ```

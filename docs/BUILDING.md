@@ -103,7 +103,7 @@ As propriedades de publicação ficam em `src/MediaOrganizer.App/MediaOrganizer.
 Todos os alvos podem ser gerados a partir de **qualquer** sistema (ex.: gerar o `.app` do macOS no Windows). Observações:
 
 - Gerado no Windows, o binário de Linux/macOS perde o bit de execução ao ser copiado — rode `chmod +x` no destino.
-- O `build.sh` assina o `.app` *ad-hoc* (`codesign --sign -`) quando roda num Mac. Gerado em outro sistema, o usuário precisa usar *botão direito → Abrir* ou `xattr -dr com.apple.quarantine` na primeira execução.
+- O `build.sh` assina o `.app` *ad-hoc* (`codesign --sign -`) quando roda num Mac, o que evita o erro "app está danificado" em Apple Silicon. Mesmo assim, um `.app` baixado da internet precisa ser liberado na primeira execução (seção 5).
 - Para distribuir sem avisos de segurança é preciso assinar (Authenticode no Windows; Developer ID + notarização no macOS) — fora do escopo deste projeto.
 
 ## 5. Rodar os executáveis gerados
@@ -111,7 +111,7 @@ Todos os alvos podem ser gerados a partir de **qualquer** sistema (ex.: gerar o 
 | Sistema | Como rodar |
 | --- | --- |
 | Windows | Duplo clique em `MediaOrganizer.exe` (SmartScreen: *Mais informações → Executar assim mesmo*). |
-| macOS | Mova o `.app` para *Aplicativos*; na 1ª vez, *botão direito → Abrir*. Se necessário: `xattr -dr com.apple.quarantine MediaOrganizer-arm64.app`. |
+| macOS | Mova o `.app` para *Aplicativos* e dê duplo clique. Se foi baixado da internet, libere na 1ª vez: no macOS 15 ou mais novo, *Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim*; no 14 ou mais antigo, *botão direito → Abrir*. Pelo Terminal, em qualquer versão: `xattr -dr com.apple.quarantine /Applications/MediaOrganizer-arm64.app`. |
 | Linux | `chmod +x MediaOrganizer && ./MediaOrganizer` (dependências gráficas da seção 1). |
 
 Na primeira execução é criada a pasta `data/` ao lado do executável (ou ao lado do `.app`).
@@ -149,4 +149,5 @@ Para refazer uma publicação, apague a release e a tag (`gh release delete v1.1
 | `NETSDK1045` / SDK não encontrado | Instale o .NET 10 SDK. |
 | Linux: `Unable to load shared library 'libSkiaSharp'` ou janela não abre | Instale as bibliotecas gráficas da seção 1. |
 | Linux: erro de ICU (`Couldn't find a valid ICU package`) | Instale `libicu`/`icu` da sua distro. |
+| macOS: aviso de que não foi possível verificar se o app está livre de malware | O app não é assinado com uma conta da Apple. Libere a abertura como na seção 5. |
 | macOS: "app está danificado" | `xattr -dr com.apple.quarantine <app>`. |
