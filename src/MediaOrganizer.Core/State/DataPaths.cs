@@ -32,7 +32,7 @@ public sealed class DataPaths
             return new DataPaths(Path.GetFullPath(custom));
 
         var baseDir = AppContext.BaseDirectory;
-        var candidate = FindProjectRoot(baseDir) ?? AppBundleParent(baseDir) ?? baseDir;
+        var candidate = FindProjectRoot(baseDir) ?? AppBundle(baseDir)?.Parent?.FullName ?? baseDir;
         var dataDir = Path.Combine(candidate, "data");
 
         if (IsWritable(dataDir)) return new DataPaths(dataDir);
@@ -54,18 +54,18 @@ public sealed class DataPaths
     }
 
     /// <summary>No macOS o executável fica em <c>X.app/Contents/MacOS</c>; os dados vão ao lado do <c>.app</c>.</summary>
-    private static string? AppBundleParent(string baseDir)
+    internal static DirectoryInfo? AppBundle(string baseDir)
     {
         var dir = new DirectoryInfo(baseDir.TrimEnd(Path.DirectorySeparatorChar));
         if (dir is { Name: "MacOS", Parent: { Name: "Contents", Parent: { } bundle } } &&
             bundle.Name.EndsWith(".app", StringComparison.OrdinalIgnoreCase))
         {
-            return bundle.Parent?.FullName;
+            return bundle;
         }
         return null;
     }
 
-    private static bool IsWritable(string directory)
+    internal static bool IsWritable(string directory)
     {
         try
         {

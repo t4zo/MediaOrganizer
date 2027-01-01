@@ -93,6 +93,10 @@ internal static class ServiceRegistration
         services.AddSingleton(sp => new UpdateChecker(
             sp.GetRequiredService<GitHubReleases>(), paths.UpdateFile, sp.GetRequiredService<TimeProvider>(), AppVersion.Current));
 
+        // Quem limita é a falta de dados (StallTimeout), não a duração: a conexão pode ser lenta.
+        services.AddHttpClient(nameof(UpdateDownloader), http => http.Timeout = Timeout.InfiniteTimeSpan);
+        services.AddSingleton(sp => new UpdateDownloader(sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(UpdateDownloader)), paths.UpdateDirectory));
+
         services.AddSingleton<ShellServices>();
         services.AddSingleton<UndoService>();
         services.AddSingleton<MainWindowViewModel>();
