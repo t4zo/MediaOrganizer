@@ -7,7 +7,7 @@ namespace MediaOrganizer.App.Tests;
 
 /// <summary>
 /// Troca um programa publicado de verdade, aberto na tela. Precisa do caminho dele em <c>MEDIAORGANIZER_PUBLISHED</c>
-/// e de <c>-explicit only</c>; o CI faz isso nos três sistemas.
+/// (se for relativo, a partir da raiz do repositório) e de <c>-explicit only</c>; o CI faz isso nos três sistemas.
 /// </summary>
 public sealed class PublishedUpdateTests : IDisposable
 {
@@ -21,7 +21,7 @@ public sealed class PublishedUpdateTests : IDisposable
     public async Task UpdatesForReal()
     {
         var ct = TestContext.Current.CancellationToken;
-        var published = Path.GetFullPath(Environment.GetEnvironmentVariable("MEDIAORGANIZER_PUBLISHED") ?? throw new InvalidOperationException("Falta MEDIAORGANIZER_PUBLISHED."));
+        var published = Path.GetFullPath(Environment.GetEnvironmentVariable("MEDIAORGANIZER_PUBLISHED") ?? throw new InvalidOperationException("Falta MEDIAORGANIZER_PUBLISHED."), RepoRoot.Path);
         // No macOS a pasta temporária é um atalho: os processos aparecem com o caminho real.
         var root = OperatingSystem.IsMacOS() && !_library.Root.StartsWith("/private", StringComparison.Ordinal) ? "/private" + _library.Root : _library.Root;
         var app = Install(published, Path.Combine(root, "app"), "Meu Organizador");

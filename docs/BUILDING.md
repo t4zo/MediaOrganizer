@@ -43,6 +43,7 @@ dotnet test --project tests/MediaOrganizer.App.Tests --filter-method "*Screens.*
 DOCS_IMAGES=1 dotnet test --project tests/MediaOrganizer.App.Tests --filter-method "*DocsImages.*"
 
 # abre um programa publicado (seção 4) e o troca por outra cópia, como a atualização faz; precisa de uma tela
+# (um caminho relativo vale a partir da raiz do repositório)
 MEDIAORGANIZER_PUBLISHED=artifacts/publish/linux-x64/MediaOrganizer \
   dotnet test --project tests/MediaOrganizer.App.Tests --filter-method "*UpdatesForReal" --explicit only
 ```
