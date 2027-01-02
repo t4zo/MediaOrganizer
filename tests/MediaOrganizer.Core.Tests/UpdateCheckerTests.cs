@@ -21,7 +21,8 @@ public sealed class UpdateCheckerTests : IDisposable
 
     private GitHubReleases Releases() => new(new HttpClient(_http, disposeHandler: false));
 
-    private UpdateChecker Checker(string current = "1.5.0") => new(Releases(), _library.Data.UpdateFile, _clock, Version.Parse(current));
+    private UpdateChecker Checker(string current = "1.5.0", bool isPreRelease = false) =>
+        new(Releases(), _library.Data.UpdateFile, _clock, Version.Parse(current), isPreRelease);
 
     private static string Json(string tag) => $$"""{"tag_name":"{{tag}}","assets":[]}""";
 
@@ -49,6 +50,30 @@ public sealed class UpdateCheckerTests : IDisposable
 
         Assert.Equal(expected, checker.Available?.ToString());
     }
+
+    /// <summary>A 1.6.0-rc.1 vem antes da 1.6.0, mas o número é o mesmo.</summary>
+    [Theory]
+    [InlineData("v1.6.0", "1.6.0")]
+    [InlineData("v1.6.1", "1.6.1")]
+    [InlineData("v1.5.0", null)]
+    public async Task APreReleaseIsOlderThanTheFinalVersion(string tag, string? expected)
+    {
+        Answer(tag);
+        var checker = Checker("1.6.0", isPreRelease: true);
+
+        await checker.CheckAsync(Ct);
+
+        Assert.Equal(expected, checker.Available?.ToString());
+    }
+
+    [Theory]
+    [InlineData("1.6.0", "1.6.0", false)]
+    [InlineData("1.6.0+e9358b9", "1.6.0", false)]           // o commit de onde saiu, com hífen ou não, não conta
+    [InlineData("1.6.0+mac-arm64", "1.6.0", false)]
+    [InlineData("1.6.0-rc.1", "1.6.0-rc.1", true)]
+    [InlineData("1.6.0-rc.1+e9358b9", "1.6.0-rc.1", true)]
+    public void TheAppKnowsIfItIsAPreRelease(string compiled, string text, bool isPreRelease) =>
+        Assert.Equal((text, isPreRelease), AppVersion.Read(compiled));
 
     public static TheoryData<string> Failures => ["sem internet", "demora", "403", "404", "HTML com 200", "lista com 200", "JSON sem tag_name"];
 

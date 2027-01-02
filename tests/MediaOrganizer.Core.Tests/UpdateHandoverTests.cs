@@ -150,6 +150,42 @@ public sealed class UpdateHandoverTests : IDisposable
         Assert.Equal(["Nome"], Names());
     }
 
+    /// <summary>O antivírus pode segurar a cópia da versão antiga por um instante, logo quando a nova abre.</summary>
+    [Fact]
+    public async Task CleanUpInsistsOnACopyThatIsHeld()
+    {
+        Assert.SkipWhen(!OperatingSystem.IsWindows() && Environment.IsPrivilegedProcess, "O administrador apaga mesmo sem permissão.");
+        var target = Write("app/Nome", "");
+        Write("app/Nome.old", "");
+        Write("app/Nome.new", "");
+        Write("update/MediaOrganizer", "");
+        var release = Hold("app/Nome.old", "app/Nome.new");
+
+        var cleaning = Task.Run(() => UpdateHandover.CleanUp(new InstalledApp(target, PackageKind.LinuxTarGz, ""), Path.Combine(_library.Root, "update")), Ct);
+        await Task.Delay(500, Ct);
+        release();
+        await cleaning;
+
+        Assert.Equal(["app/Nome"], Names());
+    }
+
+    /// <summary>Não deixa apagar estes arquivos, todos da mesma pasta, até a função devolvida ser chamada.</summary>
+    private Action Hold(params string[] relativePaths)
+    {
+        var paths = relativePaths.Select(p => Path.Combine(_library.Root, p)).ToList();
+        if (OperatingSystem.IsWindows())
+        {
+            var held = paths.Select(p => new FileStream(p, FileMode.Open, FileAccess.Read, FileShare.None)).ToList();
+            return () => held.ForEach(f => f.Dispose());
+        }
+        var folder = Path.GetDirectoryName(paths[0])!;
+        File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        return () =>
+        {
+            if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(folder, Executable);
+        };
+    }
+
     [Fact]
     public void CleanUpTouchesOnlyWhatIsOurs()
     {
@@ -164,6 +200,15 @@ public sealed class UpdateHandoverTests : IDisposable
         UpdateHandover.CleanUp(new InstalledApp(target, PackageKind.LinuxTarGz, ""), Path.Combine(_library.Root, "data", "update"));
 
         Assert.Equal(["Nome", "Nome.old.txt", "Outro.old", "data/settings.json"], Names());
+    }
+
+    /// <summary>No macOS o sistema abre o app com "/" como pasta atual: um caminho relativo apontaria para outro lugar.</summary>
+    [Fact]
+    public void OnMacTheDataFolderGoesAsAFullPath()
+    {
+        Assert.Equal(["-n", "/Applications/X.app", "--env", $"MEDIAORGANIZER_DATA={Path.GetFullPath("dados")}", "--args", "--updated"],
+            UpdateHandover.OpenArguments("/Applications/X.app", UpdateHandover.DoneArgument, "dados"));
+        Assert.Equal(["-n", "/Applications/X.app", "--args", "--updated"], UpdateHandover.OpenArguments("/Applications/X.app", UpdateHandover.DoneArgument, null));
     }
 
     private Task StartAsync(string program, string? target = null) =>

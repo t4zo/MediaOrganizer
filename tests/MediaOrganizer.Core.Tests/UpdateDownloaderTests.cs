@@ -130,6 +130,33 @@ public sealed class UpdateDownloaderTests : IDisposable
         AssertNothingLeft();
     }
 
+    /// <summary>No Windows o antivírus pode não deixar renomear o programa logo depois de ele ser gravado.</summary>
+    [Fact]
+    public async Task AFileHeldForAMomentDoesNotWasteTheDownload()
+    {
+        _http.Bytes(Url, Program);
+        var blocked = Path.Combine(_library.Data.UpdateDirectory, "MediaOrganizer.exe");
+        Task? release = null;
+        var progress = new Steps
+        {
+            OnReport = () =>
+            {
+                if (release is not null) return;
+                Directory.CreateDirectory(blocked); // no lugar do arquivo: renomear falha
+                release = Task.Run(async () =>
+                {
+                    await Task.Delay(500, Ct);
+                    Directory.Delete(blocked);
+                }, Ct);
+            },
+        };
+
+        var program = await _downloader.DownloadAsync(Publish(Program), App(), progress, Ct);
+
+        await release!;
+        Assert.Equal(Program, await File.ReadAllBytesAsync(program, Ct));
+    }
+
     [Fact]
     public async Task LeftoversFromBeforeAreRemoved()
     {

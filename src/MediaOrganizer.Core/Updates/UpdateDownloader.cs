@@ -80,7 +80,7 @@ public sealed class UpdateDownloader(HttpClient http, string directory)
         {
             case PackageKind.WindowsExe:
                 var exe = Path.Combine(directory, "MediaOrganizer.exe");
-                File.Move(part, exe);
+                await Task.Run(() => UpdateHandover.Retry(() => File.Move(part, exe)), ct).ConfigureAwait(false);
                 return exe;
             case PackageKind.LinuxTarGz:
                 return await UnpackTarAsync(part, Path.Combine(directory, "MediaOrganizer"), ct).ConfigureAwait(false);

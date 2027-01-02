@@ -177,16 +177,9 @@ public static class UpdateHandover
     /// <summary>Apaga o que uma atualização deixou: a pasta de download e, ao lado do app, "&lt;app&gt;.new" e "&lt;app&gt;.old".</summary>
     public static void CleanUp(InstalledApp app, string updateDirectory)
     {
-        TryDelete(app.Path + ".new");
         TryDelete(app.Path + ".old"); // avisa quem trocou, que ainda roda da pasta de download, de que já pode fechar
-        try
-        {
-            Retry(() => Delete(updateDirectory));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            // A próxima atualização limpa.
-        }
+        TryDelete(app.Path + ".new");
+        TryDelete(updateDirectory);
     }
 
     /// <summary>Os processos abertos a partir deste arquivo.</summary>
@@ -237,19 +230,25 @@ public static class UpdateHandover
     {
         if (kind != PackageKind.MacZip) return Process.Start(target, [argument]);
 
-        // O "open" não repassa as variáveis de ambiente.
-        string[] data = Environment.GetEnvironmentVariable(DataPaths.EnvironmentVariable) is { Length: > 0 } custom
-            ? ["--env", $"{DataPaths.EnvironmentVariable}={custom}"]
-            : [];
-        var open = Process.Start("/usr/bin/open", ["-n", target, .. data, "--args", argument]);
+        var open = Process.Start("/usr/bin/open", OpenArguments(target, argument, Environment.GetEnvironmentVariable(DataPaths.EnvironmentVariable)));
         open.WaitForExit();
         if (open.ExitCode == 0) return open;
         open.Dispose();
         throw new Win32Exception("O sistema não abriu o app.");
     }
 
-    /// <summary>No Windows o antivírus pode segurar o arquivo por um instante depois que o programa fecha.</summary>
-    private static void Retry(Action action)
+    /// <param name="dataDirectory">
+    /// A pasta de dados escolhida pela variável de ambiente, que o "open" não repassa sozinho. Vai com o caminho completo,
+    /// porque o app abre com "/" como pasta atual.
+    /// </param>
+    internal static string[] OpenArguments(string target, string argument, string? dataDirectory)
+    {
+        string[] data = dataDirectory is { Length: > 0 } ? ["--env", $"{DataPaths.EnvironmentVariable}={Path.GetFullPath(dataDirectory)}"] : [];
+        return ["-n", target, .. data, "--args", argument];
+    }
+
+    /// <summary>No Windows o antivírus pode segurar o arquivo por um instante, depois de gravado ou quando o programa fecha.</summary>
+    internal static void Retry(Action action)
     {
         for (var attempt = 1; ; attempt++)
         {
@@ -284,11 +283,11 @@ public static class UpdateHandover
     {
         try
         {
-            Delete(path);
+            Retry(() => Delete(path));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            // Ainda em uso: some numa próxima abertura.
+            // Continua em uso: a próxima atualização limpa.
         }
     }
 }
