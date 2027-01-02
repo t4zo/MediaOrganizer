@@ -15,7 +15,8 @@ public sealed class PublishedUpdateTests : IDisposable
 
     private readonly TempLibrary _library = new();
 
-    public void Dispose() => _library.Dispose();
+    /// <summary>No Windows, um programa que acabou de fechar ainda segura o próprio arquivo por um instante.</summary>
+    public void Dispose() => UpdateHandover.Retry(_library.Dispose);
 
     [Fact(Explicit = true)]
     public async Task UpdatesForReal()
