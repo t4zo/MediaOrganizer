@@ -19,7 +19,9 @@ public sealed partial class UpdateViewModel(UpdateChecker checker, IUpdateInstal
     public string NewVersionText => $"Versão {checker.Available}";
 
     /// <summary>O aviso no menu. Uma busca manual mostra o resultado em Configurações mesmo com ele desligado.</summary>
-    public bool ShowsNotice => HasNewVersion && IsAutomatic;
+    public bool ShowsNotice => HasNewVersion && (IsAutomatic || CanRestart);
+
+    public string NoticeText => CanRestart ? "Reinicie para usar" : "Já disponível";
 
     /// <summary>Consultar ao abrir e avisar. Ligar vale a partir da próxima abertura.</summary>
     public bool IsAutomatic
@@ -40,6 +42,14 @@ public sealed partial class UpdateViewModel(UpdateChecker checker, IUpdateInstal
     /// <summary>Até a versão nova abrir; depois ela já está esperando esta fechar.</summary>
     [ObservableProperty]
     public partial bool CanCancel { get; private set; }
+
+    /// <summary>A versão nova está pronta e espera a pessoa mandar reiniciar.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsNotice), nameof(NoticeText))]
+    public partial bool CanRestart { get; private set; }
+
+    /// <summary>A pessoa mandou reiniciar, mesmo com coisas por aplicar. Um para cada atualização.</summary>
+    private TaskCompletionSource _restart = new();
 
     /// <summary>Embaixo do nome do app: a versão disponível, o andamento ou o que deu errado.</summary>
     [ObservableProperty]
@@ -114,10 +124,11 @@ public sealed partial class UpdateViewModel(UpdateChecker checker, IUpdateInstal
 
     private async Task InstallAsync(Release release, CancellationToken ct)
     {
+        _restart = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var program = await DownloadAsync(release, ct);
         try
         {
-            await WaitForWorkAsync(release, ct);
+            await WaitToCloseAsync(release, ct);
             Status = $"Abrindo a versão {release.Version}…";
             await installer.StartAsync(program, ct);
         }
@@ -128,7 +139,7 @@ public sealed partial class UpdateViewModel(UpdateChecker checker, IUpdateInstal
         }
 
         CanCancel = false;
-        await WaitForWorkAsync(release, CancellationToken.None);
+        await WaitToCloseAsync(release, CancellationToken.None);
         shell.CloseWindow(); // sem nenhum await depois da última conferência: nada pode ter começado
     }
 
@@ -151,14 +162,42 @@ public sealed partial class UpdateViewModel(UpdateChecker checker, IUpdateInstal
         }
     }
 
-    private async Task WaitForWorkAsync(Release release, CancellationToken ct)
+    /// <summary>Espera o trabalho em arquivos terminar e, se a pessoa perderia algo, ela mandar reiniciar.</summary>
+    private async Task WaitToCloseAsync(Release release, CancellationToken ct)
     {
-        while (shell.IsWorking)
+        while (true)
         {
-            Status = $"A versão {release.Version} está pronta. O app reinicia quando terminar o que está fazendo.";
-            await shell.WhenIdleAsync(ct);
+            if (shell.IsWorking)
+            {
+                Status = $"A versão {release.Version} está pronta. O app reinicia quando terminar o que está fazendo.";
+                await shell.WhenIdleAsync(ct);
+            }
+            else if (shell.HasUnapplied && !_restart.Task.IsCompleted) await AskToRestartAsync(release, ct);
+            else return;
         }
     }
+
+    private async Task AskToRestartAsync(Release release, CancellationToken ct)
+    {
+        Status = $"A versão {release.Version} está pronta. Reiniciar agora descarta o que você ainda não aplicou.";
+        CanRestart = true;
+        shell.ShowToast(Status, actionText: "Reiniciar agora", action: () =>
+        {
+            Restart();
+            return Task.CompletedTask;
+        });
+        try
+        {
+            await _restart.Task.WaitAsync(ct);
+        }
+        finally
+        {
+            CanRestart = false;
+        }
+    }
+
+    [RelayCommand]
+    private void Restart() => _restart.TrySetResult();
 
     /// <returns>O que dizer, ou <c>null</c> para continuar oferecendo a versão.</returns>
     private async Task<string?> ExplainAsync(UpdateFailure failure)

@@ -377,6 +377,7 @@
                   <Button Classes="small accent" Content="Atualizar" Command="{Binding Updates.UpdateCommand}" IsVisible="{Binding Updates.HasNewVersion}" />
                 </Panel>
                 <Button Classes="small" Content="Cancelar" Command="{Binding Updates.UpdateCancelCommand}" IsVisible="{Binding Updates.CanCancel}" />
+                <Button Classes="small accent" Content="Reiniciar agora" Command="{Binding Updates.RestartCommand}" IsVisible="{Binding Updates.CanRestart}" />
               </StackPanel>
             </controls:SettingRow>
             <Button Classes="line" Command="{Binding Updates.OpenNotesCommand}" Foreground="{DynamicResource AccentTextBrush}"

@@ -55,6 +55,7 @@ public sealed partial class OrganizeViewModel : ObservableObject, IHasPageArt
         LibraryPath = settings.Current.LastLibraryPath ?? "";
         IsMovies = settings.Current.LastKind == MediaKind.Movie;
         RenameSubtitles = settings.Current.RenameSubtitles;
+        shell.WatchUnapplied(() => Folders.Any(f => f.HasUnapplied));
 
         undo.Undone += journal =>
         {

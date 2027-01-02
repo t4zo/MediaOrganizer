@@ -70,6 +70,14 @@ public sealed partial class ShellServices : ObservableObject
         }
     }
 
+    private readonly List<Func<bool>> _unapplied = [];
+
+    /// <summary>Cada tela com escolhas que só valem depois de aplicadas diz aqui se há alguma.</summary>
+    public void WatchUnapplied(Func<bool> hasUnapplied) => _unapplied.Add(hasUnapplied);
+
+    /// <summary>Fechar agora jogaria fora um diálogo aberto ou o que a pessoa ainda não aplicou.</summary>
+    public bool HasUnapplied => Dialog is not null || _unapplied.Any(has => has());
+
     public void CloseWindow() => (Host as Window)?.Close();
 
     /// <summary>Quem abre um endereço no navegador; <c>null</c> usa o sistema.</summary>

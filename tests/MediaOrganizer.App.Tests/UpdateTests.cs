@@ -22,6 +22,7 @@ namespace MediaOrganizer.App.Tests;
 public sealed class UpdateTests
 {
     private const string Offer = "A versão 99.0.0 está disponível. Ao atualizar, o app fecha e abre de novo.";
+    private const string Ready = "A versão 99.0.0 está pronta. Reiniciar agora descarta o que você ainda não aplicou.";
 
     // ---- O aviso ----
 
@@ -229,6 +230,159 @@ public sealed class UpdateTests
         await AppHarness.WaitAsync(closed);
     });
 
+    /// <summary>A pessoa pode ter ido para outra tela durante o download: fechar sozinho jogaria fora o que ela fez lá.</summary>
+    [Theory]
+    [InlineData("nome corrigido")]
+    [InlineData("nome repetido")]
+    [InlineData("lixo desmarcado")]
+    [InlineData("legenda escolhida")]
+    [InlineData("diálogo")]
+    public Task ItAsksBeforeLosingWhatWasNotApplied(string what) => Ui.Run(async () =>
+    {
+        var installer = new FakeInstaller();
+        using var app = what == "legenda escolhida"
+            ? await SampleLibrary.OpenSubtitlesAsync(new FakeSubtitleProvider("OpenSubtitles"), services: s => s.AddSingleton<IUpdateInstaller>(installer))
+            : await OpenOrganizedAsync(installer);
+        app.Net.LatestRelease = "v99.0.0";
+        var closed = WatchClosing(app);
+        Arrange();
+
+        app.Shell.Updates.UpdateCommand.Execute(null);
+        await AppHarness.WaitAsync(() => app.Shell.Updates.CanRestart, () => $"{app.Shell.Updates.Status} (fechou: {closed()})");
+        Assert.False(installer.Starting);
+        Assert.False(closed());
+        var toast = app.Shell.Shell.Toast;
+        Assert.Equal((Ready, "Reiniciar agora"), (toast?.Message, toast?.ActionText));
+
+        toast!.RunActionCommand.Execute(null);
+        await AppHarness.WaitAsync(closed);
+        Assert.True(installer.Started);
+
+        void Arrange()
+        {
+            var folder = app.Get<OrganizeViewModel>().Folders.SingleOrDefault(f => f.Name == "Chernobyl");
+            switch (what)
+            {
+                case "nome corrigido":
+                    folder!.Items[0].NewName = "Chernobyl S01E01 - Outro nome.mkv";
+                    break;
+                case "nome repetido":
+                    folder!.Items[0].NewName = folder.Items[1].NewName;
+                    folder.Items[1].NewName = folder.Items[0].NewName;
+                    Assert.DoesNotContain(folder.Items, i => i.IsChange);
+                    break;
+                case "lixo desmarcado":
+                    folder!.Junk[0].IsSelected = false;
+                    break;
+                case "diálogo":
+                    _ = app.Get<ShellServices>().ConfirmAsync("Aplicar?", "", "Aplicar");
+                    break;
+            }
+        }
+    });
+
+    [Fact]
+    public Task WithNothingToApplyItReopensByItself() => Ui.Run(async () =>
+    {
+        using var app = await OpenOrganizedAsync(new FakeInstaller());
+        var closed = WatchClosing(app);
+
+        app.Shell.Updates.UpdateCommand.Execute(null);
+
+        await AppHarness.WaitAsync(closed);
+    });
+
+    /// <summary>A notificação some em alguns segundos: o aviso do menu continua levando ao botão.</summary>
+    [Fact]
+    public Task WhileItWaitsTheMenuLeadsToTheRestartButton() => Ui.Run(async () =>
+    {
+        var installer = new FakeInstaller();
+        using var app = await OpenWithUnappliedAsync(installer);
+        var closed = WatchClosing(app);
+        app.Shell.Updates.IsAutomatic = false;
+        AppHarness.Pump();
+        Assert.Null(Notice(app));
+
+        app.Shell.Updates.UpdateCommand.Execute(null);
+        await AppHarness.WaitAsync(() => app.Shell.Updates.CanRestart);
+        app.Shell.Shell.Toast!.DismissCommand.Execute(null);
+        AppHarness.Pump();
+        var notice = Notice(app)!;
+        Assert.Equal(["Versão 99.0.0", "Reinicie para usar"], notice.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
+
+        Click(app, notice);
+        await AppHarness.WaitAsync(() => app.Shell.SelectedNav?.Page == Page.Settings && Buttons(app, "Reiniciar agora").Any(b => ViewChecks.VisibleBounds(b).Size == b.Bounds.Size));
+        Assert.Contains(Ready, Texts(app));
+        Assert.Equal((0, 0, 1), (Buttons(app, "Atualizar").Count, Buttons(app, "Buscar atualização").Count, Buttons(app, "Cancelar").Count));
+
+        Click(app, Assert.Single(Buttons(app, "Reiniciar agora")));
+        await AppHarness.WaitAsync(closed);
+        Assert.True(installer.Started);
+    });
+
+    [Fact]
+    public Task CancelingTheRestartGoesBackToTheOffer() => Ui.Run(async () =>
+    {
+        var installer = new FakeInstaller();
+        using var app = await OpenWithUnappliedAsync(installer);
+        var closed = WatchClosing(app);
+        app.Shell.Updates.UpdateCommand.Execute(null);
+        await AppHarness.WaitAsync(() => app.Shell.Updates.CanRestart);
+        var toast = app.Shell.Shell.Toast!;
+
+        app.Shell.Updates.UpdateCancelCommand.Execute(null);
+        await AppHarness.WaitAsync(() => app.Shell.Updates.Status == Offer);
+        toast.RunActionCommand.Execute(null); // a notificação ainda estava na tela
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+        AppHarness.Pump();
+
+        Assert.False(app.Shell.Updates.CanRestart);
+        Assert.True(installer.CleanedUp);
+        Assert.False(installer.Starting);
+        Assert.False(closed());
+    });
+
+    /// <summary>Mandar reiniciar vale até o fim: um trabalho que começou depois termina, e ninguém pergunta de novo.</summary>
+    [Fact]
+    public Task AfterTheAnswerItOnlyWaitsForWork() => Ui.Run(async () =>
+    {
+        var installer = new FakeInstaller();
+        using var app = await OpenWithUnappliedAsync(installer);
+        var closed = WatchClosing(app);
+        app.Shell.Updates.UpdateCommand.Execute(null);
+        await AppHarness.WaitAsync(() => app.Shell.Updates.CanRestart);
+
+        using (app.Get<ShellServices>().BeginWork())
+        {
+            app.Shell.Updates.RestartCommand.Execute(null);
+            await AppHarness.WaitAsync(() => !app.Shell.Updates.CanRestart);
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+            AppHarness.Pump();
+            Assert.False(installer.Starting);
+            Assert.False(closed());
+        }
+
+        await AppHarness.WaitAsync(closed);
+    });
+
+    [Fact]
+    public Task WhatStartedWhileTheNewOneOpensIsNotLost() => Ui.Run(async () =>
+    {
+        var installer = new FakeInstaller { HoldStart = new TaskCompletionSource() };
+        using var app = await OpenSettingsAsync(installer);
+        var closed = WatchClosing(app);
+        app.Shell.Updates.UpdateCommand.Execute(null);
+        await AppHarness.WaitAsync(() => installer.Starting);
+
+        _ = app.Get<ShellServices>().ConfirmAsync("Aplicar?", "", "Aplicar");
+        installer.HoldStart.SetResult();
+        await AppHarness.WaitAsync(() => app.Shell.Updates.CanRestart, () => $"fechou: {closed()}");
+        Assert.False(app.Shell.Updates.CanCancel); // a versão nova já está esperando esta fechar
+
+        app.Shell.Updates.RestartCommand.Execute(null);
+        await AppHarness.WaitAsync(closed);
+    });
+
     [Theory]
     [InlineData("renomear")]
     [InlineData("desfazer")]
@@ -394,6 +548,32 @@ public sealed class UpdateTests
     {
         var app = Open(installer ?? new FakeInstaller(), a => a.Net.LatestRelease = "v99.0.0", width: width, height: height);
         await AppHarness.WaitAsync(() => Notice(app) is not null, () => "O aviso não apareceu.");
+        return app;
+    }
+
+    /// <summary>Organizar já analisado, com uma pasta toda no padrão e um arquivo de lixo.</summary>
+    private static async Task<AppHarness> OpenOrganizedAsync(FakeInstaller installer)
+    {
+        var app = Open(installer, a =>
+        {
+            SampleLibrary.Arrange(a);
+            foreach (var other in new[] { "Dark", "Severance", "Pasta desconhecida" }) Directory.Delete(Path.Combine(a.Library.Root, other), recursive: true);
+            File.Move(Path.Combine(a.Library.Root, "Chernobyl", "Chernobyl S01E01 - 1 23 45.mkv"), Path.Combine(a.Library.Root, "Chernobyl", "Chernobyl S01E01 - 1.23.45.mkv"));
+            a.Library.File("Chernobyl/RARBG.txt");
+            a.Net.LatestRelease = "v99.0.0";
+        });
+        await app.Get<OrganizeViewModel>().AnalyzeCommand.ExecuteAsync(null);
+        await AppHarness.WaitAsync(() => app.Shell.Updates.HasNewVersion);
+        var folder = Assert.Single(app.Get<OrganizeViewModel>().Folders);
+        Assert.Empty(folder.Items.Where(i => i.IsChange).Select(i => $"{i.CurrentName} → {i.NewName}"));
+        Assert.Single(folder.Junk);
+        return app;
+    }
+
+    private static async Task<AppHarness> OpenWithUnappliedAsync(FakeInstaller installer)
+    {
+        var app = await OpenOrganizedAsync(installer);
+        app.Get<OrganizeViewModel>().Folders[0].Items[0].NewName = "Chernobyl S01E01 - Outro nome.mkv";
         return app;
     }
 

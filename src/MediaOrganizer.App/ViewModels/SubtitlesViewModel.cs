@@ -54,6 +54,7 @@ public sealed partial class SubtitlesViewModel : ObservableObject, IHasPageArt
 
         LibraryPath = settings.Current.LastLibraryPath ?? "";
         IsMovies = settings.Current.LastKind == MediaKind.Movie;
+        shell.WatchUnapplied(() => SelectedCount > 0);
 
         undo.Undone += _ =>
         {

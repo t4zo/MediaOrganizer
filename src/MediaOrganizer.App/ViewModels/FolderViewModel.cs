@@ -74,6 +74,10 @@ public sealed partial class FolderViewModel : ObservableObject
     public int ChangeCount => Items.Count(i => i.IsChange);
     public bool HasChanges => ChangeCount > 0;
     public bool AllSelected => SelectedCount == ChangeCount;
+
+    /// <summary>Há o que renomear, um conflito a resolver ou lixo que a pessoa desmarcou.</summary>
+    public bool HasUnapplied => Items.Any(i => i.IsChange || i.IsConflict) || Junk.Any(j => !j.IsSelected);
+
     public bool HasVisibleItems => VisibleItems.Count > 0;
     public int SelectedCount => Items.Count(i => i.IsSelected && i.IsChange);
 

@@ -46,7 +46,7 @@
               <PathIcon Data="{x:Static app:Icons.Download}" Classes="accent" />
               <StackPanel>
                 <TextBlock Text="{Binding Updates.NewVersionText}" FontWeight="SemiBold" FontSize="13" />
-                <TextBlock Text="Já disponível" FontSize="12" />
+                <TextBlock Text="{Binding Updates.NoticeText}" FontSize="12" />
               </StackPanel>
             </StackPanel>
           </Button>

@@ -115,7 +115,7 @@ O arquivo `SHA256SUMS.txt` traz os checksums para conferir o download.
 
 A partir da versão 1.5, quando sai uma versão nova aparece um aviso no fim do menu. Clique nele, ou abra **Configurações → Sobre**, e escolha **Atualizar**. O app baixa a versão do seu sistema, confere o arquivo, fecha e abre de novo já atualizado. Suas configurações e o histórico continuam como estavam.
 
-- Nada é baixado nem instalado sem o seu clique. Se o app estiver renomeando ou baixando legendas, ele termina antes de reiniciar.
+- Nada é baixado nem instalado sem o seu clique. Se o app estiver renomeando ou baixando legendas, ele termina antes de reiniciar. Se houver algo que você ainda não aplicou, ele avisa que a versão está pronta e só reinicia quando você clicar em **Reiniciar agora**.
 - **Se não der certo**, a versão que você tem continua funcionando, e o app abre a página de [Releases](../../releases/latest) para você baixar e substituir o arquivo à mão. Isso também acontece quando ele não pode gravar na pasta onde está.
 - **No macOS**, mova o app para a pasta **Aplicativos** antes da primeira atualização: aberto direto da pasta de downloads, o sistema não deixa que ele se troque.
 - **Quem tem a 1.4 ou mais antiga** precisa baixar a 1.5 pela página uma vez.
