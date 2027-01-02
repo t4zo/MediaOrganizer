@@ -16,6 +16,7 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         ToastCard.LayoutUpdated += (_, _) => KeepToastAboveTheBottomBar();
+        Activated += (_, _) => (DataContext as MainWindowViewModel)?.WindowActivated();
     }
 
     private void KeepToastAboveTheBottomBar()
@@ -27,7 +28,7 @@ public sealed partial class MainWindow : Window
 
     protected override void OnClosing(WindowClosingEventArgs e)
     {
-        (DataContext as MainWindowViewModel)?.CommitEdits();
+        (DataContext as MainWindowViewModel)?.SaveBeforeClosing();
         base.OnClosing(e);
     }
 

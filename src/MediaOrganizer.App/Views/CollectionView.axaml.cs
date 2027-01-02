@@ -11,10 +11,14 @@ public sealed partial class CollectionView : UserControl
     /// <summary>A série que tirou a lista da tela.</summary>
     private SeriesReportViewModel? _openedFromList;
 
+    /// <summary>Foi pela prateleira de cima: a mesma série também está em outra.</summary>
+    private bool _openedFromUpcoming;
+
     public CollectionView()
     {
         InitializeComponent();
         ListPage.PropertyChanged += OnListPagePropertyChanged;
+        UpcomingShelf.Opened += (_, _) => _openedFromUpcoming = true;
         // Outro filtro ou outra busca é outra lista: começa do topo.
         Filters.SelectionChanged += (_, _) => ScrollGridToTop();
         Search.TextChanged += (_, _) => ScrollGridToTop();
@@ -38,6 +42,8 @@ public sealed partial class CollectionView : UserControl
     {
         if (collection.LastOpened is not { } series) return;
         PosterList[] lists = collection.ShowShelves ? [ToCompleteShelf, CompletedShelf] : [SeriesGrid];
+        if (_openedFromUpcoming && collection.ShowShelves && series == _openedFromList) lists = [UpcomingShelf, .. lists];
+        _openedFromUpcoming = false;
         lists.FirstOrDefault(l => l.Items.Contains(series))?.FocusItem(series, reveal: series != _openedFromList);
     }
 }

@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MediaOrganizer.App.Services;
 using MediaOrganizer.Core;
+using MediaOrganizer.Core.Execution;
 using MediaOrganizer.Core.Metadata;
 using MediaOrganizer.Core.State;
 using MediaOrganizer.Core.Subtitles;
@@ -53,6 +54,7 @@ public sealed partial class SubtitlesViewModel : ObservableObject, IHasPageArt
 
         LibraryPath = settings.Current.LastLibraryPath ?? "";
         IsMovies = settings.Current.LastKind == MediaKind.Movie;
+        shell.WatchUnapplied(() => SelectedCount > 0);
 
         undo.Undone += _ =>
         {
@@ -223,12 +225,20 @@ public sealed partial class SubtitlesViewModel : ObservableObject, IHasPageArt
 
     private bool CanAnalyze() => !IsAnalyzing && Directory.Exists(LibraryPath);
 
-    [RelayCommand(CanExecute = nameof(CanAnalyze), IncludeCancelCommand = true)]
+    [RelayCommand(CanExecute = nameof(CanAnalyze))]
     private Task AnalyzeAsync(CancellationToken ct) => RunAsync(refresh: false, ct);
 
     /// <summary>Busca de novo nos sites, ignorando o cache (legendas novas para episódios recentes).</summary>
     [RelayCommand(CanExecute = nameof(CanAnalyze))]
-    private Task RefreshAllAsync() => RunAsync(refresh: true, CancellationToken.None);
+    private Task RefreshAllAsync(CancellationToken ct) => RunAsync(refresh: true, ct);
+
+    /// <summary>Interrompe o que estiver em andamento, tenha começado por um botão ou pelo outro.</summary>
+    [RelayCommand]
+    private void AnalyzeCancel()
+    {
+        AnalyzeCommand.Cancel();
+        RefreshAllCommand.Cancel();
+    }
 
     private async Task RunAsync(bool refresh, CancellationToken ct)
     {
@@ -332,7 +342,11 @@ public sealed partial class SubtitlesViewModel : ObservableObject, IHasPageArt
                 return;
             }
 
-            var result = await _downloader.ApplyAsync(LibraryPath, kind, description, downloads, output, progress);
+            ExecutionResult result;
+            using (_shell.BeginWork())
+            {
+                result = await _downloader.ApplyAsync(LibraryPath, kind, description, downloads, output, progress);
+            }
 
             if (result.Failed == 0)
             {
@@ -384,8 +398,12 @@ public sealed partial class SubtitlesViewModel : ObservableObject, IHasPageArt
         try
         {
             var progress = BatchProgressFor("Embutindo");
-            var result = await _downloader.EmbedExistingAsync(LibraryPath, IsMovies ? MediaKind.Movie : MediaKind.Series,
-                $"Legendas embutidas: {folder.Name} ({videos.Count})", videos, progress);
+            ExecutionResult result;
+            using (_shell.BeginWork())
+            {
+                result = await _downloader.EmbedExistingAsync(LibraryPath, IsMovies ? MediaKind.Movie : MediaKind.Series,
+                    $"Legendas embutidas: {folder.Name} ({videos.Count})", videos, progress);
+            }
 
             if (result.Failed == 0)
                 _shell.ShowToast($"Legendas embutidas em {result.Succeeded} vídeo(s).", actionText: "Desfazer",

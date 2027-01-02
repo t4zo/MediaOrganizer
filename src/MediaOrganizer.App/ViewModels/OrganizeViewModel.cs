@@ -55,6 +55,7 @@ public sealed partial class OrganizeViewModel : ObservableObject, IHasPageArt
         LibraryPath = settings.Current.LastLibraryPath ?? "";
         IsMovies = settings.Current.LastKind == MediaKind.Movie;
         RenameSubtitles = settings.Current.RenameSubtitles;
+        shell.WatchUnapplied(() => Folders.Any(f => f.HasUnapplied));
 
         undo.Undone += journal =>
         {
@@ -360,6 +361,7 @@ public sealed partial class OrganizeViewModel : ObservableObject, IHasPageArt
         Progress = 0;
         try
         {
+            using var work = _shell.BeginWork(); // a análise que vem depois não conta
             var root = LibraryPath;
             var kind = IsMovies ? MediaKind.Movie : MediaKind.Series;
             var description = folders.Count == 1
@@ -429,6 +431,7 @@ public sealed partial class OrganizeViewModel : ObservableObject, IHasPageArt
 
         var removed = new List<JunkItemViewModel>();
         var errors = new List<string>();
+        using var work = _shell.BeginWork();
         await Task.Run(() =>
         {
             // Pastas por último e das mais profundas para as mais rasas.

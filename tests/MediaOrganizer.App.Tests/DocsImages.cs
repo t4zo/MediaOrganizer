@@ -5,6 +5,8 @@ using MediaOrganizer.App.ViewModels;
 using MediaOrganizer.Core;
 using MediaOrganizer.Core.Execution;
 using MediaOrganizer.Core.State;
+using MediaOrganizer.Core.Tests;
+using Microsoft.Extensions.DependencyInjection;
 using Page = MediaOrganizer.App.Services.Page;
 
 namespace MediaOrganizer.App.Tests;
@@ -91,7 +93,7 @@ public sealed class DocsImages
     {
         using var app = Open(a =>
         {
-            Show(a, 83867, "Andor", "en", 2022, 20, DrawnArt.Scene.Hills, [["Kassa", "That Would Be Me", "Reckoning", "Aldhani"]]);
+            Show(a, 83867, "Andor", "en", 2022, 20, DrawnArt.Scene.Hills, [["Kassa", "That Would Be Me", "Reckoning"]], upcoming: [("Aldhani", "2026-01-03")]);
             Show(a, 94605, "Arcane", "en", 2021, 265, DrawnArt.Scene.City, [["Welcome to the Playground", "Some Mysteries Are Better Left Unsolved"]]);
             Show(a, 4613, "Band of Brothers", "en", 2001, 95, DrawnArt.Scene.Forest, [["Currahee", "Day of Days", "Carentan"]]);
             Show(a, 60059, "Better Call Saul", "en", 2015, 40, DrawnArt.Scene.Desert, [["Uno", "Mijo", "Nacho"]]);
@@ -100,8 +102,8 @@ public sealed class DocsImages
                 [["Geheimnisse", "Lügen", "Gestern und Heute", "Doppelleben", "Wahrheiten", "Sic Mundus Creatus Est", "Kreuzwege", "Was man sät, das wird man ernten", "Alles ist jetzt", "Alpha und Omega"],
                 ["Anfänge und Enden", "Dunkle Materie", "Gespenster", "Die Reisenden"], ["Deja-vu", "Die Überlebenden"]]);
             Show(a, 60622, "Fargo", "en", 2014, 215, DrawnArt.Scene.Hills, [["The Crocodile's Dilemma", "The Rooster Prince"]]);
-            Show(a, 95396, "Severance", "en", 2022, 180, DrawnArt.Scene.Sea, [["Good News About Hell", "Half Loop", "In Perpetuity"]]);
-            Show(a, 126308, "Shogun", "en", 2024, 5, DrawnArt.Scene.Sea, [["Anjin", "Servants of Two Masters"]]);
+            Show(a, 95396, "Severance", "en", 2022, 180, DrawnArt.Scene.Sea, [["Good News About Hell", "Half Loop"]], upcoming: [("In Perpetuity", "2026-01-05")]);
+            Show(a, 126308, "Shogun", "en", 2024, 5, DrawnArt.Scene.Sea, [["Anjin", "Servants of Two Masters"]], upcoming: [("Tomorrow is Tomorrow", "2026-01-13"), ("The Eightfold Fence", "2026-01-13")]);
             Show(a, 93405, "Squid Game", "ko", 2021, 335, DrawnArt.Scene.City, [["Red Light, Green Light", "Hell"]], folder: "Round 6", inPortuguese: "Round 6");
             Show(a, 63639, "The Expanse", "en", 2015, 235, DrawnArt.Scene.Desert, [["Dulcinea", "The Big Empty", "Remember the Cant"]]);
         },
@@ -142,13 +144,17 @@ public sealed class DocsImages
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             File.WriteAllBytes(path, [0]);
         }
-        return new AppHarness(arrange, settings: s => s.LastLibraryPath = Library);
+        // Uma sexta-feira, para os dias da prateleira de estreias serem sempre os mesmos.
+        return new AppHarness(arrange, settings: s => s.LastLibraryPath = Library,
+            services: s => s.AddSingleton<TimeProvider>(new Clock(new DateTimeOffset(2026, 1, 2, 12, 0, 0, TimeSpan.Zero))));
     }
 
     /// <param name="seasons">Os títulos dos episódios de cada temporada, a partir da primeira.</param>
     /// <param name="folder">O nome da pasta, quando é diferente do da série.</param>
     /// <param name="inPortuguese">O título no Brasil, que torna certa a correspondência com a pasta.</param>
-    private static void Show(AppHarness app, int id, string name, string language, int year, float hue, DrawnArt.Scene scene, string[][] seasons, string? folder = null, string? inPortuguese = null)
+    /// <param name="upcoming">O que ainda vai estrear na última temporada.</param>
+    private static void Show(AppHarness app, int id, string name, string language, int year, float hue, DrawnArt.Scene scene, string[][] seasons, string? folder = null, string? inPortuguese = null,
+        params (string Title, string Date)[] upcoming)
     {
         app.Net.Images[$"w154/{id}.png"] = DrawnArt.Draw(154, 231, hue, scene, name);
         app.Net.Images[$"w342/{id}.png"] = DrawnArt.Draw(342, 513, hue, scene, name);
@@ -164,7 +170,8 @@ public sealed class DocsImages
             .Route($"tv/{id}?language=en-US", $$"""{{{show}},"number_of_seasons":{{seasons.Length}},"seasons":[{{list}}]}""");
         for (var season = 1; season <= seasons.Length; season++)
             app.Tmdb.SeasonWithDates(id, season, language == "de" ? "de" : "en-US",
-                [.. seasons[season - 1].Select((title, index) => (index + 1, title, (string?)$"{year + season - 1}-03-{index + 1:00}"))]);
+                [.. seasons[season - 1].Select((title, index) => (title, $"{year + season - 1}-03-{index + 1:00}")).Concat(season == seasons.Length ? upcoming : [])
+                    .Select((episode, index) => (index + 1, episode.Item1, (string?)episode.Item2))]);
     }
 
     private static void SaveHistory(AppHarness app)

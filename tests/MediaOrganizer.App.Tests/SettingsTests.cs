@@ -42,6 +42,20 @@ public sealed class SettingsTests
         Assert.Equal((1, 2, 1), Indexes(app.Get<SettingsViewModel>()));
     });
 
+    [Fact]
+    public Task ChoiceThatCouldNotBeSavedIsSavedWhenTheWindowCloses() => Ui.Run(() =>
+    {
+        using var app = Open();
+        File.Delete(app.Library.Data.SettingsFile);
+        Directory.CreateDirectory(app.Library.Data.SettingsFile);
+        app.Get<SettingsViewModel>().IncludeSpecials = false;
+        Directory.Delete(app.Library.Data.SettingsFile);
+
+        app.Window.Close();
+
+        Assert.False(Saved(app).IncludeSpecials);
+    });
+
     public static TheoryData<string, object> Choices => new()
     {
         { nameof(SettingsViewModel.RenameSubtitles), false },
@@ -353,10 +367,11 @@ public sealed class SettingsTests
     });
 
     [Fact]
-    public Task AllCommandsAreReachable() => Ui.Run(() =>
+    public Task AllCommandsAreReachable() => Ui.Run(async () =>
     {
-        using var app = Open();
+        using var app = Open(arrange: a => a.Net.LatestRelease = "v99.0.0");
         var s = app.Get<SettingsViewModel>();
+        await AppHarness.WaitAsync(() => s.Updates.HasNewVersion);
 
         var seen = ViewChecks.Commands(View(app));
 
@@ -368,13 +383,14 @@ public sealed class SettingsTests
             ("OpenTmdb", s.OpenTmdbCommand), ("OpenOpenSubtitles", s.OpenOpenSubtitlesCommand), ("OpenSubDl", s.OpenSubDlCommand),
             ("OpenSubSource", s.OpenSubSourceCommand), ("OpenMkvToolNix", s.OpenMkvToolNixCommand), ("OpenFfmpeg", s.OpenFfmpegCommand),
             ("OpenDataFolder", s.OpenDataFolderCommand), ("ClearCache", s.ClearCacheCommand), ("ClearProcessed", s.ClearProcessedCommand),
+            ("CheckForUpdate", s.Updates.CheckCommand), ("Update", s.Updates.UpdateCommand), ("OpenNotes", s.Updates.OpenNotesCommand),
         }.Where(c => !seen.Contains(c.Command)).Select(c => c.Name));
         Assert.Contains(Visible<TextBlock>(app), t => t.Text == "As alterações valem a partir da próxima análise.");
     });
 
-    private static AppHarness Open(Action<AppSettings>? settings = null)
+    private static AppHarness Open(Action<AppSettings>? settings = null, Action<AppHarness>? arrange = null)
     {
-        var app = new AppHarness(settings: settings);
+        var app = new AppHarness(arrange, settings: settings);
         app.Go(Page.Settings);
         return app;
     }

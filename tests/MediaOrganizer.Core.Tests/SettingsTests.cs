@@ -26,6 +26,31 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void ChangeThatCouldNotBeSavedIsTriedAgain()
+    {
+        var settings = new SettingsStore(_library.Data);
+        Directory.CreateDirectory(_library.Data.SettingsFile); // no lugar do arquivo: gravar falha
+        Assert.False(settings.Update(s => s.Theme = AppTheme.Dark));
+        Directory.Delete(_library.Data.SettingsFile);
+
+        settings.SavePending();
+
+        Assert.Equal(AppTheme.Dark, new SettingsStore(_library.Data).Current.Theme);
+    }
+
+    [Fact]
+    public void NothingPendingWritesNothing()
+    {
+        var settings = new SettingsStore(_library.Data);
+        settings.Update(s => s.Theme = AppTheme.Dark);
+        File.Delete(_library.Data.SettingsFile);
+
+        settings.SavePending();
+
+        Assert.False(File.Exists(_library.Data.SettingsFile));
+    }
+
+    [Fact]
     public void ChangeThatCouldNotBeSavedGoesWithTheNextOne()
     {
         var settings = new SettingsStore(_library.Data);

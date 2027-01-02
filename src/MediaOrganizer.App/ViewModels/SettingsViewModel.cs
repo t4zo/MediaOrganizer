@@ -22,7 +22,7 @@ public sealed record ThemeOption(string Name, IReadOnlyList<ThemeVariant> Varian
 /// <summary>Tela Configurações, sem botão Salvar: escolhas valem na hora e textos, ao terminar a edição.</summary>
 public sealed partial class SettingsViewModel(
     ShellServices shell, SettingsStore settings, ProcessedStore processed, MetadataCache cache, DataPaths paths, TmdbClient tmdb,
-    SubtitleProviderSet subtitleProviders, IHttpClientFactory httpFactory)
+    SubtitleProviderSet subtitleProviders, IHttpClientFactory httpFactory, UpdateViewModel updates)
     : ObservableObject, ICommitsEdits
 {
     private static readonly HashSet<string> ChoiceNames =
@@ -37,6 +37,8 @@ public sealed partial class SettingsViewModel(
         nameof(ApiKey), nameof(IgnoredFolders), nameof(JunkPatterns), nameof(SubtitleLanguages), nameof(OpenSubtitlesApiKey), nameof(OpenSubtitlesUsername),
         nameof(OpenSubtitlesPassword), nameof(SubDlApiKey), nameof(SubSourceApiKey), nameof(MkvMergePath), nameof(FfmpegPath),
     ];
+
+    public UpdateViewModel Updates { get; } = updates;
 
     private bool _loading;
     private bool _textChanged;

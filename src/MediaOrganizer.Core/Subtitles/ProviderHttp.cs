@@ -9,7 +9,7 @@ namespace MediaOrganizer.Core.Subtitles;
 /// </summary>
 internal static class ProviderHttp
 {
-    public const string UserAgent = "MediaOrganizer v1.4.0";
+    public static readonly string UserAgent = $"MediaOrganizer v{AppVersion.Text}";
 
     private static readonly TimeSpan MaxRetryAfter = TimeSpan.FromSeconds(10);
 

@@ -32,18 +32,23 @@ public sealed partial class CollectionViewModel : ObservableObject, IHasPageArt,
     private readonly LibraryAnalyzer _library;
     private readonly CollectionAnalyzer _analyzer;
     private readonly MediaMatcher _matcher;
+    private readonly TimeProvider _time;
+
+    /// <summary>O dia a que as listas se referem.</summary>
+    private DateOnly _listedOn;
 
     /// <summary>Posição da série aberta na ordem visível. Se ela sair do filtro, é o lugar que outra ocupou.</summary>
     private int _openIndex;
 
     public CollectionViewModel(ShellServices shell, SettingsStore settings, LibraryAnalyzer library, CollectionAnalyzer analyzer,
-        MediaMatcher matcher, ImageLoader images)
+        MediaMatcher matcher, ImageLoader images, TimeProvider time)
     {
         _shell = shell;
         _settings = settings;
         _library = library;
         _analyzer = analyzer;
         _matcher = matcher;
+        _time = time;
         Art = new PageArt(images);
         LibraryPath = settings.Current.LastKind == MediaKind.Series ? settings.Current.LastLibraryPath ?? "" : "";
     }
@@ -54,6 +59,9 @@ public sealed partial class CollectionViewModel : ObservableObject, IHasPageArt,
 
     /// <summary>A grade: as séries que passam pelo filtro ou pela busca. Vazia enquanto as prateleiras estão à mostra.</summary>
     public ObservableCollection<SeriesReportViewModel> VisibleSeries { get; } = [];
+
+    /// <summary>Prateleira "Próximos episódios": o que estreia nos próximos dias, do mais próximo ao mais distante.</summary>
+    public ObservableCollection<SeriesReportViewModel> Upcoming { get; } = [];
 
     /// <summary>Prateleira "Para completar": incompletas e com problema.</summary>
     public ObservableCollection<SeriesReportViewModel> ToComplete { get; } = [];
@@ -133,12 +141,20 @@ public sealed partial class CollectionViewModel : ObservableObject, IHasPageArt,
 
     private bool CanAnalyze() => !IsAnalyzing && Directory.Exists(LibraryPath);
 
-    [RelayCommand(CanExecute = nameof(CanAnalyze), IncludeCancelCommand = true)]
+    [RelayCommand(CanExecute = nameof(CanAnalyze))]
     private Task AnalyzeAsync(CancellationToken ct) => RunAsync(refresh: false, ct);
 
     /// <summary>Busca de novo no TMDb, ignorando o cache (novos episódios de séries em exibição).</summary>
     [RelayCommand(CanExecute = nameof(CanAnalyze))]
-    private Task RefreshAllAsync() => RunAsync(refresh: true, CancellationToken.None);
+    private Task RefreshAllAsync(CancellationToken ct) => RunAsync(refresh: true, ct);
+
+    /// <summary>Interrompe o que estiver em andamento, tenha começado por um botão ou pelo outro.</summary>
+    [RelayCommand]
+    private void AnalyzeCancel()
+    {
+        AnalyzeCommand.Cancel();
+        RefreshAllCommand.Cancel();
+    }
 
     private bool CanRefreshCurrent() => OpenSeries is not null || CanAnalyze();
 
@@ -323,8 +339,20 @@ public sealed partial class CollectionViewModel : ObservableObject, IHasPageArt,
     private static int CompareNames(string a, string b) =>
         CultureInfo.CurrentCulture.CompareInfo.Compare(a, b, CompareOptions.IgnoreCase);
 
+    private DateOnly Today() => DateOnly.FromDateTime(_time.GetLocalNow().DateTime);
+
+    /// <summary>Refaz as datas se o dia mudou desde a última vez, sem consultar o TMDb.</summary>
+    public CollectionViewModel Refreshed()
+    {
+        if (Today() != _listedOn) RefreshLists();
+        return this;
+    }
+
     private void RefreshLists()
     {
+        _listedOn = Today();
+        foreach (var series in Series) series.SetToday(_listedOn);
+        CollectionSync.Apply(Upcoming, [.. Series.Where(s => s.Next is not null).OrderBy(s => s.Next!.Date)]); // no mesmo dia, por nome
         CollectionSync.Apply(VisibleSeries, ShowShelves ? [] : [.. Series.Where(Matches)]);
         CollectionSync.Apply(ToComplete, [.. Series.Where(s => !s.IsComplete)]);
         CollectionSync.Apply(Completed, [.. Series.Where(s => s.IsComplete)]);
@@ -339,7 +367,7 @@ public sealed partial class CollectionViewModel : ObservableObject, IHasPageArt,
     {
         Art.Layout = OpenSeries is null ? ArtLayout.None : ArtLayout.Series;
         _ = Art.ShowAsync(OpenSeries?.BackdropPath);
-        _ = Art.ReflectAsync(ShowShelves ? [Cover(ToComplete), Cover(Completed)] : [Cover(VisibleSeries)]);
+        _ = Art.ReflectAsync(ShowShelves ? [Cover(Upcoming), Cover(ToComplete), Cover(Completed)] : [Cover(VisibleSeries)]);
     }
 
     private static string? Cover(IEnumerable<SeriesReportViewModel> series) => series.FirstOrDefault(s => s.PosterPath is not null)?.PosterPath;

@@ -314,7 +314,9 @@ Somente para séries. Usa a mesma varredura (1.1–1.3) e as **correspondências
 7. Status da série: `Incomplete` se alguma temporada **regular** (≠ 0) tiver faltando; senão `Complete`. Os especiais aparecem à parte e não entram no progresso (`presentes / exibidos` das temporadas regulares).
 8. "Atualizar" refaz as chamadas ignorando o cache (a resposta nova substitui a cacheada).
 
-**Na interface**: as séries aparecem como capas em duas prateleiras, em ordem alfabética: "Para completar" (`Incomplete`, `NoMatch` e `Error`) e "Completas". Com um filtro ou uma busca, vira uma grade só. Clicar numa capa abre a série, com as temporadas lado a lado (ou numa lista, quando não cabem) e a tabela de episódios da temporada escolhida; a primeira temporada regular começa escolhida e os especiais ficam por último. `Esc` volta para as capas. `F5` verifica a coleção; com uma série aberta, atualiza só ela, ignorando o cache.
+**Próxima estreia** de uma série: entre os episódios das temporadas regulares que não estão na pasta, a menor `air_date` de hoje a hoje + 30 dias (os dois dias contam), com todos os episódios daquele dia. O que sai hoje entra mesmo já contando como exibido (`Missing`). Sem nenhum, a série não tem próxima estreia.
+
+**Na interface**: as séries aparecem como capas em até três prateleiras. "Próximos episódios" traz as que têm próxima estreia, por data e depois por nome, e some quando não há nenhuma; a mesma série também aparece na prateleira dela. "Para completar" (`Incomplete`, `NoMatch` e `Error`) e "Completas" vão em ordem alfabética. Em "Próximos episódios", o dia é "Hoje", "Amanhã", o dia da semana (de 2 a 6 dias) ou a data ("11 de jan", "1º de fev"), e os episódios são `S01E02 Título`, `S01E02–E04` quando são seguidos ou `S01E02 e mais 2`. O dia é refeito ao voltar para a tela, porque o app pode ficar aberto de um dia para o outro. Com um filtro ou uma busca, vira uma grade só. Clicar numa capa abre a série, com as temporadas lado a lado (ou numa lista, quando não cabem) e a tabela de episódios da temporada escolhida; a primeira temporada regular começa escolhida e os especiais ficam por último. `Esc` volta para as capas. `F5` verifica a coleção; com uma série aberta, atualiza só ela, ignorando o cache.
 
 **Exportação** (somente faltando das temporadas regulares, séries em ordem alfabética):
 - CSV com `;`, UTF-8 com BOM, cabeçalho `Série;Temporada;Episódio;Título;Exibido em`; data `yyyy-MM-dd`; campos com `;`, `"` ou quebra de linha entre aspas (aspas duplicadas).
@@ -385,6 +387,7 @@ Pasta `data/`, resolvida nesta ordem:
   "lastLibraryPath": "E:\\Series",
   "lastKind": "Series",
   "theme": "System",
+  "checkForUpdates": true,
   "renameSubtitles": true,
   "includeSpecials": true,
   "ignoredFolders": ["Extras", "Featurettes", "…"],
@@ -405,6 +408,45 @@ Pasta `data/`, resolvida nesta ordem:
   "matches": { "Series/Dark": 70523, "Series/Round 6": 93405 }
 }
 ```
-`skipTmdbKey` = o usuário escolheu "Continuar sem chave"; as boas-vindas não aparecem de novo. `theme` = `System` (acompanha o computador; padrão, também quando o campo não existe), `Light` ou `Dark`. A tela Configurações não tem botão Salvar: escolhas são gravadas na hora e textos, ao sair do campo, da tela ou do app. O tema muda na hora; o resto vale a partir da próxima análise. Se não der para gravar (disco cheio, pasta só de leitura), o app avisa e a mudança vale até ele fechar. Toda gravação é atômica (escreve `arquivo.tmp` e substitui). Configurações sem os campos de legenda (v1.1) recebem os padrões acima. Chaves e a senha do OpenSubtitles ficam em texto puro, como a chave do TMDb.
+`skipTmdbKey` = o usuário escolheu "Continuar sem chave"; as boas-vindas não aparecem de novo. `theme` = `System` (acompanha o computador; padrão, também quando o campo não existe), `Light` ou `Dark`. A tela Configurações não tem botão Salvar: escolhas são gravadas na hora e textos, ao sair do campo, da tela ou do app. O tema muda na hora; o resto vale a partir da próxima análise. Se não der para gravar (disco cheio, pasta só de leitura), o app avisa, a mudança vale enquanto ele estiver aberto e a gravação é tentada de novo na próxima mudança e ao fechar. `checkForUpdates` liga a consulta automática e o aviso da seção 10. Toda gravação é atômica (escreve `arquivo.tmp` e substitui). Configurações sem os campos de legenda (v1.1) recebem os padrões acima. Chaves e a senha do OpenSubtitles ficam em texto puro, como a chave do TMDb.
 
 `cache/` guarda as respostas do TMDb (7 dias; vencidas, só servem ao modo offline) e, em `cache/subtitles/`, as buscas nos sites de legenda (1 dia; a chave do site nunca entra na chave do cache). Em `cache/images/` ficam as capas e os fundos baixados de `https://image.tmdb.org/t/p/<tamanho><caminho>` (`w154` nas listas, `w342` na Coleção, `w1280` nos fundos), até 200 MB; passando disso, saem as imagens usadas há mais tempo. Cada arquivo começa com 16 bytes, o XxHash128 da imagem que vem em seguida: se não conferir (queda de energia no meio da gravação), o arquivo é descartado e a imagem é baixada de novo. Imagem é decoração: qualquer falha ao baixar deixa um desenho neutro no lugar, sem erro para o usuário, e a mesma imagem só é pedida de novo depois de 10 s.
+
+---
+
+## 10. Atualização do app
+
+**Consulta.** `GET https://api.github.com/repos/t4zo/MediaOrganizer/releases/latest`, que ignora pré-lançamentos. Da resposta valem `tag_name` (com ou sem `v`; outra coisa é ignorada) e, de cada item de `assets`, `name`, `size`, `browser_download_url` e `digest` (`sha256:…`). Automática ao abrir, com `checkForUpdates` ligado, e só se a última que deu certo tem 24 horas ou mais (ou uma data no futuro). "Buscar atualização" consulta sempre. Uma consulta automática que falha não diz nada.
+
+`update.json`:
+```json
+{ "checkedAt": "2027-01-01T12:00:00+00:00", "latest": "1.6.0" }
+```
+
+**Comparação.** Número a número, com três partes (`1.10.0` > `1.9.0`; `1.5.0.0` = `1.5.0`). Só há aviso se a publicada for maior que a do app ou se o app for um pré-lançamento de mesmo número (`1.6.0-rc.1` é mais antigo que `1.6.0`). O aviso aparece no menu, menos nas boas-vindas, e em Configurações → Sobre.
+
+**Atualizar.** Só com o clique do usuário. O app consulta de novo, porque os endereços dos arquivos não ficam guardados, e:
+
+1. Escolhe o arquivo: `MediaOrganizer-windows-x64.exe`, `MediaOrganizer-linux-x64.tar.gz`, `MediaOrganizer-macos-arm64.zip` ou `MediaOrganizer-macos-x64.zip`. Ele precisa ter `digest` e vir de `https://github.com/t4zo/MediaOrganizer/releases/download/`.
+2. Baixa para `update/`, com o progresso na tela e "Cancelar". 30 s sem receber nada é uma queda.
+3. Confere o tamanho e o SHA-256. Só depois abre o pacote; no macOS, com o `ditto`, que preserva a assinatura. No Windows, se o antivírus segurar o arquivo, tenta de novo por 5 s.
+4. Espera terminar o que mexe em arquivos: renomear, desfazer, mandar lixo para a Lixeira, baixar ou embutir legendas e remover vídeos originais. Se fechar jogaria algo fora, não reinicia sozinho: avisa que a versão está pronta, e quem decide a hora é a pessoa, em "Reiniciar agora" (na notificação e em Sobre, aonde o aviso do menu leva). Conta como algo a perder um diálogo aberto; em Organizar, arquivos por renomear, conflitos ou lixo desmarcado; em Legendas, legendas selecionadas.
+5. Abre o programa novo com `--finish-update <app> <processo antigo> <arquivo de aviso>`. Ele cria o arquivo de aviso e espera o processo antigo fechar. O antigo só fecha depois de ver o aviso, por até 30 s.
+6. O novo copia a si mesmo para `<app>.new`, guarda o antigo em `<app>.old`, troca e abre o app no lugar de sempre, com `--updated`.
+7. Ao abrir a janela, o app aberto assim apaga `<app>.new`, `<app>.old` e `update/` e conta o que aconteceu. Se um deles estiver em uso, tenta de novo por 5 s. O sumiço de `<app>.old` é o sinal de que a troca terminou, e quem trocou fecha. Toda versão futura precisa manter esse passo.
+8. Se a troca falhar, o sistema recusar o programa no lugar definitivo ou ele fechar com erro antes de abrir a janela (até 30 s), quem trocou põe `<app>.old` de volta e abre a versão antiga com `--update-failed`.
+
+O app não se troca quando roda do código-fonte, num processador sem arquivo publicado, no macOS fora de um `.app`, ou sem permissão para gravar na pasta onde está. Nesses casos "Atualizar" abre a página da versão.
+
+**Falhas.** Em todas, a versão atual continua no lugar:
+
+| O que houve | O que o app diz | Abre a página |
+| --- | --- | --- |
+| Queda, tempo esgotado ou disco cheio | "O download foi interrompido. Tente de novo." | não |
+| Tamanho, SHA-256 ou pacote errado | "O arquivo baixado não confere com o publicado. Baixe pela página." | sim |
+| A versão não traz um arquivo que sirva | continua oferecendo a versão | sim |
+| O sistema não abriu o programa novo | "O sistema não deixou abrir a versão nova. Baixe pela página." | sim |
+| Outra janela do mesmo app está aberta | "Feche a outra janela do MediaOrganizer e tente de novo." | não |
+| A troca falhou, ou a versão nova não abriu no lugar | "Não foi possível trocar o programa. Baixe a versão nova pela página." | sim |
+
+O app nunca remove a marca de quarentena nem contorna um bloqueio do sistema.

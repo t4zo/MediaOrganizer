@@ -9,5 +9,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="MediaOrganizer.Core.Tests" />
+    <InternalsVisibleTo Include="MediaOrganizer.App.Tests" />
   </ItemGroup>
 </Project>

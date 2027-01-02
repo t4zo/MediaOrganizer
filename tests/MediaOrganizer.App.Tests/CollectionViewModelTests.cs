@@ -314,6 +314,23 @@ public sealed class CollectionViewModelTests
         Assert.Equal(to.ToCharArray(), target);
     }
 
+    [Fact]
+    public Task CancelStopsRefreshingEverything() => Ui.Run(async () =>
+    {
+        using var app = new AppHarness(SampleLibrary.Arrange);
+        var collection = app.Get<CollectionViewModel>();
+        app.Net.HoldTmdb = new TaskCompletionSource(); // nunca responde: só o Cancelar termina
+        var refresh = collection.RefreshAllCommand.ExecuteAsync(null);
+        await AppHarness.WaitAsync(() => collection.IsAnalyzing);
+
+        collection.AnalyzeCancelCommand.Execute(null);
+        await refresh.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        Assert.False(collection.IsAnalyzing);
+        Assert.Equal("Verificação cancelada.", app.Get<Services.ShellServices>().Toast?.Message);
+        Assert.True(collection.RefreshAllCommand.CanExecute(null));
+    });
+
     /// <summary>A biblioteca de exemplo na Coleção: Dark e Severance incompletas, Chernobyl completa e uma pasta sem correspondência.</summary>
     private static async Task<AppHarness> OpenAsync()
     {

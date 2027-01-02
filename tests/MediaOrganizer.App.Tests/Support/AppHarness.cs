@@ -20,7 +20,7 @@ internal sealed class AppHarness : IDisposable
     private readonly ServiceProvider _services;
 
     public AppHarness(Action<AppHarness>? arrange = null, int width = 1280, int height = 820, AppTheme theme = AppTheme.Light,
-        Action<AppSettings>? settings = null, Action<IServiceCollection>? services = null)
+        Action<AppSettings>? settings = null, Action<IServiceCollection>? services = null, IReadOnlyList<string>? args = null)
     {
         Net = new FakeNet(Tmdb);
         arrange?.Invoke(this);
@@ -39,7 +39,12 @@ internal sealed class AppHarness : IDisposable
             settings?.Invoke(s);
         });
 
-        Window = App.CreateWindow(_services);
+        Get<ShellServices>().UrlOpener = url =>
+        {
+            OpenedUrls.Add(url.ToString());
+            return Task.CompletedTask;
+        };
+        Window = App.CreateWindow(_services, args);
         (Window.Width, Window.Height) = (width, height);
         Shell = Get<MainWindowViewModel>();
         Window.Show();
@@ -51,6 +56,9 @@ internal sealed class AppHarness : IDisposable
     public FakeNet Net { get; }
     public MainWindow Window { get; }
     public MainWindowViewModel Shell { get; }
+
+    /// <summary>Os endereços que o app mandou abrir no navegador.</summary>
+    public List<string> OpenedUrls { get; } = [];
 
     public T Get<T>() where T : notnull => _services.GetRequiredService<T>();
 
